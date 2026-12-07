@@ -2,6 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Models\Donation;
+use App\Models\DonationPackage;
+use App\Models\Halaqah;
+use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\MasterDataSeeder;
@@ -26,16 +30,23 @@ class AdminAndPortalWebTest extends TestCase
         $pembina = User::query()->where('email', 'pembina@dsrp.or.id')->firstOrFail();
         $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
 
-        $this->actingAs($relawan)->get('/portal')->assertOk();
+        $this->actingAs($relawan)->get('/portal')->assertOk()->assertSee('Informasi Terkini');
+        $this->actingAs($relawan)->get('/portal/donasi/baru')->assertOk();
+        $this->actingAs($relawan)->get('/portal/riwayat')->assertOk();
+        $this->actingAs($relawan)->get('/portal/ranking')->assertOk()->assertSee('Papan Peringkat');
+        $this->actingAs($relawan)->get('/portal/profil')->assertOk()->assertSee('SIMPAN PERUBAHAN');
+        $this->actingAs($relawan)->get('/portal/faq')->assertOk()->assertSee('Pertanyaan Sering Diajukan');
         $this->actingAs($relawan)->get('/portal/pembina')->assertForbidden();
         $this->actingAs($relawan)->get('/admin/rekap')->assertForbidden();
 
         $this->actingAs($pembina)->get('/portal/pembina')->assertOk();
         $this->actingAs($pembina)->get('/admin/settings')->assertForbidden();
 
-        $this->actingAs($admin)->get('/admin/rekap')->assertOk();
-        $this->actingAs($admin)->get('/admin/users')->assertOk();
-        $this->actingAs($admin)->get('/admin/halaqahs')->assertOk();
+        $halaqah = Halaqah::query()->firstOrFail();
+
+        $this->actingAs($admin)->get('/admin/rekap')->assertOk()->assertSee('PROGRESS PENGHIMPUNAN');
+        $this->actingAs($admin)->get('/admin/users?edit_user=' . $relawan->id)->assertOk();
+        $this->actingAs($admin)->get('/admin/halaqahs?edit_group=' . $halaqah->id)->assertOk();
         $this->actingAs($admin)->get('/admin/master')->assertOk();
         $this->actingAs($admin)->get('/admin/ai-insights')->assertOk();
         $this->actingAs($admin)->get('/admin/logs')->assertOk();
@@ -100,5 +111,41 @@ class AdminAndPortalWebTest extends TestCase
             ->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('models.0.id', 'gemini-4-hydrogen');
+    }
+
+    public function test_relawan_can_edit_donation_and_update_profile(): void
+    {
+        $relawan = User::query()->where('email', 'relawan@dsrp.or.id')->firstOrFail();
+        $donation = Donation::query()->where('user_id', $relawan->id)->firstOrFail();
+        $package = DonationPackage::query()->where('name', 'Fidyah')->firstOrFail();
+        $channel = PaymentChannel::query()->where('code', 'bsi')->firstOrFail();
+
+        $this->actingAs($relawan)->get(route('portal.donations.edit', $donation))->assertOk();
+
+        $this->actingAs($relawan)->put(route('portal.donations.update', $donation), [
+            'donation_date' => now()->toDateString(),
+            'sumber_donasi' => 'Wali Siswa',
+            'payment_channel_id' => $channel->id,
+            'donor_name' => 'Bapak Ahmad Muzaki Edited',
+            'donor_phone' => '081234567890',
+            'items' => [
+                [
+                    'donation_package_id' => $package->id,
+                    'qty' => 2,
+                    'unit_price' => 45000,
+                ],
+            ],
+        ])->assertRedirect(route('portal.history'));
+
+        $this->assertSame('Bapak Ahmad Muzaki Edited', $donation->fresh()->donor_name);
+        $this->assertSame(90000, $donation->fresh()->total_amount);
+
+        $this->actingAs($relawan)->post(route('portal.profile.update'), [
+            'name' => 'Relawan Demo Updated',
+            'email' => $relawan->email,
+            'phone' => '089999999999',
+        ])->assertRedirect();
+
+        $this->assertSame('Relawan Demo Updated', $relawan->fresh()->name);
     }
 }

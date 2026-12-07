@@ -50,51 +50,132 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      const Text('Papan Peringkat Relawan', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 12),
-                      ..._rows.map((r) {
-                        final isMe = r.userId == widget.currentUserId;
-                        return Card(
-                          elevation: 0,
-                          color: isMe ? Colors.green.shade50 : Colors.white,
-                          margin: const EdgeInsets.only(bottom: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: BorderSide(color: isMe ? DsrpColors.green : Colors.grey.shade200),
-                          ),
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: r.rank <= 3 ? DsrpColors.orange : Colors.grey.shade200,
-                              foregroundColor: r.rank <= 3 ? Colors.white : Colors.black87,
-                              child: Text('${r.rank}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12)],
+                        ),
+                        child: Column(
+                          children: [
+                            const Text(
+                              'Papan Peringkat',
+                              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
                             ),
-                            title: Text(r.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                            subtitle: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                if (r.halaqahName != null)
-                                  Text(r.halaqahName!, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                                const SizedBox(height: 4),
-                                LinearProgressIndicator(
-                                  value: (r.percentage / 100).clamp(0.0, 1.0),
-                                  minHeight: 6,
-                                  borderRadius: BorderRadius.circular(6),
-                                  backgroundColor: Colors.grey.shade200,
-                                  color: DsrpColors.green,
+                            const SizedBox(height: 2),
+                            Text(
+                              'Ranking Realtime Seluruh Relawan',
+                              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                            ),
+                            const SizedBox(height: 16),
+                            ..._rows.asMap().entries.map((entry) {
+                              final idx = entry.key;
+                              final r = entry.value;
+                              final isZero = r.totalCollected <= 0;
+                              final isMe = r.userId == widget.currentUserId;
+
+                              var bg = Colors.white;
+                              var borderLeft = const Color(0xFFEEEEEE);
+                              var medal = '';
+                              if (idx == 0 && !isZero) {
+                                bg = const Color(0xFFFFFDE7);
+                                borderLeft = const Color(0xFFFFD700);
+                                medal = '🥇';
+                              } else if (idx == 1 && !isZero) {
+                                bg = const Color(0xFFF5F5F5);
+                                borderLeft = const Color(0xFFC0C0C0);
+                                medal = '🥈';
+                              } else if (idx == 2 && !isZero) {
+                                bg = const Color(0xFFFFF3E0);
+                                borderLeft = const Color(0xFFCD7F32);
+                                medal = '🥉';
+                              }
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 10),
+                                decoration: BoxDecoration(
+                                  color: bg,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(color: isMe ? DsrpColors.green : const Color(0xFFEEEEEE)),
                                 ),
-                              ],
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(DsrpFormat.rupiah(r.totalCollected), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5, color: DsrpColors.green)),
-                                Text('${r.percentage}%', style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-                              ],
-                            ),
-                          ),
-                        );
-                      }),
+                                clipBehavior: Clip.antiAlias,
+                                child: Container(
+                                  padding: const EdgeInsets.all(14),
+                                  decoration: BoxDecoration(
+                                    border: Border(left: BorderSide(color: borderLeft, width: 5)),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 17,
+                                        backgroundColor: const Color(0xFFEEEEEE),
+                                        child: Text(
+                                          '${r.rank}',
+                                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.black87),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Expanded(
+                                                  child: Text(
+                                                    '${r.name} $medal',
+                                                    overflow: TextOverflow.ellipsis,
+                                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5),
+                                                  ),
+                                                ),
+                                                if (isZero)
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                    decoration: BoxDecoration(color: const Color(0xFFF44336), borderRadius: BorderRadius.circular(10)),
+                                                    child: const Text('Kosong', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                                                  ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            Row(
+                                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                              children: [
+                                                Text(
+                                                  DsrpFormat.rupiah(r.totalCollected),
+                                                  style: const TextStyle(fontWeight: FontWeight.w800, color: DsrpColors.green, fontSize: 13.5),
+                                                ),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                                  decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(5)),
+                                                  child: Text('${r.percentage}% Target', style: TextStyle(fontSize: 10.5, color: Colors.grey.shade700)),
+                                                ),
+                                              ],
+                                            ),
+                                            if (!isZero) ...[
+                                              const SizedBox(height: 6),
+                                              ClipRRect(
+                                                borderRadius: BorderRadius.circular(4),
+                                                child: LinearProgressIndicator(
+                                                  value: (r.percentage / 100).clamp(0.0, 1.0),
+                                                  minHeight: 4.5,
+                                                  backgroundColor: Colors.grey.shade200,
+                                                  color: DsrpColors.green,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              );
+                            }),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),

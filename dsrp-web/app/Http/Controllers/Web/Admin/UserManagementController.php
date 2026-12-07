@@ -32,9 +32,12 @@ class UserManagementController extends Controller
             ->paginate(20)
             ->withQueryString();
 
+        $editId = $request->integer('edit_user');
+
         return view('admin.users.index', [
             'users' => $users,
             'halaqahs' => Halaqah::query()->orderBy('name')->get(['id', 'name']),
+            'editUser' => $editId > 0 ? User::query()->find($editId) : null,
         ]);
     }
 

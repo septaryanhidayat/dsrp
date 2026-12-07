@@ -8,7 +8,7 @@ void main() {
     await tester.pumpWidget(const DsrpApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('DSRP RELAWAN'), findsOneWidget);
-    expect(find.text('MASUK'), findsOneWidget);
+    expect(find.text('LOGIN RELAWAN'), findsOneWidget);
+    expect(find.text('MASUK SEKARANG'), findsOneWidget);
   });
 }

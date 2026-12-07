@@ -220,12 +220,19 @@ class MasterDataSeeder extends Seeder
         $zakatMaal = DonationPackage::query()->where('name', 'Zakat Maal')->first();
         $beasiswa = DonationPackage::query()->where('name', 'Beasiswa Penghafal Quran')->first();
         $quran = DonationPackage::query()->where('name', 'Sedekah Al-Quran')->first();
+        $sembako = DonationPackage::query()->where('name', 'Sembako Bahagia')->first();
+        $ifthar = DonationPackage::query()->where('name', 'Ifthar & Sahur Berkah')->first();
+        $fitrah = DonationPackage::query()->where('name', 'Zakat Fitrah')->first();
+        $yatim = DonationPackage::query()->where('name', 'Kemuliaan Anak Yatim & Dhuafa')->first();
+        $masjid = DonationPackage::query()->where('name', 'Infaq Pembangunan Masjid')->first();
+        $bencana = DonationPackage::query()->where('name', 'Bantuan Bencana')->first();
 
         $campaigns = [
             [
                 'title' => 'Tunaikan Zakat Maal Bersama DSRP',
                 'slug' => 'zakat-maal-dsrp',
                 'package_id' => $zakatMaal?->id,
+                'cover_image' => 'images/programs/zakat-maal.png',
                 'summary' => 'Salurkan zakat maal Anda secara amanah dan transparan untuk memberdayakan mustahik di Sumatera Selatan dan Indonesia.',
                 'target_amount' => 50000000,
                 'collected_amount' => 18500000,
@@ -235,6 +242,7 @@ class MasterDataSeeder extends Seeder
                 'title' => 'Beasiswa Penghafal Al-Quran',
                 'slug' => 'beasiswa-penghafal-quran',
                 'package_id' => $beasiswa?->id,
+                'cover_image' => 'images/programs/beasiswa-quran.jpg',
                 'summary' => 'Bantu santri penghafal Al-Quran mendapatkan biaya pendidikan dan kebutuhan harian yang layak.',
                 'target_amount' => 30000000,
                 'collected_amount' => 12400000,
@@ -244,9 +252,70 @@ class MasterDataSeeder extends Seeder
                 'title' => 'Tebar Sedekah Al-Quran ke Pelosok',
                 'slug' => 'sedekah-al-quran-pelosok',
                 'package_id' => $quran?->id,
+                'cover_image' => 'images/programs/sedekah-quran.jpg',
                 'summary' => 'Wujudkan mushaf Al-Quran layak baca untuk rumah tahfidz dan mushola di daerah pelosok.',
                 'target_amount' => 25000000,
                 'collected_amount' => 9750000,
+                'is_featured' => true,
+            ],
+            [
+                'title' => 'Sembako Bahagia Keluarga Dhuafa',
+                'slug' => 'sembako-bahagia',
+                'package_id' => $sembako?->id,
+                'cover_image' => 'images/programs/sembako-bahagia.jpg',
+                'summary' => 'Bantu penuhi kebutuhan pangan pokok keluarga dhuafa dan lansia prasejahtera di sekitar kita.',
+                'target_amount' => 20000000,
+                'collected_amount' => 8500000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Ifthar & Sahur Berkah Ramadhan',
+                'slug' => 'ifthar-sahur-berkah',
+                'package_id' => $ifthar?->id,
+                'cover_image' => 'images/programs/ifthar-sahur.jpg',
+                'summary' => 'Sedekah hidangan berbuka puasa dan sahur bagi santri tahfidz, yatim, dan pejuang nafkah di jalanan.',
+                'target_amount' => 20000000,
+                'collected_amount' => 11200000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Kemuliaan Anak Yatim & Dhuafa',
+                'slug' => 'kemuliaan-anak-yatim-dhuafa',
+                'package_id' => $yatim?->id,
+                'cover_image' => 'images/programs/yatim-dhuafa.jpg',
+                'summary' => 'Santunan pendidikan, perlengkapan ibadah, dan kebutuhan hidup anak yatim serta dhuafa.',
+                'target_amount' => 30000000,
+                'collected_amount' => 14250000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Zakat Fitrah & Fidyah Tepat Sasaran',
+                'slug' => 'zakat-fitrah-dsrp',
+                'package_id' => $fitrah?->id,
+                'cover_image' => 'images/programs/zakat-fitrah.jpg',
+                'summary' => 'Sucikan jiwa di hari yang fitri dengan penyaluran beras dan paket pangan zakat fitrah kepada fakir miskin.',
+                'target_amount' => 35000000,
+                'collected_amount' => 16500000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Infaq Pembangunan Masjid & Mushola',
+                'slug' => 'infaq-pembangunan-masjid',
+                'package_id' => $masjid?->id,
+                'cover_image' => 'images/programs/infaq-masjid.jpg',
+                'summary' => 'Patungan jariyah pembangunan dan renovasi masjid layak ibadah untuk masyarakat pelosok.',
+                'target_amount' => 40000000,
+                'collected_amount' => 15800000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Peduli Bencana & Kemanusiaan',
+                'slug' => 'peduli-bencana-kemanusiaan',
+                'package_id' => $bencana?->id,
+                'cover_image' => 'images/programs/bantuan-bencana.jpg',
+                'summary' => 'Respon cepat logistik pangan, selimut, dan bantuan medis bagi penyintas bencana alam.',
+                'target_amount' => 30000000,
+                'collected_amount' => 19100000,
                 'is_featured' => false,
             ],
         ];
@@ -257,6 +326,7 @@ class MasterDataSeeder extends Seeder
                 [
                     'title' => $c['title'],
                     'donation_package_id' => $c['package_id'],
+                    'cover_image' => $c['cover_image'],
                     'summary' => $c['summary'],
                     'content' => $c['summary'] . "\n\nDana yang terhimpun disalurkan secara berkala melalui jaringan relawan Dompet Sosial Robbani Peduli.",
                     'target_amount' => $c['target_amount'],
@@ -274,13 +344,22 @@ class MasterDataSeeder extends Seeder
                 'title' => 'Penyaluran Paket Sembako Bahagia untuk Dhuafa Ogan Ilir',
                 'slug' => 'penyaluran-sembako-bahagia-ogan-ilir',
                 'category' => 'Penyaluran',
+                'cover_image' => 'images/programs/sembako-bahagia.jpg',
                 'excerpt' => 'Tim relawan DSRP menyalurkan paket sembako bagi keluarga pra-sejahtera di wilayah Indralaya Utara dan sekitarnya.',
             ],
             [
                 'title' => 'Panduan Mudah Menghitung Zakat Penghasilan Sesuai SK BAZNAS 2026',
                 'slug' => 'panduan-menghitung-zakat-penghasilan-2026',
                 'category' => 'Edukasi ZISWAF',
+                'cover_image' => 'images/programs/zakat-maal.png',
                 'excerpt' => 'Ketahui batas nisab bulanan dan cara menghitung zakat penghasilan 2,5% secara tepat melalui kalkulator zakat DSRP.',
+            ],
+            [
+                'title' => 'Gerakan Sedekah Al-Quran dan Kado Guru Ngaji Pelosok Sumatera',
+                'slug' => 'sedekah-alquran-kado-guru-ngaji',
+                'category' => 'Program Dakwah',
+                'cover_image' => 'images/programs/kado-guru.jpg',
+                'excerpt' => 'Mushaf baru dan bingkisan penghargaan disalurkan untuk para pengajar Al-Quran di rumah tahfidz binaan.',
             ],
         ];
 
@@ -290,6 +369,7 @@ class MasterDataSeeder extends Seeder
                 [
                     'title' => $a['title'],
                     'category' => $a['category'],
+                    'cover_image' => $a['cover_image'],
                     'excerpt' => $a['excerpt'],
                     'content' => $a['excerpt'] . "\n\nDompet Sosial Robbani Peduli berkomitmen menjaga transparansi dan ketepatan sasaran penyaluran dana umat.",
                     'status' => 'published',

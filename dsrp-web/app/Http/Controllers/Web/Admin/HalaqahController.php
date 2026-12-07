@@ -6,17 +6,26 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Halaqah;
 use App\Models\User;
+use App\Services\DonationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class HalaqahController extends Controller
 {
-    public function index(): View
+    public function __construct(private readonly DonationService $donationService)
     {
+    }
+
+    public function index(Request $request): View
+    {
+        $editId = $request->integer('edit_group');
+
         return view('admin.halaqahs.index', [
             'halaqahs' => Halaqah::query()->with(['pembina:id,name', 'members:id,name,halaqah_id'])->orderBy('name')->get(),
             'users' => User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'role', 'halaqah_id']),
+            'editHalaqah' => $editId > 0 ? Halaqah::query()->with('members:id')->find($editId) : null,
+            'groupsSummary' => $this->donationService->getPembinaGroupsSummary($request->user())->keyBy('id'),
         ]);
     }
 

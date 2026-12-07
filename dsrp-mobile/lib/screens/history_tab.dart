@@ -5,7 +5,8 @@ import '../utils/formatters.dart';
 import '../widgets/mobile_frame.dart';
 
 class HistoryTab extends StatefulWidget {
-  const HistoryTab({super.key});
+  final ValueChanged<DonationModel> onEdit;
+  const HistoryTab({super.key, required this.onEdit});
 
   @override
   State<HistoryTab> createState() => _HistoryTabState();
@@ -69,13 +70,62 @@ class _HistoryTabState extends State<HistoryTab> {
     }
   }
 
+  void _showProofDialog(DonationModel d) {
+    if (d.proofImageUrl == null) return;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.network(
+              d.proofImageUrl!,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Padding(
+                padding: EdgeInsets.all(24),
+                child: Text('Gagal memuat pratinjau gambar.'),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                children: [
+                  Text('Bukti Transfer — ${d.donorName}', style: const TextStyle(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: DsrpColors.greenDark),
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Tutup'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: const Text(
+              'Riwayat Laporan',
+              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
             child: Row(
               children: [
                 Expanded(
@@ -85,7 +135,7 @@ class _HistoryTabState extends State<HistoryTab> {
                     decoration: InputDecoration(
                       hintText: 'Cari donatur atau nomor invoice...',
                       prefixIcon: const Icon(Icons.search),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       isDense: true,
                       filled: true,
                       fillColor: Colors.white,
@@ -95,7 +145,7 @@ class _HistoryTabState extends State<HistoryTab> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   onPressed: _load,
-                  style: IconButton.styleFrom(backgroundColor: DsrpColors.green),
+                  style: IconButton.styleFrom(backgroundColor: DsrpColors.greenDark),
                   icon: const Icon(Icons.refresh),
                 ),
               ],
@@ -120,85 +170,130 @@ class _HistoryTabState extends State<HistoryTab> {
                                 itemCount: _donations.length,
                                 itemBuilder: (_, i) {
                                   final d = _donations[i];
-                                  return Card(
-                                    elevation: 0,
-                                    margin: const EdgeInsets.only(bottom: 12),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(16),
-                                      side: BorderSide(color: Colors.grey.shade200),
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 14),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(18),
+                                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12)],
                                     ),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(14),
+                                    clipBehavior: Clip.antiAlias,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(16),
+                                      decoration: const BoxDecoration(
+                                        border: Border(left: BorderSide(color: DsrpColors.green, width: 5)),
+                                      ),
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
-                                              Text(d.donationDate, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                                              Text(d.donationDate, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Colors.grey.shade400)),
                                               Container(
-                                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                                 decoration: BoxDecoration(
-                                                  color: d.verificationStatus == 'pending' ? Colors.amber.shade100 : Colors.green.shade100,
-                                                  borderRadius: BorderRadius.circular(20),
+                                                  color: d.verificationStatus == 'pending' ? const Color(0xFFFFF3E0) : DsrpColors.bgLight,
+                                                  borderRadius: BorderRadius.circular(10),
                                                 ),
                                                 child: Text(
-                                                  '${d.paymentChannelName} • ${d.verificationStatus}',
+                                                  d.paymentChannelName,
                                                   style: TextStyle(
-                                                    fontSize: 10.5,
-                                                    fontWeight: FontWeight.bold,
-                                                    color: d.verificationStatus == 'pending' ? Colors.amber.shade900 : DsrpColors.greenDark,
+                                                    fontSize: 11,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: d.verificationStatus == 'pending' ? const Color(0xFFE65100) : DsrpColors.green,
                                                   ),
                                                 ),
                                               ),
                                             ],
                                           ),
-                                          const SizedBox(height: 6),
-                                          Text(d.donorName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                                          Text(d.invoiceNumber, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-                                          const Divider(height: 16),
-                                          ...d.items.map((item) => Padding(
-                                                padding: const EdgeInsets.only(bottom: 2),
-                                                child: Row(
-                                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                                  children: [
-                                                    Text('${item.itemName} (x${item.qty})', style: const TextStyle(fontSize: 12)),
-                                                    Text(DsrpFormat.rupiah(item.subtotal), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-                                                  ],
-                                                ),
-                                              )),
                                           const SizedBox(height: 8),
+                                          Text(d.donorName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5)),
+                                          Text(d.invoiceNumber, style: TextStyle(fontSize: 10.5, color: Colors.grey.shade400)),
+                                          const SizedBox(height: 8),
+                                          Container(
+                                            padding: const EdgeInsets.all(10),
+                                            decoration: BoxDecoration(color: const Color(0xFFF9F9F9), borderRadius: BorderRadius.circular(8)),
+                                            child: Column(
+                                              children: d.items
+                                                  .map((item) => Padding(
+                                                        padding: const EdgeInsets.only(bottom: 3),
+                                                        child: Row(
+                                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                                          children: [
+                                                            Expanded(child: Text('${item.itemName} (x${item.qty})', style: const TextStyle(fontSize: 12))),
+                                                            Text(DsrpFormat.rupiah(item.subtotal), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                                          ],
+                                                        ),
+                                                      ))
+                                                  .toList(),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 10),
                                           Row(
                                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                             children: [
+                                              Text('Total Donasi:', style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600)),
                                               Text(
                                                 DsrpFormat.rupiah(d.totalAmount),
-                                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: DsrpColors.green),
+                                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: DsrpColors.green),
                                               ),
-                                              Row(
-                                                children: [
-                                                  if (d.proofImageUrl != null)
-                                                    IconButton(
-                                                      tooltip: 'Lihat Bukti',
-                                                      icon: const Icon(Icons.image_outlined, size: 20, color: Colors.blue),
-                                                      onPressed: () => DsrpFormat.openExternalUrl(d.proofImageUrl!),
+                                            ],
+                                          ),
+                                          const Divider(height: 20),
+                                          Row(
+                                            children: [
+                                              Expanded(
+                                                child: InkWell(
+                                                  onTap: () => widget.onEdit(d),
+                                                  child: const Row(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    children: [
+                                                      Icon(Icons.edit_outlined, size: 16, color: Color(0xFF2196F3)),
+                                                      SizedBox(width: 4),
+                                                      Text('Edit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2196F3))),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ),
+                                              if (d.proofImageUrl != null)
+                                                Expanded(
+                                                  child: InkWell(
+                                                    onTap: () => _showProofDialog(d),
+                                                    child: const Row(
+                                                      mainAxisAlignment: MainAxisAlignment.center,
+                                                      children: [
+                                                        Icon(Icons.image_outlined, size: 16, color: DsrpColors.greenDark),
+                                                        SizedBox(width: 4),
+                                                        Text('Bukti', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: DsrpColors.greenDark)),
+                                                      ],
                                                     ),
-                                                  IconButton(
-                                                    tooltip: 'Invoice PDF',
-                                                    icon: const Icon(Icons.picture_as_pdf_outlined, size: 20, color: DsrpColors.green),
-                                                    onPressed: () => DsrpFormat.shareOrOpenInvoicePdf(d),
                                                   ),
-                                                  IconButton(
-                                                    tooltip: 'Kirim WA Donatur',
-                                                    icon: const Icon(Icons.send_rounded, size: 20, color: Colors.teal),
-                                                    onPressed: () => DsrpFormat.sendWhatsAppReceipt(d),
+                                                ),
+                                              Expanded(
+                                                child: InkWell(
+                                                  onTap: () => DsrpFormat.shareOrOpenInvoicePdf(d),
+                                                  child: const Row(
+                                                    mainAxisAlignment: MainAxisAlignment.center,
+                                                    children: [
+                                                      Icon(Icons.picture_as_pdf_outlined, size: 16, color: DsrpColors.forest),
+                                                      SizedBox(width: 4),
+                                                      Text('Invoice', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
+                                                    ],
                                                   ),
-                                                  IconButton(
-                                                    tooltip: 'Hapus',
-                                                    icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
-                                                    onPressed: () => _delete(d),
-                                                  ),
-                                                ],
+                                                ),
+                                              ),
+                                              IconButton(
+                                                visualDensity: VisualDensity.compact,
+                                                tooltip: 'Kirim WA',
+                                                icon: const Icon(Icons.send_rounded, size: 17, color: Colors.teal),
+                                                onPressed: () => DsrpFormat.sendWhatsAppReceipt(d),
+                                              ),
+                                              IconButton(
+                                                visualDensity: VisualDensity.compact,
+                                                tooltip: 'Hapus',
+                                                icon: const Icon(Icons.delete_outline, size: 17, color: Colors.red),
+                                                onPressed: () => _delete(d),
                                               ),
                                             ],
                                           ),

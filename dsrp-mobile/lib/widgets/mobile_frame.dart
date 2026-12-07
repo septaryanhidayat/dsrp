@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
+import '../models/dsrp_models.dart';
+import '../utils/formatters.dart';
 
 class DsrpColors {
-  static const green = Color(0xFF009640);
-  static const greenDark = Color(0xFF007230);
-  static const orange = Color(0xFFF7941D);
-  static const bg = Color(0xFFF4F7F5);
+  static const green = Color(0xFF8BC34A);
+  static const greenDark = Color(0xFF4CAF50);
+  static const primaryDark = Color(0xFF689F38);
+  static const forest = Color(0xFF1A5D1A);
+  static const textMain = Color(0xFF33691E);
+  static const orange = Color(0xFFFF9800);
+  static const bgLight = Color(0xFFF1F8E9);
+  static const bg = Color(0xFFE8F5E9);
+
+  static const gradient = LinearGradient(
+    colors: [green, greenDark],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 }
 
-/// Constrains wide desktop browsers into a crisp mobile viewport so the Web PWA
+/// Constrains wide desktop browsers into a crisp centered container so the Web PWA
 /// maintains an identical 1:1 mobile app look across Android and iOS Safari.
 class MobileViewportShell extends StatelessWidget {
   final Widget child;
@@ -16,14 +28,208 @@ class MobileViewportShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: const Color(0xFFE2E8F0),
+      color: DsrpColors.bg,
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
         child: Container(
-          color: DsrpColors.bg,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF7FAF6),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 30,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
           child: child,
         ),
+      ),
+    );
+  }
+}
+
+/// Rounded green-gradient portal header matching 2. Home User (Mobile).png
+/// and 3. Input Donasi (Mobile).png.
+class DsrpPortalHeader extends StatelessWidget {
+  final UserModel user;
+  final Map<String, dynamic> userStats;
+  final VoidCallback onHomeTap;
+  final VoidCallback? onPembinaTap;
+  final VoidCallback onLogoutTap;
+  final bool bottomRounded;
+
+  const DsrpPortalHeader({
+    super.key,
+    required this.user,
+    required this.userStats,
+    required this.onHomeTap,
+    this.onPembinaTap,
+    required this.onLogoutTap,
+    this.bottomRounded = true,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final total = (userStats['total_collected'] as num?) ?? 0;
+    final pct = userStats['percentage'] ?? 0;
+    final rank = userStats['rank'] ?? '-';
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      decoration: BoxDecoration(
+        gradient: DsrpColors.gradient,
+        borderRadius: bottomRounded
+            ? const BorderRadius.vertical(bottom: Radius.circular(28))
+            : null,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.10),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2.5),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: user.profilePhotoUrl != null
+                    ? Image.network(user.profilePhotoUrl!, fit: BoxFit.cover)
+                    : Padding(
+                        padding: const EdgeInsets.all(6),
+                        child: Image.asset('assets/images/dsrp_logo.png', fit: BoxFit.contain),
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      "Assalamu'alaikum,",
+                      style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+                    ),
+                    Text(
+                      user.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                    ),
+                    if (user.halaqahName != null)
+                      Text(
+                        user.halaqahName!,
+                        style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            alignment: WrapAlignment.center,
+            children: [
+              _HeaderPill(icon: Icons.home_rounded, label: 'Beranda', active: true, onTap: onHomeTap),
+              if (onPembinaTap != null)
+                _HeaderPill(icon: Icons.groups_rounded, label: 'Kelompok', onTap: onPembinaTap!),
+              _HeaderPill(icon: Icons.logout_rounded, label: 'Keluar', isLogout: true, onTap: onLogoutTap),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+            ),
+            child: Row(
+              children: [
+                _StatCol(label: 'CAPAIAN', value: DsrpFormat.rupiah(total)),
+                Container(width: 1, height: 28, color: Colors.white24),
+                _StatCol(label: 'TARGET', value: '$pct%'),
+                Container(width: 1, height: 28, color: Colors.white24),
+                _StatCol(label: 'RANKING', value: '#$rank'),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderPill extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final bool isLogout;
+  final VoidCallback onTap;
+
+  const _HeaderPill({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    this.isLogout = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isLogout
+        ? DsrpColors.orange
+        : (active ? Colors.white : Colors.white.withValues(alpha: 0.22));
+    final fg = isLogout ? Colors.white : (active ? DsrpColors.primaryDark : Colors.white);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: fg),
+            const SizedBox(width: 5),
+            Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StatCol extends StatelessWidget {
+  final String label;
+  final String value;
+  const _StatCol({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 2),
+          Text(
+            value,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800),
+          ),
+        ],
       ),
     );
   }

@@ -1,14 +1,20 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/mobile_frame.dart';
+import 'faq_screen.dart';
 
 class HomeTab extends StatefulWidget {
   final UserModel user;
   final VoidCallback onQuickInput;
   final VoidCallback onViewHistory;
   final VoidCallback onViewRanking;
+  final VoidCallback onViewProfile;
+  final VoidCallback? onViewPembina;
+  final VoidCallback onLogout;
+  final ValueChanged<Map<String, dynamic>>? onUserStatsLoaded;
 
   const HomeTab({
     super.key,
@@ -16,6 +22,10 @@ class HomeTab extends StatefulWidget {
     required this.onQuickInput,
     required this.onViewHistory,
     required this.onViewRanking,
+    required this.onViewProfile,
+    this.onViewPembina,
+    required this.onLogout,
+    this.onUserStatsLoaded,
   });
 
   @override
@@ -32,10 +42,64 @@ class _HomeTabState extends State<HomeTab> {
   String? _aiCoachingText;
   String? _aiModel;
 
+  final PageController _bannerCtrl = PageController();
+  Timer? _bannerTimer;
+  int _bannerIndex = 0;
+
+  static const _banners = [
+    'assets/images/banners/banner_quran.webp',
+    'assets/images/banners/banner_sumatera.webp',
+    'assets/images/banners/banner_beasiswa.webp',
+    'assets/images/banners/banner_ifthar.webp',
+  ];
+
+  static const _newsItems = [
+    (
+      title: 'Mari Berbagi untuk Sesama',
+      subtitle: 'Bantu penuhi kebutuhan pangan pokok mereka...',
+      detail: 'Uluran tangan Anda melalui paket Sembako Bahagia (Rp 100.000) sangat berarti bagi keluarga pra-sejahtera.',
+      asset: 'assets/images/programs/sembako_bahagia.jpg',
+    ),
+    (
+      title: 'Tunaikan Fidyah bagi Sesama',
+      subtitle: 'Sempurnakan kewajiban dengan memberi makan fakir...',
+      detail: 'Bayar fidyah Anda dengan mudah dan amanah sebesar Rp 45.000 per hari.',
+      asset: 'assets/images/programs/fidyah.jpg',
+    ),
+    (
+      title: 'Zakat Fitrah untuk Sesama',
+      subtitle: 'Sucikan hati dengan berbagi di hari yang fitri...',
+      detail: 'Salurkan zakat fitrah sebesar Rp 37.500 agar para mustahik ikut berbahagia di hari raya.',
+      asset: 'assets/images/programs/zakat_fitrah.jpg',
+    ),
+    (
+      title: 'Berbagi Buka untuk Sesama',
+      subtitle: 'Sedekah hidangan berbuka bagi pejuang nafkah...',
+      detail: 'Indahnya berbagi paket Ifthar & Sahur Berkah mulai Rp 35.000 per porsi.',
+      asset: 'assets/images/programs/ifthar_sahur.jpg',
+    ),
+  ];
+
   @override
   void initState() {
     super.initState();
     _loadData();
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted || !_bannerCtrl.hasClients) return;
+      _bannerIndex = (_bannerIndex + 1) % _banners.length;
+      _bannerCtrl.animateToPage(
+        _bannerIndex,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _bannerTimer?.cancel();
+    _bannerCtrl.dispose();
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -49,10 +113,13 @@ class _HomeTabState extends State<HomeTab> {
         ApiService.instance.isAiEnabled(),
       ]);
       if (!mounted) return;
+      final dash = results[0] as Map<String, dynamic>;
       setState(() {
-        _dashboard = results[0] as Map<String, dynamic>;
+        _dashboard = dash;
         _aiEnabled = results[1] as bool;
       });
+      final uStats = dash['user_stats'] as Map<String, dynamic>? ?? {};
+      widget.onUserStatsLoaded?.call(uStats);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
     } finally {
@@ -78,224 +145,343 @@ class _HomeTabState extends State<HomeTab> {
     }
   }
 
+  void _showFlyerDialog({required String title, required String detail, required String asset}) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(asset, fit: BoxFit.contain, width: double.infinity),
+            Padding(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                children: [
+                  Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 8),
+                  Text(detail, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      style: FilledButton.styleFrom(backgroundColor: DsrpColors.greenDark),
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Tutup'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final uStats = _dashboard?['user_stats'] as Map<String, dynamic>? ?? {};
     final gStats = _dashboard?['global_stats'] as Map<String, dynamic>? ?? {};
+    final gTotal = (gStats['total_collected'] as num?) ?? 0;
+    final gTarget = (gStats['target'] as num?) ?? 150000000;
+    final gTargetJt = gTarget > 0 ? (gTarget / 1000000).round() : 0;
+    final gPct = ((gStats['percentage'] as num?)?.toDouble() ?? 0).clamp(0.0, 100.0);
 
     return SafeArea(
       child: RefreshIndicator(
         onRefresh: _loadData,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.only(bottom: 24),
           children: [
-            // Header Card
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [DsrpColors.green, DsrpColors.greenDark],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+            // 1. Green Gradient Portal Header (matching 2. Home User (Mobile).png)
+            DsrpPortalHeader(
+              user: widget.user,
+              userStats: uStats,
+              onHomeTap: _loadData,
+              onPembinaTap: widget.onViewPembina,
+              onLogoutTap: widget.onLogout,
+            ),
+
+            // 2. Overlapping Banner Carousel Slider
+            Transform.translate(
+              offset: const Offset(0, -18),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  height: 175,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: Colors.white, width: 3.5),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.09),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: PageView.builder(
+                    controller: _bannerCtrl,
+                    itemCount: _banners.length,
+                    onPageChanged: (idx) => _bannerIndex = idx,
+                    itemBuilder: (_, idx) => Image.asset(_banners[idx], fit: BoxFit.cover),
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(22),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 22,
-                        backgroundColor: Colors.white24,
-                        backgroundImage: widget.user.profilePhotoUrl != null
-                            ? NetworkImage(widget.user.profilePhotoUrl!)
-                            : null,
-                        child: widget.user.profilePhotoUrl == null
-                            ? const Icon(Icons.person, color: Colors.white)
-                            : null,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text('Assalamu\'alaikum,', style: TextStyle(color: Colors.white70, fontSize: 12)),
-                            Text(
-                              widget.user.name,
-                              style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold),
-                            ),
-                            if (widget.user.halaqahName != null)
-                              Text(widget.user.halaqahName!, style: const TextStyle(color: Colors.amberAccent, fontSize: 11)),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
-                        child: Image.asset('assets/images/dsrp_logo.png', height: 22, fit: BoxFit.contain),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _statBadge('CAPAIAN', DsrpFormat.rupiah((uStats['total_collected'] as num?) ?? 0)),
-                      _statBadge('TARGET', '${uStats['percentage'] ?? 0}%'),
-                      _statBadge('RANKING', '#${uStats['rank'] ?? '-'}'),
-                    ],
-                  ),
-                ],
               ),
             ),
 
-            const SizedBox(height: 16),
-
             if (_loading)
-              const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))
+              const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
             else if (_error != null)
-              Card(
-                color: Colors.red.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(_error!, style: TextStyle(color: Colors.red.shade800)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Card(
+                  color: Colors.red.shade50,
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Text(_error!, style: TextStyle(color: Colors.red.shade800)),
+                  ),
                 ),
               )
             else ...[
-              // Quick Menu
-              Row(
-                children: [
-                  _quickBtn(Icons.add_box_rounded, 'Input Data', DsrpColors.green, widget.onQuickInput),
-                  const SizedBox(width: 10),
-                  _quickBtn(Icons.receipt_long_rounded, 'Riwayat', DsrpColors.orange, widget.onViewHistory),
-                  const SizedBox(width: 10),
-                  _quickBtn(Icons.emoji_events_rounded, 'Ranking', Colors.teal, widget.onViewRanking),
-                ],
+              // 3. 3x2 Menu Icon Grid matching 2. Home User (Mobile).png
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: GridView.count(
+                  crossAxisCount: 3,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  childAspectRatio: 1.0,
+                  children: [
+                    _MenuTile(icon: Icons.send_rounded, label: 'Input Data', onTap: widget.onQuickInput),
+                    _MenuTile(icon: Icons.history_rounded, label: 'Riwayat', onTap: widget.onViewHistory),
+                    _MenuTile(icon: Icons.trending_up_rounded, label: 'Ranking', onTap: widget.onViewRanking),
+                    _MenuTile(icon: Icons.account_circle_rounded, label: 'Profil', onTap: widget.onViewProfile),
+                    _MenuTile(
+                      icon: Icons.info_rounded,
+                      label: 'Info',
+                      onTap: () => _showFlyerDialog(
+                        title: 'DSRP App v2.0',
+                        detail: 'Aplikasi Pelaporan & Penghimpunan ZISWAF Dompet Sosial Robbani Peduli.',
+                        asset: 'assets/images/programs/info_grafis.png',
+                      ),
+                    ),
+                    _MenuTile(
+                      icon: Icons.help_rounded,
+                      label: 'FAQ',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const FaqScreen()),
+                      ),
+                    ),
+                  ],
+                ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: 18),
 
-              // Global Progress Card
-              Card(
-                elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: Colors.grey.shade200)),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
+              // 4. Global Progress Card matching 2. Home User (Mobile).png
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(18),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFF0F4F0)),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14)],
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
                         children: [
-                          const Text('Pencapaian Global DSRP', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                          Text('${gStats['percentage'] ?? 0}%', style: const TextStyle(fontWeight: FontWeight.bold, color: DsrpColors.green)),
+                          Text(
+                            DsrpFormat.rupiah(gTotal),
+                            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '/ $gTargetJt Jt',
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        '${DsrpFormat.rupiah((gStats['total_collected'] as num?) ?? 0)} / ${DsrpFormat.rupiah((gStats['target'] as num?) ?? 0)}',
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
-                      ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(10),
                         child: LinearProgressIndicator(
-                          minHeight: 10,
-                          value: (((gStats['percentage'] as num?)?.toDouble() ?? 0) / 100).clamp(0.0, 1.0),
+                          minHeight: 14,
+                          value: (gPct / 100).clamp(0.0, 1.0),
                           backgroundColor: Colors.grey.shade200,
                           color: DsrpColors.green,
                         ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'PENCAPAIAN GLOBAL',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
+                          ),
+                          Text(
+                            '${gStats['percentage'] ?? 0}%',
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
+                          ),
+                        ],
                       ),
                     ],
                   ),
                 ),
               ),
 
-              const SizedBox(height: 14),
-
-              // Gemini AI Coaching Card (only shown when enabled in Admin Settings)
-              if (_aiEnabled)
-                Card(
-                  elevation: 0,
-                  color: Colors.amber.shade50,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: Colors.amber.shade200)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.auto_awesome, color: DsrpColors.orange, size: 20),
-                            const SizedBox(width: 8),
-                            const Expanded(
-                              child: Text('Evaluasi & Saran AI Gemini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                            ),
-                            TextButton(
-                              onPressed: _loadingAi ? null : () => _fetchAiCoaching(refresh: _aiCoachingText != null),
-                              child: Text(_loadingAi ? 'Menganalisa...' : (_aiCoachingText == null ? 'Analisa' : 'Refresh')),
-                            ),
-                          ],
-                        ),
-                        if (_aiCoachingText != null) ...[
-                          const Divider(),
-                          if (_aiModel != null)
-                            Text('Model: $_aiModel', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-                          const SizedBox(height: 6),
-                          Text(_aiCoachingText!, style: const TextStyle(fontSize: 12.5, height: 1.45)),
-                        ] else
-                          Text(
-                            'Tekan "Analisa" untuk mendapatkan saran strategi fundraising berdasarkan histori capaian Anda.',
-                            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+              if (_aiEnabled) ...[
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Card(
+                    elevation: 0,
+                    color: Colors.amber.shade50,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: Colors.amber.shade200),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.auto_awesome, color: DsrpColors.orange, size: 20),
+                              const SizedBox(width: 8),
+                              const Expanded(
+                                child: Text('Evaluasi AI Gemini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                              ),
+                              TextButton(
+                                onPressed: _loadingAi ? null : () => _fetchAiCoaching(refresh: _aiCoachingText != null),
+                                child: Text(_loadingAi ? 'Menganalisa...' : (_aiCoachingText == null ? 'Analisa' : 'Refresh')),
+                              ),
+                            ],
                           ),
-                      ],
+                          if (_aiCoachingText != null) ...[
+                            const Divider(),
+                            if (_aiModel != null)
+                              Text('Model: $_aiModel', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
+                            const SizedBox(height: 4),
+                            Text(_aiCoachingText!, style: const TextStyle(fontSize: 12.5, height: 1.45)),
+                          ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
+              ],
+
+              const SizedBox(height: 20),
+
+              // 5. Informasi Terkini Section matching 2. Home User (Mobile).png
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Informasi Terkini',
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF333333)),
+                    ),
+                    const SizedBox(height: 12),
+                    ..._newsItems.map((n) => InkWell(
+                          onTap: () => _showFlyerDialog(title: n.title, detail: n.detail, asset: n.asset),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.grey.shade100),
+                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 10)],
+                            ),
+                            child: Row(
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Image.asset(n.asset, width: 78, height: 78, fit: BoxFit.cover),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(n.title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800)),
+                                      const SizedBox(height: 4),
+                                      Text(n.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )),
+                  ],
+                ),
+              ),
             ],
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _statBadge(String label, String value) {
-    return Expanded(
+class _MenuTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  const _MenuTile({required this.icon, required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(color: Colors.white12, borderRadius: BorderRadius.circular(12)),
-        child: Column(
-          children: [
-            Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 2),
-            Text(value, style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.bold), overflow: TextOverflow.ellipsis),
-          ],
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFF0F4F0)),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8)],
         ),
-      ),
-    );
-  }
-
-  Widget _quickBtn(IconData icon, String label, Color color, VoidCallback onTap) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(height: 6),
-              Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
-            ],
-          ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: DsrpColors.bgLight,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Icon(icon, color: DsrpColors.green, size: 22),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF444444)),
+            ),
+          ],
         ),
       ),
     );

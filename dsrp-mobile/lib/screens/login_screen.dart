@@ -17,6 +17,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passCtrl = TextEditingController();
   bool _loading = false;
   bool _obscure = true;
+  bool _remember = true;
   String? _error;
   String _currentApiUrl = '';
 
@@ -40,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (_emailCtrl.text.trim().isEmpty || _passCtrl.text.isEmpty) {
-      setState(() => _error = 'Email dan kata sandi wajib diisi.');
+      setState(() => _error = 'Username / Email dan password wajib diisi.');
       return;
     }
 
@@ -80,14 +81,14 @@ class _LoginScreenState extends State<LoginScreen> {
                 controller: ctrl,
                 decoration: const InputDecoration(
                   labelText: 'Base URL Laravel API',
-                  hintText: 'http://192.168.x.x:8000/api',
+                  hintText: 'https://dsrp.or.id/api',
                   border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 8),
               Text(
-                'Contoh Wi-Fi lokal: http://192.168.1.10:8000/api\n'
-                'Contoh hosting online: https://domain-anda.com/api',
+                'Production: https://dsrp.or.id/api\n'
+                'Lokal LAN: http://192.168.1.10:8000/api',
                 style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
               ),
               const SizedBox(height: 10),
@@ -121,12 +122,15 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               if (testMsg != null) ...[
                 const SizedBox(height: 8),
-                Text(
-                  testMsg!,
-                  style: TextStyle(
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                    color: testOk ? DsrpColors.green : Colors.red.shade700,
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: testOk ? Colors.green.shade50 : Colors.red.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    testMsg!,
+                    style: TextStyle(fontSize: 11.5, color: testOk ? Colors.green.shade900 : Colors.red.shade900),
                   ),
                 ),
               ],
@@ -146,144 +150,197 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
 
-    if (saved == true && mounted) {
-      await _loadApiUrl();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('URL server API diperbarui.')),
-        );
-      }
-    }
+    if (saved == true) _loadApiUrl();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: DsrpColors.bg,
+      backgroundColor: Colors.white,
       body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [DsrpColors.green, DsrpColors.greenDark],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: Column(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: Image.asset(
-                          'assets/images/dsrp_logo.png',
-                          height: 46,
-                          fit: BoxFit.contain,
-                        ),
+        child: Column(
+          children: [
+            // White Top Branding Header matching 11. Test Lighthouse.png
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Image.asset('assets/images/dsrp_logo.png', height: 34, fit: BoxFit.contain),
+                  IconButton(
+                    onPressed: _openServerSettings,
+                    tooltip: 'Pengaturan Server',
+                    icon: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: DsrpColors.green, width: 1.5),
+                        borderRadius: BorderRadius.circular(8),
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
-                        'DSRP RELAWAN',
-                        style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 2),
-                      const Text(
-                        'Sistem Manajemen Relawan ZISWAF',
-                        style: TextStyle(color: Colors.white70, fontSize: 12.5),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Card(
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(20),
-                    side: BorderSide(color: Colors.grey.shade200),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Text(
-                          'Masuk Akun Relawan',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                        ),
-                        const SizedBox(height: 16),
-                        if (_error != null)
-                          Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: Colors.red.shade50,
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.red.shade200),
-                            ),
-                            child: Text(_error!, style: TextStyle(color: Colors.red.shade800, fontSize: 12)),
-                          ),
-                        TextField(
-                          controller: _emailCtrl,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            labelText: 'Email',
-                            prefixIcon: Icon(Icons.email_outlined),
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: _passCtrl,
-                          obscureText: _obscure,
-                          decoration: InputDecoration(
-                            labelText: 'Kata Sandi',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility),
-                              onPressed: () => setState(() => _obscure = !_obscure),
-                            ),
-                            border: const OutlineInputBorder(),
-                          ),
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: _loading ? null : _submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: DsrpColors.green,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          child: _loading
-                              ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                              : const Text('MASUK', style: TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ],
+                      child: const Icon(Icons.settings_ethernet, size: 18, color: DsrpColors.textMain),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextButton.icon(
-                  onPressed: _openServerSettings,
-                  icon: const Icon(Icons.settings_ethernet, size: 16),
-                  label: Text(
-                    _currentApiUrl.isEmpty ? 'Atur URL Server API' : 'Server API: $_currentApiUrl',
-                    style: const TextStyle(fontSize: 11.5),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
+
+            // Full Green Gradient Area + Centered Modern White Card matching 1. Login.png
+            Expanded(
+              child: Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(gradient: DsrpColors.gradient),
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.96),
+                        borderRadius: BorderRadius.circular(22),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            blurRadius: 28,
+                            offset: const Offset(0, 12),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Image.asset('assets/images/dsrp_logo.png', height: 48, fit: BoxFit.contain),
+                          ),
+                          const SizedBox(height: 10),
+                          const Text(
+                            'LOGIN RELAWAN',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: DsrpColors.forest,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          if (_error != null)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 14),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.red.shade50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.red.shade200),
+                              ),
+                              child: Text(_error!, style: TextStyle(color: Colors.red.shade800, fontSize: 12)),
+                            ),
+                          const Text(
+                            'Username / Email',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF555555)),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: _emailCtrl,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: InputDecoration(
+                              hintText: 'nama@dsrp.or.id',
+                              filled: true,
+                              fillColor: const Color(0xFFF9F9F9),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFDDDDDD), width: 1.5),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          const Text(
+                            'Password',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF555555)),
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            controller: _passCtrl,
+                            obscureText: _obscure,
+                            decoration: InputDecoration(
+                              filled: true,
+                              fillColor: const Color(0xFFF9F9F9),
+                              suffixIcon: IconButton(
+                                icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, size: 19),
+                                onPressed: () => setState(() => _obscure = !_obscure),
+                              ),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(color: Color(0xFFDDDDDD), width: 1.5),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Checkbox(
+                                value: _remember,
+                                activeColor: DsrpColors.primaryDark,
+                                onChanged: (v) => setState(() => _remember = v ?? true),
+                              ),
+                              const Text('Ingat Saya', style: TextStyle(fontSize: 13, color: Color(0xFF555555))),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          InkWell(
+                            onTap: _loading ? null : _submit,
+                            borderRadius: BorderRadius.circular(12),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              decoration: BoxDecoration(
+                                gradient: DsrpColors.gradient,
+                                borderRadius: BorderRadius.circular(12),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: DsrpColors.green.withValues(alpha: 0.45),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: _loading
+                                    ? const SizedBox(
+                                        height: 19,
+                                        width: 19,
+                                        child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                                      )
+                                    : const Text(
+                                        'MASUK SEKARANG',
+                                        style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                                      ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _currentApiUrl.isEmpty ? '' : 'API: $_currentApiUrl',
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

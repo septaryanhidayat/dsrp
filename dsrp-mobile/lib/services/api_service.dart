@@ -208,6 +208,7 @@ class ApiService {
   }
 
   Future<DonationModel> submitDonation({
+    int? editId,
     required String donationDate,
     required String sumberDonasi,
     required int paymentChannelId,
@@ -227,6 +228,7 @@ class ApiService {
         'donor_phone': donorPhone ?? '',
         'notes': notes ?? '',
         'items': jsonEncode(items),
+        if (editId != null) '_method': 'PUT',
       };
 
       if (proofFile != null) {
@@ -234,7 +236,8 @@ class ApiService {
         map['proof_image'] = MultipartFile.fromBytes(bytes, filename: proofFile.name);
       }
 
-      final res = await dio.post('/donations', data: FormData.fromMap(map));
+      final path = editId != null ? '/donations/$editId' : '/donations';
+      final res = await dio.post(path, data: FormData.fromMap(map));
       return DonationModel.fromJson(res.data['data'] as Map<String, dynamic>);
     } catch (e) {
       throw ApiException(_extractError(e));

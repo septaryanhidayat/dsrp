@@ -90,7 +90,9 @@ fi
 chmod 755 "$APP_DIR" "$WEB_DIR" "$WEB_DIR/public" || true
 chmod -R 775 "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache" || true
 
-echo "==> [5/6] Mengoptimalkan cache Laravel..."
+echo "==> [5/6] Migrasi database, update konten master & optimalkan cache Laravel..."
+"$PHP_BIN" artisan migrate --force
+"$PHP_BIN" artisan db:seed --class=MasterDataSeeder --force
 "$PHP_BIN" artisan optimize:clear >/dev/null 2>&1 || true
 "$PHP_BIN" artisan config:cache
 "$PHP_BIN" artisan route:cache

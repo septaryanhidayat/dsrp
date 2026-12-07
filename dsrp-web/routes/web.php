@@ -35,7 +35,14 @@ Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function (
     Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/donasi/baru', [PortalController::class, 'createDonation'])->name('donations.create');
     Route::post('/donasi', [PortalController::class, 'storeDonation'])->name('donations.store');
+    Route::get('/donasi/{donation}/edit', [PortalController::class, 'editDonation'])->name('donations.edit');
+    Route::put('/donasi/{donation}', [PortalController::class, 'updateDonation'])->name('donations.update');
     Route::get('/riwayat', [PortalController::class, 'history'])->name('history');
+    Route::get('/ranking', [PortalController::class, 'ranking'])->name('ranking');
+    Route::get('/profil', [PortalController::class, 'profile'])->name('profile');
+    Route::post('/profil', [PortalController::class, 'updateProfile'])->name('profile.update');
+    Route::post('/profil/foto', [PortalController::class, 'uploadPhoto'])->name('profile.photo');
+    Route::get('/faq', [PortalController::class, 'faq'])->name('faq');
     Route::get('/invoice/{donation}', [PortalController::class, 'invoicePdf'])->name('invoice');
 
     Route::middleware('role:admin,pembina')->group(function () {

@@ -12,8 +12,16 @@ class _DraftItem {
 }
 
 class DonateTab extends StatefulWidget {
+  final DonationModel? existing;
+  final VoidCallback? onCancelEdit;
   final VoidCallback onSaved;
-  const DonateTab({super.key, required this.onSaved});
+
+  const DonateTab({
+    super.key,
+    this.existing,
+    this.onCancelEdit,
+    required this.onSaved,
+  });
 
   @override
   State<DonateTab> createState() => _DonateTabState();
@@ -65,12 +73,53 @@ class _DonateTabState extends State<DonateTab> {
       ]);
       final master = results[0] as Map<String, dynamic>;
       if (!mounted) return;
+
+      final pkgs = master['packages'] as List<DonationPackage>;
+      final chans = master['channels'] as List<PaymentChannel>;
+      final sumbers = master['sumber_options'] as List<String>;
+      final existing = widget.existing;
+
       setState(() {
-        _packages = master['packages'] as List<DonationPackage>;
-        _channels = master['channels'] as List<PaymentChannel>;
-        _sumberOptions = master['sumber_options'] as List<String>;
-        _selectedChannel = _channels.isNotEmpty ? _channels.first : null;
-        _selectedSumber = _sumberOptions.contains('Eksternal') ? 'Eksternal' : _sumberOptions.first;
+        _packages = pkgs;
+        _channels = chans;
+        _sumberOptions = sumbers;
+
+        if (existing != null) {
+          _donorNameCtrl.text = existing.donorName;
+          _donorPhoneCtrl.text = existing.donorPhone ?? '';
+          _notesCtrl.text = existing.notes ?? '';
+          _selectedDate = DateTime.tryParse(existing.donationDate) ?? DateTime.now();
+          if (existing.sumberDonasi != null && sumbers.contains(existing.sumberDonasi)) {
+            _selectedSumber = existing.sumberDonasi!;
+          }
+          _selectedChannel = chans.cast<PaymentChannel?>().firstWhere(
+                (c) => c?.name == existing.paymentChannelName,
+                orElse: () => chans.isNotEmpty ? chans.first : null,
+              );
+
+          for (final old in _items) {
+            old.priceCtrl.dispose();
+          }
+          _items.clear();
+          if (existing.items.isNotEmpty) {
+            for (final it in existing.items) {
+              final draft = _DraftItem()
+                ..qty = it.qty
+                ..package = pkgs.cast<DonationPackage?>().firstWhere(
+                      (p) => p?.id == it.donationPackageId || p?.name == it.itemName,
+                      orElse: () => pkgs.isNotEmpty ? pkgs.first : null,
+                    );
+              draft.priceCtrl.text = it.unitPrice.toString();
+              _items.add(draft);
+            }
+          } else {
+            _items.add(_DraftItem());
+          }
+        } else {
+          _selectedChannel = chans.isNotEmpty ? chans.first : null;
+          _selectedSumber = sumbers.contains('Eksternal') ? 'Eksternal' : sumbers.first;
+        }
+
         _aiEnabled = results[1] as bool;
         _loadingMaster = false;
       });
@@ -147,6 +196,7 @@ class _DonateTabState extends State<DonateTab> {
     try {
       final dateStr = '${_selectedDate.year}-${_selectedDate.month.toString().padLeft(2, '0')}-${_selectedDate.day.toString().padLeft(2, '0')}';
       await ApiService.instance.submitDonation(
+        editId: widget.existing?.id,
         donationDate: dateStr,
         sumberDonasi: _selectedSumber,
         paymentChannelId: _selectedChannel!.id,
@@ -167,7 +217,9 @@ class _DonateTabState extends State<DonateTab> {
         _items.clear();
         _items.add(_DraftItem());
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Laporan donasi berhasil disimpan!')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(widget.existing != null ? 'Laporan berhasil diperbarui!' : 'Laporan donasi berhasil disimpan!')),
+      );
       widget.onSaved();
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
@@ -182,18 +234,40 @@ class _DonateTabState extends State<DonateTab> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final isEdit = widget.existing != null;
+
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Input Donasi Multi-Item', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12)],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        isEdit
+                            ? 'Edit Laporan (${widget.existing!.invoiceNumber})'
+                            : 'Input Laporan Donasi (Multi Item)',
+                        style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    if (isEdit && widget.onCancelEdit != null)
+                      TextButton(onPressed: widget.onCancelEdit, child: const Text('Batal')),
+                  ],
+                ),
+                const SizedBox(height: 16),
 
-          // Tanggal & Sumber
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
+                InkWell(
                   onTap: () async {
                     final picked = await showDatePicker(
                       context: context,
@@ -204,211 +278,274 @@ class _DonateTabState extends State<DonateTab> {
                     if (picked != null) setState(() => _selectedDate = picked);
                   },
                   child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Tanggal Donasi', border: OutlineInputBorder()),
+                    decoration: InputDecoration(
+                      labelText: 'Tanggal Donasi',
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                    ),
                     child: Text('${_selectedDate.day}/${_selectedDate.month}/${_selectedDate.year}'),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: DropdownButtonFormField<String>(
+                const SizedBox(height: 14),
+
+                DropdownButtonFormField<String>(
                   initialValue: _selectedSumber,
-                  decoration: const InputDecoration(labelText: 'Sumber', border: OutlineInputBorder()),
+                  decoration: InputDecoration(
+                    labelText: 'Sumber Donasi',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
                   items: _sumberOptions.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
                   onChanged: (v) => setState(() => _selectedSumber = v ?? _selectedSumber),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
+                const SizedBox(height: 16),
 
-          // Multi-item rows
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Rincian Item Donasi', style: TextStyle(fontWeight: FontWeight.bold)),
-              TextButton.icon(
-                onPressed: () => setState(() => _items.add(_DraftItem())),
-                icon: const Icon(Icons.add_circle, size: 18),
-                label: const Text('Tambah Item'),
-              ),
-            ],
-          ),
-          ..._items.asMap().entries.map((entry) {
-            final idx = entry.key;
-            final row = entry.value;
-            return Card(
-              elevation: 0,
-              margin: const EdgeInsets.only(bottom: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Colors.grey.shade300)),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  children: [
-                    Row(
+                const Text('Rincian Donasi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                const SizedBox(height: 8),
+
+                ..._items.asMap().entries.map((entry) {
+                  final idx = entry.key;
+                  final row = entry.value;
+                  final unit = int.tryParse(row.priceCtrl.text.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+                  final sub = unit * row.qty;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFAFAFA),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(
-                          child: DropdownButtonFormField<DonationPackage>(
-                            initialValue: row.package,
-                            isExpanded: true,
-                            decoration: const InputDecoration(labelText: 'Jenis Donasi', border: OutlineInputBorder(), isDense: true),
-                            items: _packages.map((p) => DropdownMenuItem(value: p, child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
-                            onChanged: (pkg) {
-                              setState(() {
-                                row.package = pkg;
-                                if (pkg != null && pkg.defaultPrice > 0) {
-                                  row.priceCtrl.text = pkg.defaultPrice.toString();
-                                }
-                              });
-                            },
+                        DropdownButtonFormField<DonationPackage>(
+                          initialValue: row.package,
+                          isExpanded: true,
+                          decoration: InputDecoration(
+                            labelText: 'Jenis Donasi',
+                            filled: true,
+                            fillColor: Colors.white,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                            isDense: true,
                           ),
+                          items: _packages.map((p) => DropdownMenuItem(value: p, child: Text(p.name, overflow: TextOverflow.ellipsis))).toList(),
+                          onChanged: (pkg) {
+                            setState(() {
+                              row.package = pkg;
+                              if (pkg != null && pkg.defaultPrice > 0) {
+                                row.priceCtrl.text = pkg.defaultPrice.toString();
+                              }
+                            });
+                          },
                         ),
-                        if (_items.length > 1)
-                          IconButton(
-                            onPressed: () => setState(() => _items.removeAt(idx)),
-                            icon: const Icon(Icons.delete_outline, color: Colors.red),
-                          ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            SizedBox(
+                              width: 82,
+                              child: DropdownButtonFormField<int>(
+                                initialValue: row.qty,
+                                decoration: InputDecoration(
+                                  labelText: 'Qty',
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                                items: List.generate(30, (i) => i + 1).map((q) => DropdownMenuItem(value: q, child: Text('$q'))).toList(),
+                                onChanged: (q) => setState(() => row.qty = q ?? 1),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: TextField(
+                                controller: row.priceCtrl,
+                                keyboardType: TextInputType.number,
+                                onChanged: (_) => setState(() {}),
+                                decoration: InputDecoration(
+                                  labelText: 'Nominal',
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                                  isDense: true,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(DsrpFormat.rupiah(sub), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5)),
+                            if (_items.length > 1)
+                              FilledButton.icon(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF44336),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  minimumSize: Size.zero,
+                                ),
+                                onPressed: () => setState(() => _items.removeAt(idx)),
+                                icon: const Icon(Icons.delete_outline, size: 16),
+                                label: const Text('Hapus', style: TextStyle(fontSize: 11)),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        SizedBox(
-                          width: 90,
-                          child: DropdownButtonFormField<int>(
-                            initialValue: row.qty,
-                            decoration: const InputDecoration(labelText: 'Qty', border: OutlineInputBorder(), isDense: true),
-                            items: List.generate(20, (i) => i + 1).map((q) => DropdownMenuItem(value: q, child: Text('$q'))).toList(),
-                            onChanged: (q) => setState(() => row.qty = q ?? 1),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextField(
-                            controller: row.priceCtrl,
-                            keyboardType: TextInputType.number,
-                            onChanged: (_) => setState(() {}),
-                            decoration: const InputDecoration(labelText: 'Nominal Satuan (Rp)', border: OutlineInputBorder(), isDense: true),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
+                  );
+                }),
 
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(12)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Total Donasi', style: TextStyle(fontWeight: FontWeight.bold)),
-                Text(DsrpFormat.rupiah(_grandTotal), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17, color: DsrpColors.green)),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-
-          DropdownButtonFormField<PaymentChannel>(
-            initialValue: _selectedChannel,
-            decoration: const InputDecoration(labelText: 'Tujuan Transfer / Pembayaran', border: OutlineInputBorder()),
-            items: _channels.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(),
-            onChanged: (v) => setState(() => _selectedChannel = v),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _donorNameCtrl,
-            decoration: const InputDecoration(labelText: 'Nama Donatur', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _donorPhoneCtrl,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Nomor HP / WhatsApp Donatur', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _notesCtrl,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Keterangan (Opsional)', border: OutlineInputBorder()),
-          ),
-          const SizedBox(height: 14),
-
-          // Upload Bukti Transfer + Gemini OCR
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Colors.grey.shade300)),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    _proofFile != null ? 'Bukti terpilih: ${_proofFile!.name}' : 'Upload Bukti Transfer (Opsional)',
-                    style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2196F3)),
+                    onPressed: () => setState(() => _items.add(_DraftItem())),
+                    icon: const Icon(Icons.add_circle, size: 17),
+                    label: const Text('Tambah Item Lain', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),
                   ),
-                  const SizedBox(height: 8),
-                  Row(
+                ),
+
+                const SizedBox(height: 12),
+
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(color: DsrpColors.bgLight, borderRadius: BorderRadius.circular(12)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
                     children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _pickProof(ImageSource.gallery),
-                          icon: const Icon(Icons.photo_library_outlined, size: 18),
-                          label: const Text('Galeri'),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _pickProof(ImageSource.camera),
-                          icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                          label: const Text('Kamera'),
-                        ),
+                      Text(
+                        'Total: ${DsrpFormat.rupiah(_grandTotal)}',
+                        style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: DsrpColors.green),
                       ),
                     ],
                   ),
-                  if (_aiEnabled && _proofFile != null) ...[
-                    const SizedBox(height: 8),
-                    FilledButton.tonalIcon(
-                      onPressed: _analyzingAi ? null : _analyzeProofWithGemini,
-                      icon: const Icon(Icons.auto_awesome, color: DsrpColors.orange),
-                      label: Text(_analyzingAi ? 'Mengekstrak struk dengan Gemini...' : 'Cek Nominal Struk via Gemini AI'),
-                    ),
-                  ],
-                  if (_ocrResult != null) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: (_ocrResult!['amount_matches'] == false) ? Colors.red.shade50 : Colors.amber.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        'Gemini OCR: Terdeteksi ${_ocrResult!['detected_amount'] != null ? DsrpFormat.rupiah(_ocrResult!['detected_amount'] as num) : '-'} '
-                        '(${_ocrResult!['payment_channel'] ?? '-'})\n${_ocrResult!['summary'] ?? ''}',
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
+                ),
 
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _submitting ? null : _submit,
-            style: FilledButton.styleFrom(
-              backgroundColor: DsrpColors.green,
-              padding: const EdgeInsets.symmetric(vertical: 15),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                const SizedBox(height: 16),
+
+                DropdownButtonFormField<PaymentChannel>(
+                  initialValue: _selectedChannel,
+                  decoration: InputDecoration(
+                    labelText: 'Tujuan Transfer / Pembayaran',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: _channels.map((c) => DropdownMenuItem(value: c, child: Text(c.name))).toList(),
+                  onChanged: (v) => setState(() => _selectedChannel = v),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _donorNameCtrl,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Donatur',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _donorPhoneCtrl,
+                  keyboardType: TextInputType.phone,
+                  decoration: InputDecoration(
+                    labelText: 'Nomor HP / WA',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _notesCtrl,
+                  maxLines: 3,
+                  decoration: InputDecoration(
+                    labelText: 'Keterangan',
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        _proofFile != null
+                            ? 'Bukti terpilih: ${_proofFile!.name}'
+                            : (isEdit && widget.existing!.proofImageUrl != null ? 'Bukti tersimpan (pilih baru jika ganti)' : 'Bukti Transfer (Wajib)'),
+                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickProof(ImageSource.gallery),
+                              icon: const Icon(Icons.photo_library_outlined, size: 17),
+                              label: const Text('Galeri'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: () => _pickProof(ImageSource.camera),
+                              icon: const Icon(Icons.camera_alt_outlined, size: 17),
+                              label: const Text('Kamera'),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_aiEnabled && _proofFile != null) ...[
+                        const SizedBox(height: 8),
+                        FilledButton.tonalIcon(
+                          onPressed: _analyzingAi ? null : _analyzeProofWithGemini,
+                          icon: const Icon(Icons.auto_awesome, color: DsrpColors.orange),
+                          label: Text(_analyzingAi ? 'Mengekstrak struk dengan Gemini...' : 'Cek Nominal Struk via Gemini AI'),
+                        ),
+                      ],
+                      if (_ocrResult != null) ...[
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: (_ocrResult!['amount_matches'] == false) ? Colors.red.shade50 : Colors.amber.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            'Gemini OCR: Terdeteksi ${_ocrResult!['detected_amount'] != null ? DsrpFormat.rupiah(_ocrResult!['detected_amount'] as num) : '-'} '
+                            '(${_ocrResult!['payment_channel'] ?? '-'})\n${_ocrResult!['summary'] ?? ''}',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 18),
+                InkWell(
+                  onTap: _submitting ? null : _submit,
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    decoration: BoxDecoration(
+                      gradient: DsrpColors.gradient,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Center(
+                      child: _submitting
+                          ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                          : Text(
+                              isEdit ? 'PERBARUI LAPORAN' : 'SIMPAN LAPORAN',
+                              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+                            ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-            child: _submitting
-                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                : const Text('SIMPAN LAPORAN DONASI', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),

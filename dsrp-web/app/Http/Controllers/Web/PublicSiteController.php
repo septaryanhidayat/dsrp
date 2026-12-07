@@ -31,11 +31,12 @@ class PublicSiteController extends Controller
     public function home(): View
     {
         return view('public.home', [
-            'campaigns' => Campaign::query()->where('is_active', true)->orderByDesc('is_featured')->latest('id')->limit(3)->get(),
+            'campaigns' => Campaign::query()->where('is_active', true)->orderByDesc('is_featured')->orderBy('id')->limit(8)->get(),
             'articles' => Article::query()->where('status', 'published')->latest('published_at')->limit(3)->get(),
             'globalTotal' => $this->donationService->getGlobalTotal(),
             'globalTarget' => (int) Setting::getValue('global_target', 150000000),
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
+            'institutionWhatsapp' => Setting::getValue('institution_whatsapp', '6285384499599'),
         ]);
     }
 

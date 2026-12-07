@@ -3,17 +3,29 @@
 @section('title', 'Artikel & Kabar Penyaluran - DSRP')
 
 @section('content')
-<div class="max-w-6xl mx-auto px-4 sm:px-6 py-10">
-    <h1 class="text-3xl font-extrabold text-slate-900 mb-2">Kabar Penyaluran &amp; Edukasi ZISWAF</h1>
-    <p class="text-sm text-slate-500 mb-8">Berita kegiatan dan laporan penyaluran Dompet Sosial Robbani Peduli.</p>
+<div class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
+    <div class="mb-7">
+        <span class="inline-block px-3 py-1 rounded-full bg-[#f1f8e9] text-[#33691e] text-xs font-bold mb-2">Berita &amp; Edukasi</span>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Kabar Penyaluran &amp; Edukasi ZISWAF</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">Berita kegiatan dan laporan penyaluran Dompet Sosial Robbani Peduli.</p>
+    </div>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         @foreach($articles as $article)
-            <a href="{{ route('public.articles.show', $article) }}" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 hover:border-emerald-300 transition block">
-                <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold mb-2">{{ $article->category }}</span>
-                <h2 class="font-bold text-slate-900 text-lg mb-2">{{ $article->title }}</h2>
-                <p class="text-xs text-slate-600 line-clamp-3">{{ $article->excerpt }}</p>
-                <p class="text-[11px] text-slate-400 mt-3">{{ optional($article->published_at)->format('d M Y') }}</p>
+            <a href="{{ route('public.articles.show', $article) }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden hover:border-[#8bc34a] transition flex flex-col">
+                @if($article->cover_image_url)
+                    <div class="h-44 bg-[#f1f8e9] overflow-hidden">
+                        <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" class="w-full h-full object-cover">
+                    </div>
+                @endif
+                <div class="p-5 flex-1 flex flex-col justify-between">
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#f1f8e9] text-[#33691e] text-[11px] font-bold mb-2">{{ $article->category }}</span>
+                        <h2 class="font-bold text-slate-900 text-lg mb-2">{{ $article->title }}</h2>
+                        <p class="text-xs text-slate-600 line-clamp-3">{{ $article->excerpt }}</p>
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-3 pt-3 border-t border-slate-100">{{ optional($article->published_at)->format('d M Y') }}</p>
+                </div>
             </a>
         @endforeach
     </div>

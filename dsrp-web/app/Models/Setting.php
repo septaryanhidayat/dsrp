@@ -20,7 +20,11 @@ class Setting extends Model
 
     public static function getValue(string $key, mixed $default = null): mixed
     {
-        $record = Cache::remember("setting.{$key}", 300, fn () => static::query()->where('key', $key)->first());
+        try {
+            $record = Cache::remember("setting.{$key}", 300, fn () => static::query()->where('key', $key)->first());
+        } catch (Throwable) {
+            $record = static::query()->where('key', $key)->first();
+        }
 
         if (! $record || $record->value === null || $record->value === '') {
             return $default;

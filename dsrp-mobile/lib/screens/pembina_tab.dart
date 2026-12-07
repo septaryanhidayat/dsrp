@@ -77,21 +77,26 @@ class _PembinaTabState extends State<PembinaTab> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text('Dashboard Pembina', style: TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
+                          const Text('Dashboard Pembina', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
                           if (_pdfUrl != null)
-                            FilledButton.tonalIcon(
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: DsrpColors.forest,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              ),
                               onPressed: () => DsrpFormat.openExternalUrl(_pdfUrl!),
-                              icon: const Icon(Icons.picture_as_pdf, size: 16),
-                              label: const Text('PDF', style: TextStyle(fontSize: 12)),
+                              icon: const Icon(Icons.picture_as_pdf, size: 15),
+                              label: const Text('Download', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
                             ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       if (_aiEnabled && _groups.isNotEmpty) ...[
                         Card(
                           elevation: 0,
                           color: Colors.amber.shade50,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.amber.shade200)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14), side: BorderSide(color: Colors.amber.shade200)),
                           child: Padding(
                             padding: const EdgeInsets.all(14),
                             child: Column(
@@ -118,52 +123,108 @@ class _PembinaTabState extends State<PembinaTab> {
                         ),
                         const SizedBox(height: 12),
                       ],
-                      ..._groups.map((g) => Card(
-                            elevation: 0,
-                            margin: const EdgeInsets.only(bottom: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.grey.shade200)),
+                      ..._groups.map((g) => Container(
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: Colors.grey.shade300),
+                              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)],
+                            ),
+                            clipBehavior: Clip.antiAlias,
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Container(
+                                Padding(
                                   padding: const EdgeInsets.all(14),
-                                  decoration: const BoxDecoration(
-                                    color: DsrpColors.green,
-                                    borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Text(g.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 15)),
-                                            Text('${g.memberCount} Anggota • ${g.percentage}% Target', style: const TextStyle(color: Colors.white70, fontSize: 11)),
-                                          ],
-                                        ),
+                                      Text(g.name, style: const TextStyle(color: DsrpColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 15)),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        'Target Group: ${DsrpFormat.rupiah(g.targetAmount)} (${g.memberCount} Anggota)',
+                                        style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5),
                                       ),
-                                      Text(DsrpFormat.rupiah(g.totalCollected), style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                                     ],
                                   ),
                                 ),
-                                ...g.members.map((m) => ListTile(
-                                      dense: true,
-                                      title: Text('${m.name}${m.isPembina ? " (Pembina)" : ""}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                                      subtitle: LinearProgressIndicator(
-                                        value: (m.percentage / 100).clamp(0.0, 1.0),
-                                        backgroundColor: Colors.grey.shade200,
-                                        color: DsrpColors.green,
+                                Container(
+                                  color: const Color(0xFFF9F9F9),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                                  child: const Row(
+                                    children: [
+                                      Expanded(flex: 3, child: Text('Nama Anggota', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54))),
+                                      Expanded(flex: 2, child: Text('Capaian (Rp)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54))),
+                                      Expanded(flex: 2, child: Text('Progress', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54))),
+                                    ],
+                                  ),
+                                ),
+                                ...g.members.map((m) => Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                                      decoration: BoxDecoration(
+                                        color: m.isPembina ? DsrpColors.bgLight : Colors.white,
+                                        border: const Border(top: BorderSide(color: Color(0xFFF3F3F3))),
                                       ),
-                                      trailing: Column(
-                                        mainAxisAlignment: MainAxisAlignment.center,
-                                        crossAxisAlignment: CrossAxisAlignment.end,
+                                      child: Row(
                                         children: [
-                                          Text(DsrpFormat.rupiah(m.totalCollected), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                          Text('${m.percentage}%', style: const TextStyle(fontSize: 10.5)),
+                                          Expanded(
+                                            flex: 3,
+                                            child: Wrap(
+                                              spacing: 5,
+                                              crossAxisAlignment: WrapCrossAlignment.center,
+                                              children: [
+                                                Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                                                if (m.isPembina)
+                                                  Container(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                                    decoration: BoxDecoration(color: DsrpColors.green, borderRadius: BorderRadius.circular(3)),
+                                                    child: const Text('PEMBINA', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Text(DsrpFormat.rupiah(m.totalCollected), style: const TextStyle(fontSize: 11.5)),
+                                          ),
+                                          Expanded(
+                                            flex: 2,
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: ClipRRect(
+                                                    borderRadius: BorderRadius.circular(4),
+                                                    child: LinearProgressIndicator(
+                                                      minHeight: 7,
+                                                      value: (m.percentage / 100).clamp(0.0, 1.0),
+                                                      backgroundColor: Colors.grey.shade200,
+                                                      color: m.percentage >= 100 ? DsrpColors.green : DsrpColors.orange,
+                                                    ),
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text('${m.percentage}%', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700)),
+                                              ],
+                                            ),
+                                          ),
                                         ],
                                       ),
                                     )),
+                                Container(
+                                  color: const Color(0xFF333333),
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      const Text('TOTAL KELOMPOK', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 11.5)),
+                                      Text(
+                                        '${DsrpFormat.rupiah(g.totalCollected)} (${g.percentage}% dari Target)',
+                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 11.5),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ],
                             ),
                           )),

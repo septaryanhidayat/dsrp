@@ -16,6 +16,11 @@ final class MediaUrl
             return $path;
         }
 
+        $trimmed = ltrim($path, '/');
+        if (str_starts_with($trimmed, 'images/')) {
+            return asset($trimmed);
+        }
+
         return Storage::disk('public')->url($path);
     }
 }

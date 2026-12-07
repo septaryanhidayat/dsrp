@@ -8,11 +8,13 @@ use App\Models\Donation;
 use App\Models\DonationItem;
 use App\Models\DonationPackage;
 use App\Models\PaymentChannel;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\DonationService;
 use App\Services\GeminiAnalysisService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -49,11 +51,63 @@ class RekapController extends Controller
             ->orderByDesc('total')
             ->get();
 
+        $globalTotal = $this->donationService->getGlobalTotal();
+        $globalTarget = (int) Setting::getValue('global_target', 150000000);
+        $realTotal = max(0, $globalTotal - $pendingTotal);
+
+        $pendingDonations = Donation::query()
+            ->with('user:id,name')
+            ->where('verification_status', Donation::STATUS_PENDING)
+            ->latest('donation_date')
+            ->latest('id')
+            ->limit(50)
+            ->get();
+
+        $leaderboard = $this->donationService->getLeaderboardData();
+        $activeVolunteers = $leaderboard->where('total_collected', '>', 0)->values();
+        $inactiveVolunteers = $leaderboard->where('total_collected', '<=', 0)->values();
+
+        $selectedMonth = (string) $request->input('c_month', now()->format('Y-m'));
+        try {
+            $monthStart = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth();
+        } catch (Throwable) {
+            $selectedMonth = now()->format('Y-m');
+            $monthStart = now()->startOfMonth();
+        }
+        $monthEnd = (clone $monthStart)->endOfMonth();
+
+        $dailyGrouped = Donation::query()
+            ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+            ->whereBetween('donation_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
+            ->orderBy('donation_date')
+            ->get(['donation_date', 'total_amount'])
+            ->groupBy(fn (Donation $d) => $d->donation_date->format('d/m'))
+            ->map(fn ($rows) => (int) $rows->sum('total_amount'));
+
+        $monthOptions = collect(range(0, 2))->map(function (int $offset) {
+            $m = now()->subMonths($offset);
+
+            return [
+                'value' => $m->format('Y-m'),
+                'label' => $m->translatedFormat('F Y'),
+            ];
+        });
+
         return view('admin.rekap.index', [
             'donations' => $donations,
             'filteredTotal' => $filteredTotal,
-            'globalTotal' => $this->donationService->getGlobalTotal(),
+            'globalTotal' => $globalTotal,
+            'globalTarget' => $globalTarget,
             'pendingTotal' => $pendingTotal,
+            'realTotal' => $realTotal,
+            'pendingDonations' => $pendingDonations,
+            'leaderboard' => $leaderboard,
+            'activeVolunteers' => $activeVolunteers,
+            'inactiveVolunteers' => $inactiveVolunteers,
+            'dailyChartLabels' => $dailyGrouped->keys()->values()->all(),
+            'dailyChartValues' => $dailyGrouped->values()->all(),
+            'selectedMonth' => $selectedMonth,
+            'monthOptions' => $monthOptions,
             'programStats' => $programStats,
             'relawans' => User::query()->orderBy('name')->get(['id', 'name']),
             'packages' => DonationPackage::query()->orderBy('sort_order')->pluck('name'),
