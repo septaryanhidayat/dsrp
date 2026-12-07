@@ -27,6 +27,7 @@ class DonationService
     public function clearAggregateCache(): void
     {
         Cache::forget('dsrp.leaderboard');
+        Cache::forget('dsrp.leaderboard.v2');
         Cache::forget('dsrp.global_total');
     }
 
@@ -197,8 +198,8 @@ class DonationService
 
     public function getGlobalTotal(): int
     {
-        return (int) Cache::remember('dsrp.global_total', 60, function () {
-            return Donation::query()
+        return (int) Cache::remember('dsrp.global_total', 60, function (): int {
+            return (int) Donation::query()
                 ->where('verification_status', '!=', Donation::STATUS_REJECTED)
                 ->sum('total_amount');
         });
@@ -206,7 +207,7 @@ class DonationService
 
     public function getLeaderboardData(): Collection
     {
-        return Cache::remember('dsrp.leaderboard', 60, function () {
+        $buildRows = function (): array {
             $defaultTarget = (int) Setting::getValue('default_personal_target', 2500000);
 
             $totalsByUser = Donation::query()
@@ -247,8 +248,17 @@ class DonationService
                     $row['rank'] = $idx + 1;
 
                     return $row;
-                });
-        });
+                })
+                ->all();
+        };
+
+        $cached = Cache::remember('dsrp.leaderboard.v2', 60, $buildRows);
+        if (! is_array($cached)) {
+            Cache::forget('dsrp.leaderboard.v2');
+            $cached = $buildRows();
+        }
+
+        return collect($cached);
     }
 
     public function getDashboardSummary(User $user): array

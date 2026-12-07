@@ -20,25 +20,41 @@ class Setting extends Model
 
     public static function getValue(string $key, mixed $default = null): mixed
     {
+        $cacheKey = "setting.v2.{$key}";
+
+        $fetchRaw = static function () use ($key): array {
+            $row = static::query()->where('key', $key)->first(['value', 'is_encrypted']);
+
+            return $row ? [
+                'found' => true,
+                'value' => $row->value,
+                'is_encrypted' => (bool) $row->is_encrypted,
+            ] : ['found' => false, 'value' => null, 'is_encrypted' => false];
+        };
+
         try {
-            $record = Cache::remember("setting.{$key}", 300, fn () => static::query()->where('key', $key)->first());
+            $record = Cache::remember($cacheKey, 300, $fetchRaw);
+            if (! is_array($record)) {
+                Cache::forget($cacheKey);
+                $record = $fetchRaw();
+            }
         } catch (Throwable) {
-            $record = static::query()->where('key', $key)->first();
+            $record = $fetchRaw();
         }
 
-        if (! $record || $record->value === null || $record->value === '') {
+        if (! ($record['found'] ?? false) || $record['value'] === null || $record['value'] === '') {
             return $default;
         }
 
-        if ($record->is_encrypted) {
+        if (! empty($record['is_encrypted'])) {
             try {
-                return Crypt::decryptString($record->value);
+                return Crypt::decryptString((string) $record['value']);
             } catch (Throwable) {
                 return $default;
             }
         }
 
-        return $record->value;
+        return $record['value'];
     }
 
     public static function setValue(
@@ -65,6 +81,7 @@ class Setting extends Model
 
         $setting = static::query()->updateOrCreate(['key' => $key], $payload);
         Cache::forget("setting.{$key}");
+        Cache::forget("setting.v2.{$key}");
 
         return $setting;
     }

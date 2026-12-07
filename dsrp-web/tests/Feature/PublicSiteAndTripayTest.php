@@ -95,4 +95,19 @@ class PublicSiteAndTripayTest extends TestCase
         $this->assertSame(Donation::STATUS_VERIFIED, $donation->fresh()->verification_status);
         $this->assertSame($initialCollected + 250000, $campaign->fresh()->collected_amount);
     }
+
+    public function test_database_cache_driver_does_not_fail_with_incomplete_class_on_repeat_hits(): void
+    {
+        config(['cache.default' => 'database']);
+
+        // First request warms cache; second request reads serialized cache rows with serializable_classes=false.
+        for ($i = 0; $i < 2; $i++) {
+            $this->get('/')->assertOk()->assertSee('Dompet Sosial Robbani Peduli');
+            $this->get('/tentang-kami')->assertOk();
+            $this->get('/program')->assertOk();
+            $this->get('/program/zakat-maal-dsrp')->assertOk();
+            $this->get('/kalkulator-zakat')->assertOk();
+            $this->get('/login')->assertOk();
+        }
+    }
 }
