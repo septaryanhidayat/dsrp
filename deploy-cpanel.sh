@@ -91,7 +91,7 @@ chmod 755 "$APP_DIR" "$WEB_DIR" "$WEB_DIR/public" || true
 chmod -R 775 "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache" || true
 
 echo "==> [5/6] Mengoptimalkan cache Laravel..."
-"$PHP_BIN" artisan optimize:clear
+"$PHP_BIN" artisan optimize:clear >/dev/null 2>&1 || true
 "$PHP_BIN" artisan config:cache
 "$PHP_BIN" artisan route:cache
 "$PHP_BIN" artisan view:cache
