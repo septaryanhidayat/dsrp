@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Http\Controllers\Web\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
+use App\Models\Halaqah;
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class HalaqahController extends Controller
+{
+    public function index(): View
+    {
+        return view('admin.halaqahs.index', [
+            'halaqahs' => Halaqah::query()->with(['pembina:id,name', 'members:id,name,halaqah_id'])->orderBy('name')->get(),
+            'users' => User::query()->where('is_active', true)->orderBy('name')->get(['id', 'name', 'role', 'halaqah_id']),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'pembina_id' => ['nullable', 'exists:users,id'],
+            'target_amount' => ['nullable', 'integer', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['exists:users,id'],
+        ]);
+
+        $halaqah = Halaqah::query()->create([
+            'name' => $validated['name'],
+            'pembina_id' => $validated['pembina_id'] ?? null,
+            'target_amount' => $validated['target_amount'] ?? 0,
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        $this->syncMembersAndPembinaRole($halaqah, $validated['member_ids'] ?? []);
+        ActivityLog::record($request->user(), 'admin_create_halaqah', "Tambah Kelompok Halaqah {$halaqah->name}");
+
+        return back()->with('success', "Kelompok {$halaqah->name} berhasil dibuat.");
+    }
+
+    public function update(Request $request, Halaqah $halaqah): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'pembina_id' => ['nullable', 'exists:users,id'],
+            'target_amount' => ['nullable', 'integer', 'min:0'],
+            'description' => ['nullable', 'string', 'max:1000'],
+            'member_ids' => ['nullable', 'array'],
+            'member_ids.*' => ['exists:users,id'],
+        ]);
+
+        $halaqah->update([
+            'name' => $validated['name'],
+            'pembina_id' => $validated['pembina_id'] ?? null,
+            'target_amount' => $validated['target_amount'] ?? 0,
+            'description' => $validated['description'] ?? null,
+        ]);
+
+        $this->syncMembersAndPembinaRole($halaqah, $validated['member_ids'] ?? []);
+        ActivityLog::record($request->user(), 'admin_update_halaqah', "Update Kelompok Halaqah {$halaqah->name}");
+
+        return back()->with('success', "Kelompok {$halaqah->name} diperbarui.");
+    }
+
+    public function destroy(Request $request, Halaqah $halaqah): RedirectResponse
+    {
+        $name = $halaqah->name;
+        User::query()->where('halaqah_id', $halaqah->id)->update(['halaqah_id' => null]);
+        $halaqah->delete();
+        ActivityLog::record($request->user(), 'admin_delete_halaqah', "Hapus Kelompok Halaqah {$name}");
+
+        return back()->with('success', "Kelompok {$name} dihapus.");
+    }
+
+    private function syncMembersAndPembinaRole(Halaqah $halaqah, array $memberIds): void
+    {
+        if ($halaqah->pembina_id) {
+            $pembina = User::query()->find($halaqah->pembina_id);
+            if ($pembina && $pembina->role === User::ROLE_RELAWAN) {
+                $pembina->update(['role' => User::ROLE_PEMBINA]);
+            }
+        }
+
+        User::query()
+            ->where('halaqah_id', $halaqah->id)
+            ->whereNotIn('id', $memberIds)
+            ->update(['halaqah_id' => null]);
+
+        if ($memberIds !== []) {
+            User::query()->whereIn('id', $memberIds)->update(['halaqah_id' => $halaqah->id]);
+        }
+    }
+}

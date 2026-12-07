@@ -1,0 +1,13 @@
+# Default ignore everything at workspace root to protect legacy WordPress,
+# live credentials (wp-config.php, Akun Admin.*), large zips, and donor PII SQL dumps.
+/*
+
+!/.gitignore
+!/.github/
+!/README.md
+!/RENCANA_TA_DSRP.md
+!/dsrp-web/
+!/dsrp-mobile/
+!/Database/
+Database/*
+!Database/struktur_database_dsrp_sanitized.sql

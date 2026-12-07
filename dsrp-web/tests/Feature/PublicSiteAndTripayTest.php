@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Article;
+use App\Models\Campaign;
+use App\Models\Donation;
+use App\Models\Setting;
+use Database\Seeders\MasterDataSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PublicSiteAndTripayTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(MasterDataSeeder::class);
+    }
+
+    public function test_public_website_pages_render_successfully(): void
+    {
+        $campaign = Campaign::query()->firstOrFail();
+        $article = Article::query()->firstOrFail();
+
+        $this->get('/')->assertOk()->assertSee('Dompet Sosial Robbani Peduli');
+        $this->get('/tentang-kami')->assertOk();
+        $this->get('/program')->assertOk()->assertSee($campaign->title);
+        $this->get('/program/' . $campaign->slug)->assertOk()->assertSee('Form Donasi Online');
+        $this->get('/artikel')->assertOk()->assertSee($article->title);
+        $this->get('/artikel/' . $article->slug)->assertOk();
+        $this->get('/kalkulator-zakat')->assertOk()->assertSee('SK BAZNAS RI No. 15 Tahun 2026');
+    }
+
+    public function test_public_donation_with_tripay_and_webhook_callback(): void
+    {
+        Setting::setValue('tripay_enabled', '1', 'tripay', false);
+        Setting::setValue('tripay_mode', 'sandbox', 'tripay', false);
+        Setting::setValue('tripay_merchant_code', 'T0001', 'tripay', false);
+        Setting::setValue('tripay_api_key', 'DEV-API-KEY', 'tripay', true);
+        Setting::setValue('tripay_private_key', 'PRIVATE-SECRET-123', 'tripay', true);
+
+        Http::fake([
+            'tripay.co.id/api-sandbox/merchant/payment-channel' => Http::response([
+                'success' => true,
+                'data' => [['code' => 'QRIS', 'name' => 'QRIS', 'active' => true]],
+            ], 200),
+            'tripay.co.id/api-sandbox/transaction/create' => Http::response([
+                'success' => true,
+                'data' => [
+                    'reference' => 'DEV-REF-001',
+                    'checkout_url' => 'https://tripay.co.id/checkout/DEV-REF-001',
+                ],
+            ], 200),
+        ]);
+
+        $campaign = Campaign::query()->firstOrFail();
+        $initialCollected = $campaign->collected_amount;
+
+        $response = $this->post(route('public.donations.store', $campaign), [
+            'amount' => 250000,
+            'donor_name' => 'Donatur Online',
+            'donor_phone' => '081234560000',
+            'donor_email' => 'donatur@example.com',
+            'payment_method' => 'tripay:QRIS',
+        ]);
+
+        $response->assertRedirect('https://tripay.co.id/checkout/DEV-REF-001');
+
+        $donation = Donation::query()->where('tripay_reference', 'DEV-REF-001')->firstOrFail();
+        $this->assertSame(Donation::STATUS_PENDING, $donation->verification_status);
+
+        $callbackPayload = json_encode([
+            'reference' => 'DEV-REF-001',
+            'merchant_ref' => $donation->invoice_number,
+            'status' => 'PAID',
+        ]);
+
+        // Bad signature rejected
+        $this->call('POST', '/api/tripay/callback', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_CALLBACK_SIGNATURE' => 'invalid-sig',
+        ], $callbackPayload)->assertForbidden();
+
+        // Valid signature accepted and updates campaign collected amount
+        $validSig = hash_hmac('sha256', $callbackPayload, 'PRIVATE-SECRET-123');
+        $this->call('POST', '/api/tripay/callback', [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_CALLBACK_SIGNATURE' => $validSig,
+        ], $callbackPayload)->assertOk();
+
+        $this->assertSame(Donation::STATUS_VERIFIED, $donation->fresh()->verification_status);
+        $this->assertSame($initialCollected + 250000, $campaign->fresh()->collected_amount);
+    }
+}

@@ -1,0 +1,81 @@
+<?php
+
+use App\Http\Controllers\Web\Admin\ActivityLogController;
+use App\Http\Controllers\Web\Admin\AiInsightController;
+use App\Http\Controllers\Web\Admin\HalaqahController;
+use App\Http\Controllers\Web\Admin\MasterContentController;
+use App\Http\Controllers\Web\Admin\RekapController;
+use App\Http\Controllers\Web\Admin\SettingController;
+use App\Http\Controllers\Web\Admin\UserManagementController;
+use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\PortalController;
+use App\Http\Controllers\Web\PublicSiteController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [PublicSiteController::class, 'home'])->name('home');
+Route::get('/tentang-kami', [PublicSiteController::class, 'about'])->name('public.about');
+Route::get('/program', [PublicSiteController::class, 'campaigns'])->name('public.campaigns.index');
+Route::get('/program/{campaign:slug}', [PublicSiteController::class, 'campaignShow'])->name('public.campaigns.show');
+Route::post('/program/{campaign:slug}/donasi', [PublicSiteController::class, 'storePublicDonation'])->name('public.donations.store');
+Route::get('/donasi/status/{invoiceNumber}', [PublicSiteController::class, 'donationStatus'])->name('public.donations.status');
+Route::get('/artikel', [PublicSiteController::class, 'articles'])->name('public.articles.index');
+Route::get('/artikel/{article:slug}', [PublicSiteController::class, 'articleShow'])->name('public.articles.show');
+Route::get('/kalkulator-zakat', [PublicSiteController::class, 'zakatCalculator'])->name('public.zakat');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])
+    ->middleware('auth')
+    ->name('logout');
+
+Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function () {
+    Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/donasi/baru', [PortalController::class, 'createDonation'])->name('donations.create');
+    Route::post('/donasi', [PortalController::class, 'storeDonation'])->name('donations.store');
+    Route::get('/riwayat', [PortalController::class, 'history'])->name('history');
+    Route::get('/invoice/{donation}', [PortalController::class, 'invoicePdf'])->name('invoice');
+
+    Route::middleware('role:admin,pembina')->group(function () {
+        Route::get('/pembina', [PortalController::class, 'pembina'])->name('pembina');
+        Route::get('/pembina/pdf', [PortalController::class, 'pembinaPdf'])->name('pembina.pdf');
+        Route::post('/pembina/ai-insight', [PortalController::class, 'pembinaAiInsight'])->name('pembina.ai');
+    });
+});
+
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
+    Route::patch('/rekap/{donation}/verify', [RekapController::class, 'verify'])->name('rekap.verify');
+    Route::post('/rekap/{donation}/analyze-proof', [RekapController::class, 'analyzeProof'])->name('rekap.analyze-proof');
+    Route::delete('/rekap/{donation}', [RekapController::class, 'destroy'])->name('rekap.destroy');
+    Route::get('/rekap/export-csv', [RekapController::class, 'exportCsv'])->name('rekap.export-csv');
+
+    Route::get('/users', [UserManagementController::class, 'index'])->name('users.index');
+    Route::post('/users', [UserManagementController::class, 'store'])->name('users.store');
+    Route::put('/users/{user}', [UserManagementController::class, 'update'])->name('users.update');
+    Route::delete('/users/{user}', [UserManagementController::class, 'destroy'])->name('users.destroy');
+    Route::post('/users/import-csv', [UserManagementController::class, 'importCsv'])->name('users.import-csv');
+
+    Route::get('/halaqahs', [HalaqahController::class, 'index'])->name('halaqahs.index');
+    Route::post('/halaqahs', [HalaqahController::class, 'store'])->name('halaqahs.store');
+    Route::put('/halaqahs/{halaqah}', [HalaqahController::class, 'update'])->name('halaqahs.update');
+    Route::delete('/halaqahs/{halaqah}', [HalaqahController::class, 'destroy'])->name('halaqahs.destroy');
+
+    Route::get('/master', [MasterContentController::class, 'index'])->name('master.index');
+    Route::post('/master/packages', [MasterContentController::class, 'storePackage'])->name('master.packages.store');
+    Route::patch('/master/packages/{package}/toggle', [MasterContentController::class, 'togglePackage'])->name('master.packages.toggle');
+    Route::post('/master/channels', [MasterContentController::class, 'storeChannel'])->name('master.channels.store');
+    Route::post('/master/campaigns', [MasterContentController::class, 'storeCampaign'])->name('master.campaigns.store');
+    Route::post('/master/articles', [MasterContentController::class, 'storeArticle'])->name('master.articles.store');
+
+    Route::get('/ai-insights', [AiInsightController::class, 'index'])->name('ai.index');
+    Route::post('/ai-insights/generate', [AiInsightController::class, 'generate'])->name('ai.generate');
+
+    Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
+
+    Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::post('/settings/test-gemini', [SettingController::class, 'testGemini'])->name('settings.test-gemini');
+});

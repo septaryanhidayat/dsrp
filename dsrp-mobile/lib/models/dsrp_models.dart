@@ -1,0 +1,240 @@
+class UserModel {
+  final int id;
+  final String name;
+  final String email;
+  final String role;
+  final bool isPembina;
+  final String? phone;
+  final int personalTarget;
+  final int? halaqahId;
+  final String? halaqahName;
+  final String? profilePhotoUrl;
+
+  UserModel({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.role,
+    required this.isPembina,
+    this.phone,
+    required this.personalTarget,
+    this.halaqahId,
+    this.halaqahName,
+    this.profilePhotoUrl,
+  });
+
+  factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
+        id: (json['id'] as num).toInt(),
+        name: json['name']?.toString() ?? '',
+        email: json['email']?.toString() ?? '',
+        role: json['role']?.toString() ?? 'relawan',
+        isPembina: json['is_pembina'] == true,
+        phone: json['phone']?.toString(),
+        personalTarget: (json['personal_target'] as num?)?.toInt() ?? 2500000,
+        halaqahId: (json['halaqah_id'] as num?)?.toInt(),
+        halaqahName: json['halaqah_name']?.toString(),
+        profilePhotoUrl: json['profile_photo_url']?.toString(),
+      );
+}
+
+class DonationPackage {
+  final int id;
+  final String name;
+  final int defaultPrice;
+  final String category;
+
+  DonationPackage({
+    required this.id,
+    required this.name,
+    required this.defaultPrice,
+    required this.category,
+  });
+
+  factory DonationPackage.fromJson(Map<String, dynamic> json) => DonationPackage(
+        id: (json['id'] as num).toInt(),
+        name: json['name']?.toString() ?? '',
+        defaultPrice: (json['default_price'] as num?)?.toInt() ?? 0,
+        category: json['category']?.toString() ?? 'ziswaf',
+      );
+}
+
+class PaymentChannel {
+  final int id;
+  final String name;
+  final String code;
+  final bool isPendingStatus;
+
+  PaymentChannel({
+    required this.id,
+    required this.name,
+    required this.code,
+    required this.isPendingStatus,
+  });
+
+  factory PaymentChannel.fromJson(Map<String, dynamic> json) => PaymentChannel(
+        id: (json['id'] as num).toInt(),
+        name: json['name']?.toString() ?? '',
+        code: json['code']?.toString() ?? '',
+        isPendingStatus: json['is_pending_status'] == true,
+      );
+}
+
+class DonationItemModel {
+  final int? donationPackageId;
+  final String itemName;
+  final int unitPrice;
+  final int qty;
+  final int subtotal;
+
+  DonationItemModel({
+    this.donationPackageId,
+    required this.itemName,
+    required this.unitPrice,
+    required this.qty,
+    required this.subtotal,
+  });
+
+  factory DonationItemModel.fromJson(Map<String, dynamic> json) => DonationItemModel(
+        donationPackageId: (json['donation_package_id'] as num?)?.toInt(),
+        itemName: json['item_name']?.toString() ?? '',
+        unitPrice: (json['unit_price'] as num?)?.toInt() ?? 0,
+        qty: (json['qty'] as num?)?.toInt() ?? 1,
+        subtotal: (json['subtotal'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class DonationModel {
+  final int id;
+  final String invoiceNumber;
+  final String donationDate;
+  final String? sumberDonasi;
+  final String paymentChannelName;
+  final int totalAmount;
+  final String donorName;
+  final String? donorPhone;
+  final String? notes;
+  final String verificationStatus;
+  final String? proofImageUrl;
+  final List<DonationItemModel> items;
+
+  DonationModel({
+    required this.id,
+    required this.invoiceNumber,
+    required this.donationDate,
+    this.sumberDonasi,
+    required this.paymentChannelName,
+    required this.totalAmount,
+    required this.donorName,
+    this.donorPhone,
+    this.notes,
+    required this.verificationStatus,
+    this.proofImageUrl,
+    required this.items,
+  });
+
+  factory DonationModel.fromJson(Map<String, dynamic> json) => DonationModel(
+        id: (json['id'] as num).toInt(),
+        invoiceNumber: json['invoice_number']?.toString() ?? '',
+        donationDate: json['donation_date']?.toString().substring(0, 10) ?? '',
+        sumberDonasi: json['sumber_donasi']?.toString(),
+        paymentChannelName: json['payment_channel_name']?.toString() ?? '',
+        totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+        donorName: json['donor_name']?.toString() ?? '',
+        donorPhone: json['donor_phone']?.toString(),
+        notes: json['notes']?.toString(),
+        verificationStatus: json['verification_status']?.toString() ?? 'verified',
+        proofImageUrl: json['proof_image_url']?.toString(),
+        items: (json['items'] as List<dynamic>? ?? [])
+            .map((e) => DonationItemModel.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}
+
+class LeaderboardRow {
+  final int rank;
+  final int userId;
+  final String name;
+  final String? halaqahName;
+  final int totalCollected;
+  final int target;
+  final double percentage;
+
+  LeaderboardRow({
+    required this.rank,
+    required this.userId,
+    required this.name,
+    this.halaqahName,
+    required this.totalCollected,
+    required this.target,
+    required this.percentage,
+  });
+
+  factory LeaderboardRow.fromJson(Map<String, dynamic> json) => LeaderboardRow(
+        rank: (json['rank'] as num?)?.toInt() ?? 0,
+        userId: (json['user_id'] as num).toInt(),
+        name: json['name']?.toString() ?? '',
+        halaqahName: json['halaqah_name']?.toString(),
+        totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
+        target: (json['target'] as num?)?.toInt() ?? 2500000,
+        percentage: (json['percentage'] as num?)?.toDouble() ?? 0.0,
+      );
+}
+
+class HalaqahMemberStat {
+  final String name;
+  final bool isPembina;
+  final int transactionCount;
+  final int totalCollected;
+  final double percentage;
+
+  HalaqahMemberStat({
+    required this.name,
+    required this.isPembina,
+    required this.transactionCount,
+    required this.totalCollected,
+    required this.percentage,
+  });
+
+  factory HalaqahMemberStat.fromJson(Map<String, dynamic> json) => HalaqahMemberStat(
+        name: json['name']?.toString() ?? '',
+        isPembina: json['is_pembina'] == true,
+        transactionCount: (json['transaction_count'] as num?)?.toInt() ?? 0,
+        totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
+        percentage: (json['percentage'] as num?)?.toDouble() ?? 0.0,
+      );
+}
+
+class HalaqahGroup {
+  final int id;
+  final String name;
+  final String pembinaName;
+  final int memberCount;
+  final int totalCollected;
+  final int targetAmount;
+  final double percentage;
+  final List<HalaqahMemberStat> members;
+
+  HalaqahGroup({
+    required this.id,
+    required this.name,
+    required this.pembinaName,
+    required this.memberCount,
+    required this.totalCollected,
+    required this.targetAmount,
+    required this.percentage,
+    required this.members,
+  });
+
+  factory HalaqahGroup.fromJson(Map<String, dynamic> json) => HalaqahGroup(
+        id: (json['id'] as num).toInt(),
+        name: json['name']?.toString() ?? '',
+        pembinaName: json['pembina_name']?.toString() ?? '-',
+        memberCount: (json['member_count'] as num?)?.toInt() ?? 0,
+        totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
+        targetAmount: (json['target_amount'] as num?)?.toInt() ?? 0,
+        percentage: (json['percentage'] as num?)?.toDouble() ?? 0.0,
+        members: (json['members'] as List<dynamic>? ?? [])
+            .map((e) => HalaqahMemberStat.fromJson(e as Map<String, dynamic>))
+            .toList(),
+      );
+}

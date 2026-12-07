@@ -1,0 +1,35 @@
+{
+    "name": "DSRP Relawan",
+    "short_name": "DSRP Relawan",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#009640",
+    "theme_color": "#009640",
+    "description": "Aplikasi Relawan dan Pembina Halaqah ZISWAF Dompet Sosial Robbani Peduli.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
