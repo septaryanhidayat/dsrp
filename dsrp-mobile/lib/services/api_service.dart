@@ -42,6 +42,25 @@ class ApiService {
     return _token != null && _token!.isNotEmpty;
   }
 
+  Future<String> testConnection(String baseUrl) async {
+    final clean = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    try {
+      final dio = Dio(BaseOptions(
+        baseUrl: clean,
+        connectTimeout: const Duration(seconds: 8),
+        receiveTimeout: const Duration(seconds: 8),
+        headers: {'Accept': 'application/json'},
+      ));
+      final res = await dio.get('/health');
+      if (res.statusCode == 200 && res.data is Map && res.data['ok'] == true) {
+        return 'Terhubung ke ${res.data['app'] ?? 'DSRP API'}!';
+      }
+      throw ApiException('Server merespons status ${res.statusCode}, bukan endpoint API DSRP.');
+    } catch (e) {
+      throw ApiException(_extractError(e));
+    }
+  }
+
   String _extractError(Object e) {
     if (e is DioException) {
       final data = e.response?.data;

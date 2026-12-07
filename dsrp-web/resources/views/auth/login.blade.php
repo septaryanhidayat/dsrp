@@ -6,9 +6,7 @@
 <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-800 via-emerald-700 to-emerald-900 p-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-8">
         <div class="text-center mb-6">
-            <span class="inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold mb-2">
-                Dompet Sosial Robbani Peduli
-            </span>
+            <img src="{{ asset('images/dsrp-logo.png') }}" alt="Dompet Sosial Robbani Peduli" class="h-14 mx-auto mb-3 object-contain">
             <h1 class="text-2xl font-bold text-slate-900">Login Portal Relawan &amp; Admin</h1>
             <p class="text-sm text-slate-500 mt-1">Masuk untuk mencatat dan memantau penghimpunan ZISWAF.</p>
         </div>

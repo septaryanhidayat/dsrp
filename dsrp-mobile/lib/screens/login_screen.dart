@@ -18,6 +18,18 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _loading = false;
   bool _obscure = true;
   String? _error;
+  String _currentApiUrl = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadApiUrl();
+  }
+
+  Future<void> _loadApiUrl() async {
+    final url = await AppConfig.getApiBaseUrl();
+    if (mounted) setState(() => _currentApiUrl = url);
+  }
 
   @override
   void dispose() {
@@ -51,36 +63,96 @@ class _LoginScreenState extends State<LoginScreen> {
     final current = await AppConfig.getApiBaseUrl();
     if (!mounted) return;
     final ctrl = TextEditingController(text: current);
+    String? testMsg;
+    bool testOk = false;
+    bool testing = false;
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Pengaturan Server API'),
-        content: TextField(
-          controller: ctrl,
-          decoration: const InputDecoration(
-            labelText: 'Base URL Laravel API',
-            hintText: 'https://domain-anda.com/api',
-            border: OutlineInputBorder(),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Pengaturan Server API'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: ctrl,
+                decoration: const InputDecoration(
+                  labelText: 'Base URL Laravel API',
+                  hintText: 'http://192.168.x.x:8000/api',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Contoh Wi-Fi lokal: http://192.168.1.10:8000/api\n'
+                'Contoh hosting online: https://domain-anda.com/api',
+                style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                onPressed: testing
+                    ? null
+                    : () async {
+                        setDialogState(() {
+                          testing = true;
+                          testMsg = null;
+                        });
+                        try {
+                          final msg = await ApiService.instance.testConnection(ctrl.text);
+                          setDialogState(() {
+                            testOk = true;
+                            testMsg = msg;
+                          });
+                        } catch (e) {
+                          setDialogState(() {
+                            testOk = false;
+                            testMsg = e.toString();
+                          });
+                        } finally {
+                          setDialogState(() => testing = false);
+                        }
+                      },
+                icon: testing
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.wifi_find, size: 16),
+                label: Text(testing ? 'Menguji...' : 'Tes Koneksi Server'),
+              ),
+              if (testMsg != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  testMsg!,
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    color: testOk ? DsrpColors.green : Colors.red.shade700,
+                  ),
+                ),
+              ],
+            ],
           ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+            FilledButton(
+              onPressed: () async {
+                await AppConfig.setApiBaseUrl(ctrl.text);
+                if (ctx.mounted) Navigator.pop(ctx, true);
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
-          FilledButton(
-            onPressed: () async {
-              await AppConfig.setApiBaseUrl(ctrl.text);
-              if (ctx.mounted) Navigator.pop(ctx, true);
-            },
-            child: const Text('Simpan'),
-          ),
-        ],
       ),
     );
 
     if (saved == true && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('URL server API diperbarui.')),
-      );
+      await _loadApiUrl();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('URL server API diperbarui.')),
+        );
+      }
     }
   }
 
@@ -105,27 +177,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     borderRadius: BorderRadius.circular(24),
                   ),
-                  child: const Column(
+                  child: Column(
                     children: [
-                      CircleAvatar(
-                        radius: 28,
-                        backgroundColor: Colors.white,
-                        child: Icon(Icons.volunteer_activism, color: DsrpColors.green, size: 30),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Image.asset(
+                          'assets/images/dsrp_logo.png',
+                          height: 46,
+                          fit: BoxFit.contain,
+                        ),
                       ),
-                      SizedBox(height: 12),
-                      Text(
+                      const SizedBox(height: 12),
+                      const Text(
                         'DSRP RELAWAN',
-                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                        style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold),
                       ),
-                      SizedBox(height: 4),
-                      Text(
-                        'Dompet Sosial Robbani Peduli',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'Sistem Manajemen Relawan ZISWAF',
+                        style: TextStyle(color: Colors.white70, fontSize: 12.5),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
                 Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
@@ -196,7 +275,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 TextButton.icon(
                   onPressed: _openServerSettings,
                   icon: const Icon(Icons.settings_ethernet, size: 16),
-                  label: const Text('Atur URL Server API', style: TextStyle(fontSize: 12)),
+                  label: Text(
+                    _currentApiUrl.isEmpty ? 'Atur URL Server API' : 'Server API: $_currentApiUrl',
+                    style: const TextStyle(fontSize: 11.5),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),

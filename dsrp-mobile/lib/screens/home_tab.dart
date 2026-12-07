@@ -130,6 +130,11 @@ class _HomeTabState extends State<HomeTab> {
                           ],
                         ),
                       ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                        child: Image.asset('assets/images/dsrp_logo.png', height: 22, fit: BoxFit.contain),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 16),

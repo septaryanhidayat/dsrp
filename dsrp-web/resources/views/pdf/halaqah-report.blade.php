@@ -21,7 +21,14 @@
     </style>
 </head>
 <body>
+@php
+    $logoFile = public_path('images/dsrp-logo.png');
+    $logoDataUri = is_file($logoFile) ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($logoFile)) : null;
+@endphp
     <div class="header">
+        @if($logoDataUri)
+            <img src="{{ $logoDataUri }}" alt="DSRP" style="height: 34px; margin-bottom: 4px;">
+        @endif
         <h2>{{ $institutionName }} — Laporan Capaian Kelompok Halaqah</h2>
         <p>Dicetak pada: {{ $printedAt }} WIB</p>
     </div>

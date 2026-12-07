@@ -7,8 +7,10 @@
     <aside class="w-full lg:w-64 bg-emerald-900 text-white shrink-0 flex flex-col">
         <div class="p-5 border-b border-emerald-800 flex items-center justify-between">
             <div>
-                <a href="{{ route('home') }}" class="text-lg font-bold tracking-tight text-white">DSRP ZISWAF</a>
-                <p class="text-xs text-emerald-200 mt-0.5">{{ ucfirst($user->role) }} Panel</p>
+                <a href="{{ route('home') }}" class="inline-block bg-white rounded-xl px-2.5 py-1.5">
+                    <img src="{{ asset('images/dsrp-logo.png') }}" alt="DSRP" class="h-8 w-auto object-contain">
+                </a>
+                <p class="text-xs text-emerald-200 mt-1.5">{{ ucfirst($user->role) }} Panel</p>
             </div>
             <button type="button" onclick="document.getElementById('sidebar-nav').classList.toggle('hidden')" class="lg:hidden px-2.5 py-1 rounded bg-emerald-800 text-xs">
                 Menu

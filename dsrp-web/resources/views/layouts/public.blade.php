@@ -4,9 +4,8 @@
 <div class="min-h-screen flex flex-col">
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            <a href="{{ route('home') }}" class="flex items-center gap-2 font-extrabold text-emerald-700 text-lg tracking-tight">
-                <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center text-sm">D</span>
-                <span>DSRP</span>
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5">
+                <img src="{{ asset('images/dsrp-logo.png') }}" alt="Dompet Sosial Robbani Peduli" class="h-10 w-auto object-contain">
             </a>
 
             <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">

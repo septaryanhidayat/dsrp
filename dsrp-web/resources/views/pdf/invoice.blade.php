@@ -31,11 +31,18 @@
     </style>
 </head>
 <body>
+@php
+    $logoFile = public_path('images/dsrp-logo.png');
+    $logoDataUri = is_file($logoFile) ? 'data:image/png;base64,' . base64_encode((string) file_get_contents($logoFile)) : null;
+@endphp
 <div class="frame">
     <div class="header-divider">
         <table class="header-table">
             <tr>
                 <td style="width: 48%;">
+                    @if($logoDataUri)
+                        <img src="{{ $logoDataUri }}" alt="DSRP" style="height: 30px; margin-bottom: 3px;"><br>
+                    @endif
                     <div class="inst-name">{{ strtoupper($institutionName) }}</div>
                     <div class="inst-sub">{{ $institutionAddress }}<br>WA: {{ $institutionWa }}</div>
                 </td>

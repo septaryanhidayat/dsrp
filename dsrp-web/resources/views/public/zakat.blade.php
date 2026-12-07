@@ -7,6 +7,7 @@
     <div class="bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden">
         <div class="h-2 bg-gradient-to-r from-emerald-600 to-amber-500"></div>
         <div class="p-6 text-center border-b border-slate-100">
+            <img src="{{ asset('images/dsrp-logo.png') }}" alt="Dompet Sosial Robbani Peduli" class="h-14 mx-auto mb-2 object-contain">
             <h1 class="text-2xl font-extrabold text-emerald-700">Kalkulator Zakat DSRP</h1>
             <p class="mt-1 inline-block px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-semibold">
                 Acuan: {{ $skReference }}
