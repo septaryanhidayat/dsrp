@@ -3,9 +3,11 @@
 /*
 
 !/.gitignore
+!/.gitattributes
 !/.github/
 !/README.md
 !/RENCANA_TA_DSRP.md
+!/deploy-cpanel.sh
 !/dsrp-web/
 !/dsrp-mobile/
 !/Database/
