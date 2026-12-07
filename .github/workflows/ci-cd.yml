@@ -117,14 +117,17 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Build Release APK
+      - name: Build Release APK & cPanel PWA Zip
         working-directory: dsrp-mobile
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'http://10.0.2.2:8000/api' }}
+          WEB_API_BASE_URL: ${{ vars.API_BASE_URL || 'http://localhost:8000/api' }}
         run: |
           flutter pub get
           flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
           cp build/app/outputs/flutter-apk/app-release.apk ../dsrp-relawan.apk
+          flutter build web --release --base-href="/" --dart-define=API_BASE_URL="$WEB_API_BASE_URL"
+          (cd build/web && zip -r ../../../dsrp-web-pwa.zip .)
 
       - name: Upload APK Workflow Artifact
         uses: actions/upload-artifact@v4
@@ -132,13 +135,15 @@ jobs:
           name: dsrp-relawan-apk
           path: dsrp-relawan.apk
 
-      - name: Publish APK to GitHub Releases
+      - name: Publish APK & PWA Bundle to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'apk-latest' }}
-          name: DSRP Relawan Android APK
+          name: DSRP Relawan Android APK & PWA
           make_latest: true
-          files: dsrp-relawan.apk
+          files: |
+            dsrp-relawan.apk
+            dsrp-web-pwa.zip
           body: |
             Build otomatis aplikasi **DSRP Relawan (Android APK)** dari branch `main`.
             Unduh file `dsrp-relawan.apk` dan instal di perangkat Android (aktifkan *Install unknown apps*).

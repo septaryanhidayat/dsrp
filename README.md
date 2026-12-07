@@ -62,6 +62,28 @@ dsrp/
 
 ---
 
+## Panduan Deploy & Pull di Terminal cPanel (Tanpa Mengganggu `public_html`)
+
+Jika Anda sudah memiliki hosting cPanel dengan website WordPress live di `public_html`, jalankan sistem Tugas Akhir ini di folder terpisah (`~/dsrp-ta`) dan arahkan ke **subdomain** baru (misal `ta.dsrp.or.id`):
+
+1. Buka **cPanel &rarr; Terminal**, lalu clone dan jalankan skrip `deploy-cpanel.sh`:
+   ```bash
+   git clone https://github.com/septaryanhidayat/dsrp.git ~/dsrp-ta && bash ~/dsrp-ta/deploy-cpanel.sh
+   ```
+2. Buat database MySQL di **cPanel &rarr; MySQL Databases**, lalu isi `APP_URL`, `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` pada `~/dsrp-ta/dsrp-web/.env`.
+3. Jalankan migrasi & seeder database:
+   ```bash
+   cd ~/dsrp-ta/dsrp-web && /usr/local/bin/ea-php84 artisan migrate --seed --force
+   ```
+   *(Ganti `/usr/local/bin/ea-php84` sesuai versi PHP 8.4 yang tampil di output langkah 1).*
+4. Buka **cPanel &rarr; Domains**, buat subdomain baru (mis. `ta.dsrp.or.id`), arahkan **Document Root** ke `/home/USERNAME_CPANEL/dsrp-ta/dsrp-web/public`, dan pastikan versi PHP subdomain diset ke **PHP 8.4** di **MultiPHP Manager**.
+5. Untuk **update / pull** perubahan terbaru di kemudian hari:
+   ```bash
+   bash ~/dsrp-ta/deploy-cpanel.sh
+   ```
+
+---
+
 ## Panduan Menjalankan Secara Lokal
 
 ### A. Backend & Web (`dsrp-web`)
