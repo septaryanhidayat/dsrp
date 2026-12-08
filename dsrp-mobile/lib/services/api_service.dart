@@ -43,32 +43,66 @@ class ApiService {
   }
 
   Future<String> testConnection(String baseUrl) async {
-    final clean = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+    final clean = AppConfig.normalizeApiUrl(baseUrl);
     try {
       final dio = Dio(BaseOptions(
         baseUrl: clean,
-        connectTimeout: const Duration(seconds: 8),
-        receiveTimeout: const Duration(seconds: 8),
+        connectTimeout: const Duration(seconds: 10),
+        receiveTimeout: const Duration(seconds: 10),
+        validateStatus: (status) => status != null && status < 600,
         headers: {'Accept': 'application/json'},
       ));
       final res = await dio.get('/health');
       if (res.statusCode == 200 && res.data is Map && res.data['ok'] == true) {
         return 'Terhubung ke ${res.data['app'] ?? 'DSRP API'}!';
       }
-      throw ApiException('Server merespons status ${res.statusCode}, bukan endpoint API DSRP.');
+      final bodyText = res.data?.toString() ?? '';
+      if (res.statusCode == 500 && bodyText.contains('Composer detected issues')) {
+        throw ApiException(
+          'Server HTTP 500 ($clean): Versi PHP web di cPanel belum >= 8.4.1. Atur handler PHP 8.4 di .htaccess / cPanel.',
+        );
+      }
+      if (res.data is String && bodyText.contains('<html')) {
+        throw ApiException('Server merespons halaman HTML (HTTP ${res.statusCode}), bukan API JSON Laravel.');
+      }
+      throw ApiException('Server merespons HTTP ${res.statusCode ?? '-'}: bukan endpoint /api/health DSRP.');
     } catch (e) {
       throw ApiException(_extractError(e));
     }
   }
 
   String _extractError(Object e) {
+    if (e is ApiException) return e.message;
     if (e is DioException) {
       final data = e.response?.data;
-      if (data is Map && data['message'] != null) {
-        return data['message'].toString();
+      final status = e.response?.statusCode;
+      final host = e.requestOptions.uri.host;
+
+      if (data is Map) {
+        if (data['errors'] is Map && (data['errors'] as Map).isNotEmpty) {
+          final firstField = (data['errors'] as Map).values.first;
+          if (firstField is List && firstField.isNotEmpty) {
+            return firstField.first.toString();
+          }
+        }
+        if (data['message'] != null) {
+          return data['message'].toString();
+        }
       }
-      if (e.type == DioExceptionType.connectionError || e.type == DioExceptionType.connectionTimeout) {
-        return 'Tidak dapat terhubung ke server Laravel. Periksa URL API dan koneksi internet.';
+
+      if (data is String && data.contains('Composer detected issues')) {
+        return 'Server $host HTTP 500: PHP web server belum >= 8.4.1 (cek .htaccess / PHP cPanel).';
+      }
+
+      if (status != null) {
+        return 'Server $host merespons error HTTP $status. Cek endpoint API Laravel.';
+      }
+
+      if (e.type == DioExceptionType.connectionError ||
+          e.type == DioExceptionType.connectionTimeout ||
+          e.type == DioExceptionType.receiveTimeout) {
+        final target = host.isNotEmpty ? ' ($host)' : '';
+        return 'Tidak dapat terhubung ke server API Laravel$target. Periksa URL API atau koneksi internet.';
       }
       return e.message ?? 'Terjadi kesalahan jaringan.';
     }
