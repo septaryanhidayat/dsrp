@@ -12,13 +12,19 @@
     $gPct = min(100, (float) ($gStats['percentage'] ?? 0));
     $uPct = min(100, (float) ($uStats['percentage'] ?? 0));
 
-    $banners = [
-        ['img' => 'images/banners/banner-quran.webp', 'title' => 'Cari Berkah Sedekah Al-Quran'],
-        ['img' => 'images/banners/banner-semeru.png', 'title' => '#PeduliSemeru'],
-        ['img' => 'images/banners/banner-sumatera.webp', 'title' => '#PeduliSumatera'],
-        ['img' => 'images/banners/banner-beasiswa.webp', 'title' => 'Beasiswa Anak Negeri'],
-        ['img' => 'images/banners/banner-ifthar.webp', 'title' => 'Ifthar Bahagia Ramadhan'],
-    ];
+    $banners = ($heroBanners ?? collect())->map(fn ($b) => [
+        'img' => $b->image_url,
+        'title' => $b->title,
+    ])->all();
+    if ($banners === []) {
+        $banners = [
+            ['img' => asset('images/banners/banner-quran.webp'), 'title' => 'Cari Berkah Sedekah Al-Quran'],
+            ['img' => asset('images/banners/banner-semeru.png'), 'title' => '#PeduliSemeru'],
+            ['img' => asset('images/banners/banner-sumatera.webp'), 'title' => '#PeduliSumatera'],
+            ['img' => asset('images/banners/banner-beasiswa.webp'), 'title' => 'Beasiswa Anak Negeri'],
+            ['img' => asset('images/banners/banner-ifthar.webp'), 'title' => 'Ifthar Bahagia Ramadhan'],
+        ];
+    }
 
     $infos = [
         [
@@ -57,7 +63,7 @@
                     @foreach($banners as $b)
                         <div class="min-w-full md:min-w-[50%] px-0 md:px-1.5 box-border">
                             <div class="aspect-[16/8.2] rounded-[14px] overflow-hidden bg-slate-100">
-                                <img src="{{ asset($b['img']) }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover">
+                                <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover">
                             </div>
                         </div>
                     @endforeach
@@ -81,65 +87,81 @@
         </div>
     </div>
 
-    {{-- 2. Quick Menu Card (styled like main site category icon strip with green-bordered square icons) --}}
+    {{-- 2. Quick Menu Card (All portal & utility menus exposed uniformly) --}}
     <section class="bg-white rounded-[20px] p-4 sm:p-5 border border-[#dce8d8] shadow-[0_6px_22px_rgba(26,93,26,0.05)]">
-        <div class="grid grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div class="grid grid-cols-3 sm:grid-cols-4 {{ (auth()->user()->isAdmin() || auth()->user()->isPembina()) ? 'lg:grid-cols-8' : 'lg:grid-cols-7' }} gap-2.5 sm:gap-3">
             <a href="{{ route('portal.donations.create') }}"
-               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
                     <i class="fas fa-paper-plane"></i>
                 </div>
-                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Input Donasi</span>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Input Donasi</span>
             </a>
 
             <a href="{{ route('portal.history') }}"
-               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
                     <i class="fas fa-history"></i>
                 </div>
-                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Riwayat</span>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Riwayat</span>
             </a>
 
             <a href="{{ route('portal.ranking') }}"
-               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
                     <i class="fas fa-trophy"></i>
                 </div>
-                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Peringkat</span>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Peringkat</span>
             </a>
 
             @if(auth()->user()->isAdmin() || auth()->user()->isPembina())
                 <a href="{{ route('portal.pembina') }}"
-                   class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                    <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#fff8ed] border-2 border-[#ff9800] flex items-center justify-center text-[#e65100] text-lg sm:text-xl group-hover:scale-105 transition">
+                   class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                    <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#fff8ed] border-2 border-[#ff9800] flex items-center justify-center text-[#e65100] text-lg group-hover:scale-105 transition">
                         <i class="fas fa-users-viewfinder"></i>
                     </div>
-                    <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Monitor Halaqah</span>
-                </a>
-            @else
-                <a href="{{ route('portal.profile') }}"
-                   class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                    <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
-                        <i class="fas fa-user-circle"></i>
-                    </div>
-                    <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Profil Saya</span>
+                    <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Kelompok</span>
                 </a>
             @endif
 
+            <a href="{{ route('portal.profile') }}"
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
+                    <i class="fas fa-user-circle"></i>
+                </div>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Profil Saya</span>
+            </a>
+
+            <a href="{{ route('public.zakat') }}"
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
+                    <i class="fas fa-calculator"></i>
+                </div>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Hitung Zakat</span>
+            </a>
+
+            <a href="{{ route('public.volunteers') }}"
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
+                    <i class="fas fa-id-card"></i>
+                </div>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Relawan</span>
+            </a>
+
             <button type="button" onclick="showAppInfo()"
-                    class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block w-full cursor-pointer">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                    class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block w-full cursor-pointer">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
                     <i class="fas fa-info-circle"></i>
                 </div>
-                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Info Program</span>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Info</span>
             </button>
 
             <a href="{{ route('portal.faq') }}"
-               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block lg:hidden">
+                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
                     <i class="fas fa-question-circle"></i>
                 </div>
-                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Panduan FAQ</span>
+                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Panduan FAQ</span>
             </a>
         </div>
     </section>

@@ -22,6 +22,8 @@ class SettingController extends Controller
         return view('admin.settings.index', [
             'settings' => [
                 'institution_name' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
+                'about_headline' => Setting::getValue('about_headline', 'Menyalurkan Amanah Kebaikan untuk Umat'),
+                'about_description' => Setting::getValue('about_description', ''),
                 'institution_address' => Setting::getValue('institution_address', ''),
                 'institution_whatsapp' => Setting::getValue('institution_whatsapp', ''),
                 'institution_bank_info' => Setting::getValue('institution_bank_info', ''),
@@ -48,6 +50,8 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'institution_name' => ['required', 'string', 'max:180'],
+            'about_headline' => ['nullable', 'string', 'max:255'],
+            'about_description' => ['nullable', 'string', 'max:3000'],
             'institution_address' => ['required', 'string', 'max:500'],
             'institution_whatsapp' => ['required', 'string', 'max:40'],
             'institution_bank_info' => ['required', 'string', 'max:255'],
@@ -68,8 +72,8 @@ class SettingController extends Controller
 
         $plainMap = [
             'general' => [
-                'institution_name', 'institution_address', 'institution_whatsapp',
-                'institution_bank_info', 'default_personal_target', 'global_target',
+                'institution_name', 'about_headline', 'about_description', 'institution_address',
+                'institution_whatsapp', 'institution_bank_info', 'default_personal_target', 'global_target',
             ],
             'zakat' => [
                 'zakat_sk_reference', 'zakat_monthly_nisab',

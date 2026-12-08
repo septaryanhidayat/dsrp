@@ -93,7 +93,7 @@ class AuthController extends Controller
         ]);
 
         $user = $request->user();
-        if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http')) {
+        if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http') && ! str_starts_with($user->profile_photo_path, 'images/')) {
             Storage::disk('public')->delete($user->profile_photo_path);
         }
 
@@ -107,11 +107,28 @@ class AuthController extends Controller
         ]);
     }
 
+    public function deletePhoto(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http') && ! str_starts_with($user->profile_photo_path, 'images/')) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
+
+        $user->update(['profile_photo_path' => null]);
+        ActivityLog::record($user, 'delete_profile_photo', 'Menghapus foto profil melalui API');
+
+        return response()->json([
+            'message' => 'Foto profil dihapus.',
+            'user' => $this->formatUser($user->fresh('halaqah:id,name')),
+        ]);
+    }
+
     private function formatUser(User $user): array
     {
         return [
             'id' => $user->id,
             'name' => $user->name,
+            'volunteer_code' => $user->displayVolunteerCode(),
             'email' => $user->email,
             'role' => $user->role,
             'is_pembina' => $user->isPembina(),

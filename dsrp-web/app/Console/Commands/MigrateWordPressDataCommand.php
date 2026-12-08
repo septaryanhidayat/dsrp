@@ -139,6 +139,13 @@ class MigrateWordPressDataCommand extends Command
                 $role = str_contains($caps, 'administrator') ? User::ROLE_ADMIN : User::ROLE_RELAWAN;
                 $email = $wu->user_email ?: "{$wu->user_login}@dsrp.local";
 
+                $cleanName = preg_replace('/[^a-z ]/', '', strtolower($displayName));
+                $firstTwo = implode(' ', array_slice(array_values(array_filter(explode(' ', trim((string) $cleanName)))), 0, 2));
+                $galleryCode = $galleryMaps['code_by_wp_id'][(int) $wu->ID]
+                    ?? ($firstTwo !== '' ? ($galleryMaps['code_by_name'][$firstTwo] ?? null) : null);
+                $fallbackCode = 'DS-' . (int) $wu->ID;
+                $resolvedCode = $galleryCode ?: $fallbackCode;
+
                 $user = User::query()
                     ->where('wp_user_id', (int) $wu->ID)
                     ->orWhere('email', $email)
@@ -153,6 +160,7 @@ class MigrateWordPressDataCommand extends Command
                         'phone' => $phone ? mb_substr((string) $phone, 0, 30) : null,
                         'profile_photo_path' => $syncedAvatar,
                         'wp_user_id' => (int) $wu->ID,
+                        'volunteer_code' => $resolvedCode,
                         'is_active' => true,
                     ]);
                 } else {
@@ -162,9 +170,15 @@ class MigrateWordPressDataCommand extends Command
                         ? $syncedAvatar
                         : $curPhoto;
 
+                    $curCode = trim((string) $user->volunteer_code);
+                    $finalCode = $curCode !== '' && (! str_starts_with($curCode, 'DS-') || ! $galleryCode)
+                        ? $curCode
+                        : $resolvedCode;
+
                     $user->update([
                         'name' => $displayName !== '' ? $displayName : $user->name,
                         'wp_user_id' => (int) $wu->ID,
+                        'volunteer_code' => $finalCode,
                         'phone' => $user->phone ?: ($phone ? mb_substr((string) $phone, 0, 30) : null),
                         'profile_photo_path' => $resolvedPhoto,
                         'is_active' => true,
@@ -692,45 +706,61 @@ class MigrateWordPressDataCommand extends Command
     }
 
     /**
-     * @return array{by_wp_id: array<int, string>, by_name: array<string, string>}
+     * @return array{by_wp_id: array<int, string>, by_name: array<string, string>, code_by_wp_id: array<int, string>, code_by_name: array<string, string>}
      */
     private function loadRelawanGalleryMaps(): array
     {
         $jsonPath = database_path('data/relawan-gallery.json');
         if (! is_file($jsonPath)) {
-            return ['by_wp_id' => [], 'by_name' => []];
+            return ['by_wp_id' => [], 'by_name' => [], 'code_by_wp_id' => [], 'code_by_name' => []];
         }
 
         $items = json_decode((string) file_get_contents($jsonPath), true);
         if (! is_array($items)) {
-            return ['by_wp_id' => [], 'by_name' => []];
+            return ['by_wp_id' => [], 'by_name' => [], 'code_by_wp_id' => [], 'code_by_name' => []];
         }
 
         $byWpId = [];
         $byName = [];
+        $codeByWpId = [];
+        $codeByName = [];
 
         foreach ($items as $item) {
             $avatar = $item['avatar_image'] ?? null;
-            if (! $avatar) {
-                continue;
-            }
-
-            foreach ($item['wp_user_ids'] ?? [] as $uid) {
-                $byWpId[(int) $uid] = $avatar;
-            }
+            $code = $item['volunteer_code'] ?? null;
 
             $clean = preg_replace('/[^a-z ]/', '', strtolower((string) ($item['name'] ?? '')));
             $firstTwo = implode(' ', array_slice(array_values(array_filter(explode(' ', trim((string) $clean)))), 0, 2));
+
+            foreach ($item['wp_user_ids'] ?? [] as $uid) {
+                if ($avatar) {
+                    $byWpId[(int) $uid] = $avatar;
+                }
+                if ($code) {
+                    $codeByWpId[(int) $uid] = $code;
+                }
+            }
+
             if ($firstTwo !== '') {
-                $byName[$firstTwo] = $avatar;
+                if ($avatar) {
+                    $byName[$firstTwo] = $avatar;
+                }
+                if ($code) {
+                    $codeByName[$firstTwo] = $code;
+                }
             }
         }
 
-        return ['by_wp_id' => $byWpId, 'by_name' => $byName];
+        return [
+            'by_wp_id' => $byWpId,
+            'by_name' => $byName,
+            'code_by_wp_id' => $codeByWpId,
+            'code_by_name' => $codeByName,
+        ];
     }
 
     /**
-     * @param  array{by_wp_id: array<int, string>, by_name: array<string, string>}  $galleryMaps
+     * @param  array{by_wp_id: array<int, string>, by_name: array<string, string>, code_by_wp_id?: array<int, string>, code_by_name?: array<string, string>}  $galleryMaps
      */
     private function syncLegacyProfilePhoto(int $wpUserId, string $displayName, ?string $dsrpPic, ?string $umPhoto, ?string $uploadsDir, array $galleryMaps): ?string
     {

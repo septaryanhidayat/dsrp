@@ -9,9 +9,11 @@ use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\DonationItem;
 use App\Models\DonationPackage;
+use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\VolunteerCard;
 use App\Services\DonationService;
 use App\Services\TripayService;
 use Illuminate\Http\JsonResponse;
@@ -31,15 +33,19 @@ class PublicSiteController extends Controller
 
     public function home(): View
     {
+        $banners = HeroBanner::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get();
+        $gallery = $this->loadRelawanGallery();
+
         return view('public.home', [
+            'banners' => $banners,
             'campaigns' => Campaign::query()->where('is_active', true)->orderByDesc('is_featured')->orderBy('id')->get(),
             'articles' => Article::query()->where('status', 'published')->latest('published_at')->limit(3)->get(),
             'globalTotal' => $this->donationService->getGlobalTotal(),
             'globalTarget' => (int) Setting::getValue('global_target', 150000000),
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
             'institutionWhatsapp' => Setting::getValue('institution_whatsapp', '6285384499599'),
-            'volunteersPreview' => array_slice($this->loadRelawanGallery(), 0, 12),
-            'volunteerTotalCount' => count($this->loadRelawanGallery()),
+            'volunteersPreview' => array_slice($gallery, 0, 12),
+            'volunteerTotalCount' => count($gallery),
         ]);
     }
 
@@ -49,6 +55,8 @@ class PublicSiteController extends Controller
 
         return view('public.about', [
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
+            'aboutHeadline' => Setting::getValue('about_headline', 'Menyalurkan Amanah Kebaikan untuk Umat'),
+            'aboutDescription' => Setting::getValue('about_description', 'Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok halaqah, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.'),
             'institutionAddress' => Setting::getValue('institution_address', ''),
             'institutionWhatsapp' => Setting::getValue('institution_whatsapp', ''),
             'institutionBank' => Setting::getValue('institution_bank_info', ''),
@@ -60,25 +68,65 @@ class PublicSiteController extends Controller
     public function volunteers(): View
     {
         $gallery = $this->loadRelawanGallery();
-        $leaderboard = $this->donationService->getLeaderboardData()
+
+        $avatarByCode = [];
+        foreach ($gallery as $card) {
+            if (! empty($card['volunteer_code'])) {
+                $avatarByCode[strtoupper($card['volunteer_code'])] = $card['avatar_image_url'] ?? $card['card_image_url'] ?? null;
+            }
+        }
+
+        // Strict public privacy: Top 10 ranking only, NO Rupiah totals & NO halaqah names
+        $topLeaderboard = $this->donationService->getLeaderboardData()
             ->filter(fn (array $r) => ($r['total_collected'] ?? 0) > 0)
-            ->values();
+            ->take(10)
+            ->values()
+            ->map(function (array $row) use ($avatarByCode): array {
+                $rawCode = (string) ($row['volunteer_code'] ?? '');
+                $normalizedCode = str_starts_with(strtoupper($rawCode), 'ID ') ? substr($rawCode, 3) : $rawCode;
+                $photo = $row['profile_photo_url'] ?: ($avatarByCode[strtoupper($normalizedCode)] ?? null);
+
+                return [
+                    'rank' => $row['rank'],
+                    'name' => $row['name'],
+                    'volunteer_code' => $normalizedCode,
+                    'formatted_code' => $normalizedCode !== '' ? ('ID ' . $normalizedCode) : ('ID DSRP-' . str_pad((string) $row['user_id'], 3, '0', STR_PAD_LEFT)),
+                    'profile_photo_url' => $photo,
+                ];
+            });
 
         return view('public.volunteers', [
             'cards' => $gallery,
-            'topLeaderboard' => $leaderboard->take(12),
+            'topLeaderboard' => $topLeaderboard,
             'activeUserCount' => User::query()->where('is_active', true)->count(),
-            'globalTotal' => $this->donationService->getGlobalTotal(),
         ]);
     }
 
     /**
-     * Loads the curated official Relawan ID card manifest enriched with linked portal users.
+     * Loads official Relawan DSRP cards (DB-managed first, JSON manifest fallback) without exposing private fields.
      *
      * @return array<int, array<string, mixed>>
      */
     private function loadRelawanGallery(): array
     {
+        $dbCards = VolunteerCard::query()
+            ->where('is_active', true)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->get();
+
+        if ($dbCards->isNotEmpty()) {
+            return $dbCards->map(fn (VolunteerCard $c): array => [
+                'id' => $c->id,
+                'name' => $c->name,
+                'volunteer_code' => $c->volunteer_code ?: ($c->wp_user_id ? ('DS-' . $c->wp_user_id) : ('DSRP-' . str_pad((string) $c->id, 2, '0', STR_PAD_LEFT))),
+                'formatted_code' => $c->formattedCode(),
+                'role' => $c->role_label,
+                'card_image_url' => $c->card_image_url,
+                'avatar_image_url' => $c->avatar_image_url,
+            ])->all();
+        }
+
         $path = database_path('data/relawan-gallery.json');
         if (! is_file($path)) {
             return [];
@@ -89,27 +137,23 @@ class PublicSiteController extends Controller
             return [];
         }
 
-        $usersByWpId = User::query()
-            ->with('halaqah:id,name')
-            ->whereNotNull('wp_user_id')
-            ->where('is_active', true)
-            ->get()
-            ->keyBy('wp_user_id');
-
-        return array_map(function (array $item) use ($usersByWpId) {
-            $matchedUser = null;
-            foreach ($item['wp_user_ids'] ?? [] as $wpId) {
-                if ($usersByWpId->has((int) $wpId)) {
-                    $matchedUser = $usersByWpId->get((int) $wpId);
-                    break;
-                }
+        return array_map(function (array $item, int $idx): array {
+            $code = (string) ($item['volunteer_code'] ?? '');
+            if ($code === '') {
+                $wpIds = $item['wp_user_ids'] ?? [];
+                $code = ! empty($wpIds) ? ('DS-' . (int) $wpIds[0]) : ('DSRP-' . str_pad((string) ($idx + 1), 2, '0', STR_PAD_LEFT));
             }
 
-            $item['halaqah_name'] = $matchedUser?->halaqah?->name;
-            $item['has_portal_account'] = $matchedUser !== null;
-
-            return $item;
-        }, $items);
+            return [
+                'id' => $idx + 1,
+                'name' => $item['name'] ?? 'Relawan DSRP',
+                'volunteer_code' => $code,
+                'formatted_code' => str_starts_with(strtoupper($code), 'ID ') ? $code : ('ID ' . $code),
+                'role' => $item['role'] ?? 'Relawan Robbani Peduli',
+                'card_image_url' => ! empty($item['card_image']) ? asset($item['card_image']) : null,
+                'avatar_image_url' => ! empty($item['avatar_image']) ? asset($item['avatar_image']) : (! empty($item['card_image']) ? asset($item['card_image']) : null),
+            ];
+        }, $items, array_keys($items));
     }
 
     public function campaigns(Request $request): View

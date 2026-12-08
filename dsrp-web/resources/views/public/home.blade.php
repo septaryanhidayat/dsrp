@@ -5,13 +5,20 @@
 @section('content')
 @php
     $pct = $globalTarget > 0 ? min(100, round(($globalTotal / $globalTarget) * 100, 1)) : 0;
-    $banners = [
-        ['img' => 'images/banners/banner-quran.webp', 'title' => 'Cari Berkah Sedekah Al-Quran', 'slug' => 'sedekah-al-quran-pelosok'],
-        ['img' => 'images/banners/banner-semeru.png', 'title' => '#PeduliSemeru Tanggap Bencana', 'slug' => 'peduli-bencana-kemanusiaan'],
-        ['img' => 'images/banners/banner-ifthar.webp', 'title' => 'Ifthar Bahagia Buka Puasa Bersama', 'slug' => 'ifthar-sahur-berkah'],
-        ['img' => 'images/banners/banner-sumatera.webp', 'title' => '#PeduliSumatera Banjir & Longsor', 'slug' => 'peduli-bencana-kemanusiaan'],
-        ['img' => 'images/banners/banner-beasiswa.webp', 'title' => 'Beasiswa Anak Negeri', 'slug' => 'beasiswa-penghafal-quran'],
-    ];
+    $resolvedBanners = ($banners ?? collect())->map(fn ($b) => [
+        'img' => $b->image_url,
+        'title' => $b->title,
+        'url' => $b->resolvedLinkUrl(),
+    ])->all();
+    if ($resolvedBanners === []) {
+        $resolvedBanners = [
+            ['img' => asset('images/banners/banner-quran.webp'), 'title' => 'Cari Berkah Sedekah Al-Quran', 'url' => url('/program/sedekah-al-quran-pelosok')],
+            ['img' => asset('images/banners/banner-semeru.png'), 'title' => '#PeduliSemeru Tanggap Bencana', 'url' => url('/program/peduli-bencana-kemanusiaan')],
+            ['img' => asset('images/banners/banner-ifthar.webp'), 'title' => 'Ifthar Bahagia Buka Puasa Bersama', 'url' => url('/program/ifthar-sahur-berkah')],
+            ['img' => asset('images/banners/banner-sumatera.webp'), 'title' => '#PeduliSumatera Banjir & Longsor', 'url' => url('/program/peduli-bencana-kemanusiaan')],
+            ['img' => asset('images/banners/banner-beasiswa.webp'), 'title' => 'Beasiswa Anak Negeri', 'url' => url('/program/beasiswa-penghafal-quran')],
+        ];
+    }
     $categories = [
         ['icon' => 'images/icons/bencana.png', 'label' => 'Bencana Alam', 'url' => route('public.campaigns.index', ['category' => 'kemanusiaan'])],
         ['icon' => 'images/icons/panti-asuhan.png', 'label' => 'Panti Asuhan', 'url' => route('public.campaigns.index', ['search' => 'Yatim'])],
@@ -29,10 +36,10 @@
     <div class="bg-white md:bg-transparent rounded-2xl md:rounded-none p-2 md:p-0 shadow-[0_2px_16px_rgba(0,0,0,0.05)] md:shadow-none">
         <div class="relative overflow-hidden rounded-xl md:rounded-none">
             <div id="public-hero-track" class="flex transition-transform duration-500 ease-in-out">
-                @foreach($banners as $b)
+                @foreach($resolvedBanners as $b)
                     <div class="min-w-full md:min-w-[50%] md:px-2 box-border">
-                        <a href="{{ url('/program/' . $b['slug']) }}" class="block overflow-hidden rounded-xl aspect-[16/9] shadow-xs">
-                            <img src="{{ asset($b['img']) }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover hover:scale-[1.02] transition duration-300">
+                        <a href="{{ $b['url'] }}" class="block overflow-hidden rounded-xl aspect-[16/9] shadow-xs">
+                            <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover hover:scale-[1.02] transition duration-300">
                         </a>
                     </div>
                 @endforeach
@@ -49,7 +56,7 @@
         </div>
 
         <div class="flex items-center justify-center gap-2 pt-3 pb-1" id="public-hero-dots">
-            @for($i = 0; $i < count($banners); $i++)
+            @for($i = 0; $i < count($resolvedBanners); $i++)
                 <button type="button" onclick="setPublicHero({{ $i }})" aria-label="Slide {{ $i + 1 }}"
                         class="hero-dot w-1.5 h-1.5 rounded-full {{ $i === 0 ? 'bg-slate-800' : 'bg-slate-300' }} transition-all cursor-pointer"></button>
             @endfor
@@ -164,9 +171,10 @@
             @foreach($volunteersPreview as $vp)
                 <a href="{{ route('public.volunteers') }}" class="group text-center block">
                     <div class="aspect-[440/710] rounded-xl overflow-hidden border border-[#dce8d8] bg-slate-50 shadow-xs group-hover:border-[#4caf50] group-hover:-translate-y-0.5 transition">
-                        <img src="{{ asset($vp['card_image']) }}" alt="{{ $vp['name'] }}" loading="lazy" class="w-full h-full object-cover">
+                        <img src="{{ $vp['card_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy" class="w-full h-full object-cover">
                     </div>
                     <div class="mt-1.5 text-[11px] font-bold text-slate-700 truncate group-hover:text-[#1a5d1a]">{{ $vp['name'] }}</div>
+                    <div class="text-[10px] font-bold text-[#4caf50] truncate">{{ $vp['formatted_code'] }}</div>
                 </a>
             @endforeach
         </div>
@@ -212,7 +220,7 @@
 @push('scripts')
 <script>
 let publicHeroIdx = 0;
-const totalHeroSlides = {{ count($banners) }};
+const totalHeroSlides = {{ count($resolvedBanners) }};
 function updatePublicHero() {
     const track = document.getElementById('public-hero-track');
     if (!track) return;

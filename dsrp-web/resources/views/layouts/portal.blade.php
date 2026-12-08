@@ -28,10 +28,11 @@
                 <img src="{{ asset('images/dsrp-logo.png') }}" alt="Dompet Sosial Robbani Peduli" class="h-10 sm:h-11 w-auto object-contain">
             </a>
 
-            <nav class="hidden md:flex items-center gap-7 text-[14px] font-medium">
+            <nav class="hidden md:flex items-center gap-6 text-[14px] font-medium">
                 <a href="{{ route('home') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Home</a>
                 <a href="{{ route('public.about') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Tentang Kami</a>
                 <a href="{{ route('public.campaigns.index') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Donasi</a>
+                <a href="{{ route('public.volunteers') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Relawan</a>
                 <a href="{{ route('portal.dashboard') }}" class="text-[#d4a017] font-semibold transition">Fundraiser</a>
                 <a href="{{ route('public.articles.index') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Artikel</a>
                 <a href="{{ route('public.zakat') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Hitung Zakat</a>
@@ -79,6 +80,9 @@
                 <a href="{{ route('portal.pembina') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('portal.pembina*') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Monitor Kelompok</a>
             @endif
             <a href="{{ route('portal.profile') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('portal.profile') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Profil Akun</a>
+            <a href="{{ route('portal.faq') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('portal.faq') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Panduan FAQ</a>
+            <a href="{{ route('public.zakat') }}" class="block px-3 py-2 rounded-lg text-slate-600">Kalkulator Zakat</a>
+            <a href="{{ route('public.volunteers') }}" class="block px-3 py-2 rounded-lg text-slate-600">Galeri Relawan DSRP</a>
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-slate-500">Lihat Web Utama</a>
             @if($user->isAdmin())
                 <a href="{{ route('admin.rekap.index') }}" class="block px-3 py-2 rounded-lg bg-[#1a5d1a] text-white text-center font-bold mt-2">Buka Dashboard Admin</a>
@@ -118,6 +122,9 @@
                         </div>
                         <h1 class="text-xl sm:text-2xl font-extrabold leading-tight truncate">{{ $user->name }}</h1>
                         <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/90">
+                            <span class="inline-flex items-center gap-1 bg-white text-[#144d17] px-2.5 py-0.5 rounded-full font-extrabold text-[11px]">
+                                ID {{ $user->displayVolunteerCode() }}
+                            </span>
                             @if($user->halaqah)
                                 <span class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-2.5 py-0.5 rounded-full font-semibold">
                                     <i class="fas fa-users text-[10px]"></i> {{ $user->halaqah->name }}

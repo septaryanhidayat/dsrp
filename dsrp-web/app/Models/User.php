@@ -24,6 +24,7 @@ use Laravel\Sanctum\HasApiTokens;
     'halaqah_id',
     'is_active',
     'wp_user_id',
+    'volunteer_code',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -78,5 +79,17 @@ class User extends Authenticatable
     public function getProfilePhotoUrlAttribute(): ?string
     {
         return MediaUrl::resolve($this->profile_photo_path);
+    }
+
+    public function displayVolunteerCode(): string
+    {
+        $code = trim((string) $this->volunteer_code);
+        if ($code !== '') {
+            return str_starts_with(strtoupper($code), 'ID ') ? substr($code, 3) : $code;
+        }
+
+        return $this->wp_user_id
+            ? ('DS-' . $this->wp_user_id)
+            : ('DSRP-' . str_pad((string) $this->id, 3, '0', STR_PAD_LEFT));
     }
 }

@@ -25,6 +25,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/profile', [AuthController::class, 'updateProfile']);
     Route::post('/profile/photo', [AuthController::class, 'uploadPhoto']);
+    Route::delete('/profile/photo', [AuthController::class, 'deletePhoto']);
 
     Route::get('/dashboard', [DashboardController::class, 'summary']);
     Route::get('/leaderboard', [DashboardController::class, 'leaderboard']);

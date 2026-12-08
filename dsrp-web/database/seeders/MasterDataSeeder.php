@@ -8,10 +8,13 @@ use App\Models\Donation;
 use App\Models\DonationItem;
 use App\Models\DonationPackage;
 use App\Models\Halaqah;
+use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\VolunteerCard;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -24,6 +27,8 @@ class MasterDataSeeder extends Seeder
         $this->seedPaymentChannels();
         $this->seedUsersAndHalaqahs();
         $this->seedPublicContent();
+        $this->seedHeroBanners();
+        $this->seedVolunteerCards();
         $this->seedSampleDonations();
     }
 
@@ -56,6 +61,32 @@ class MasterDataSeeder extends Seeder
                     'value' => $item['value'],
                     'is_encrypted' => false,
                     'description' => $item['desc'],
+                ]
+            );
+        }
+
+        // Reserve editable About/Tentang Kami content without overwriting Admin edits
+        foreach ([
+            [
+                'group' => 'general',
+                'key' => 'about_headline',
+                'value' => 'Menyalurkan Amanah Kebaikan untuk Umat',
+                'desc' => 'Judul headline halaman Tentang Kami',
+            ],
+            [
+                'group' => 'general',
+                'key' => 'about_description',
+                'value' => 'Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok halaqah, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.',
+                'desc' => 'Deskripsi profil lembaga pada halaman Tentang Kami',
+            ],
+        ] as $aboutItem) {
+            Setting::query()->firstOrCreate(
+                ['key' => $aboutItem['key']],
+                [
+                    'group' => $aboutItem['group'],
+                    'value' => $aboutItem['value'],
+                    'is_encrypted' => false,
+                    'description' => $aboutItem['desc'],
                 ]
             );
         }
@@ -212,6 +243,14 @@ class MasterDataSeeder extends Seeder
                 'is_active' => true,
             ]
         );
+
+        foreach ([
+            'pembina@dsrp.or.id' => 'DSRP-P01',
+            'relawan@dsrp.or.id' => 'DSRP-001',
+            'relawan2@dsrp.or.id' => 'DSRP-002',
+        ] as $email => $code) {
+            User::query()->where('email', $email)->whereNull('volunteer_code')->update(['volunteer_code' => $code]);
+        }
     }
 
     private function seedPublicContent(): void
@@ -535,6 +574,88 @@ class MasterDataSeeder extends Seeder
                 'qty' => 1,
                 'subtotal' => 100000,
             ]);
+        }
+    }
+
+    private function seedHeroBanners(): void
+    {
+        if (HeroBanner::query()->count() > 0) {
+            return;
+        }
+
+        $defaults = [
+            ['title' => 'Cari Berkah Sedekah Al-Quran', 'image_path' => 'images/banners/banner-quran.webp', 'link_url' => 'sedekah-al-quran-pelosok'],
+            ['title' => '#PeduliSemeru Tanggap Bencana', 'image_path' => 'images/banners/banner-semeru.png', 'link_url' => 'peduli-bencana-kemanusiaan'],
+            ['title' => 'Ifthar Bahagia Buka Puasa Bersama', 'image_path' => 'images/banners/banner-ifthar.webp', 'link_url' => 'ifthar-sahur-berkah'],
+            ['title' => '#PeduliSumatera Banjir & Longsor', 'image_path' => 'images/banners/banner-sumatera.webp', 'link_url' => 'peduli-bencana-kemanusiaan'],
+            ['title' => 'Beasiswa Anak Negeri', 'image_path' => 'images/banners/banner-beasiswa.webp', 'link_url' => 'beasiswa-penghafal-quran'],
+        ];
+
+        foreach ($defaults as $idx => $item) {
+            HeroBanner::query()->create([
+                'title' => $item['title'],
+                'image_path' => $item['image_path'],
+                'link_url' => $item['link_url'],
+                'sort_order' => $idx + 1,
+                'is_active' => true,
+            ]);
+        }
+    }
+
+    private function seedVolunteerCards(): void
+    {
+        $jsonPath = database_path('data/relawan-gallery.json');
+        if (! is_file($jsonPath)) {
+            return;
+        }
+
+        $items = json_decode((string) file_get_contents($jsonPath), true);
+        if (! is_array($items)) {
+            return;
+        }
+
+        if (VolunteerCard::query()->count() === 0) {
+            DB::transaction(function () use ($items): void {
+                foreach ($items as $idx => $item) {
+                    $wpIds = $item['wp_user_ids'] ?? [];
+                    VolunteerCard::query()->create([
+                        'name' => $item['name'] ?? 'Relawan DSRP',
+                        'slug' => $item['slug'] ?? Str::slug($item['name'] ?? 'relawan-' . ($idx + 1)),
+                        'volunteer_code' => $item['volunteer_code'] ?? null,
+                        'role_label' => $item['role'] ?? 'Relawan Robbani Peduli',
+                        'card_image_path' => $item['card_image'] ?? null,
+                        'avatar_image_path' => $item['avatar_image'] ?? null,
+                        'wp_user_id' => ! empty($wpIds) ? (int) $wpIds[0] : null,
+                        'sort_order' => $idx + 1,
+                        'is_active' => true,
+                    ]);
+
+                    if (! empty($wpIds) && ! empty($item['volunteer_code'])) {
+                        User::query()
+                            ->whereIn('wp_user_id', $wpIds)
+                            ->whereNull('volunteer_code')
+                            ->update(['volunteer_code' => $item['volunteer_code']]);
+                    }
+                }
+            });
+
+            return;
+        }
+
+        // Backfill missing volunteer_code onto seeded cards & matching WP users
+        foreach ($items as $item) {
+            if (! empty($item['slug']) && ! empty($item['volunteer_code'])) {
+                VolunteerCard::query()
+                    ->where('slug', $item['slug'])
+                    ->whereNull('volunteer_code')
+                    ->update(['volunteer_code' => $item['volunteer_code']]);
+            }
+            if (! empty($item['wp_user_ids']) && ! empty($item['volunteer_code'])) {
+                User::query()
+                    ->whereIn('wp_user_id', $item['wp_user_ids'])
+                    ->whereNull('volunteer_code')
+                    ->update(['volunteer_code' => $item['volunteer_code']]);
+            }
         }
     }
 }

@@ -8,6 +8,7 @@ use App\Models\ActivityLog;
 use App\Models\Donation;
 use App\Models\DonationPackage;
 use App\Models\Halaqah;
+use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Services\DonationService;
 use App\Services\GeminiAnalysisService;
@@ -35,6 +36,7 @@ class PortalController extends Controller
         return view('portal.dashboard', [
             'summary' => $summary,
             'leaderboard' => $this->donationService->getLeaderboardData(),
+            'heroBanners' => HeroBanner::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(),
         ]);
     }
 
@@ -159,7 +161,7 @@ class PortalController extends Controller
             'profile_photo' => ['required', 'image', 'max:4096'],
         ]);
 
-        if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http')) {
+        if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http') && ! str_starts_with($user->profile_photo_path, 'images/')) {
             Storage::disk('public')->delete($user->profile_photo_path);
         }
 
@@ -169,6 +171,20 @@ class PortalController extends Controller
         $this->donationService->clearAggregateCache();
 
         return back()->with('success', 'Foto profil berhasil diperbarui.');
+    }
+
+    public function deletePhoto(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http') && ! str_starts_with($user->profile_photo_path, 'images/')) {
+            Storage::disk('public')->delete($user->profile_photo_path);
+        }
+
+        $user->update(['profile_photo_path' => null]);
+        ActivityLog::record($user, 'delete_profile_photo', 'Menghapus foto profil akun');
+        $this->donationService->clearAggregateCache();
+
+        return back()->with('success', 'Foto profil telah dihapus.');
     }
 
     public function faq(): View

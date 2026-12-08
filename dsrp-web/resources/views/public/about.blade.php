@@ -16,8 +16,9 @@
             </div>
         </div>
 
+        <p class="text-[#1a5d1a] font-bold text-sm sm:text-base">{{ $aboutHeadline }}</p>
         <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
-            Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok halaqah, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.
+            {{ $aboutDescription }}
         </p>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -51,12 +52,12 @@
                 </div>
                 <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2.5">
                     @foreach($volunteersPreview as $vp)
-                        <a href="{{ route('public.volunteers') }}" title="{{ $vp['name'] }}" class="group block text-center">
-                            @if(!empty($vp['avatar_image']))
-                                <img src="{{ asset($vp['avatar_image']) }}" alt="{{ $vp['name'] }}" loading="lazy"
+                        <a href="{{ route('public.volunteers') }}" title="{{ $vp['name'] }} ({{ $vp['formatted_code'] }})" class="group block text-center">
+                            @if(!empty($vp['avatar_image_url']))
+                                <img src="{{ $vp['avatar_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy"
                                      class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover border-2 border-[#4caf50] group-hover:scale-105 transition">
                             @else
-                                <img src="{{ asset($vp['card_image']) }}" alt="{{ $vp['name'] }}" loading="lazy"
+                                <img src="{{ $vp['card_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy"
                                      class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover border-2 border-[#4caf50] group-hover:scale-105 transition">
                             @endif
                         </a>

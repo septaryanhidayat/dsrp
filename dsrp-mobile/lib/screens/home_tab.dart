@@ -1,10 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/mobile_frame.dart';
 import 'faq_screen.dart';
+import 'zakat_screen.dart';
 
 class HomeTab extends StatefulWidget {
   final UserModel user;
@@ -322,21 +324,36 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               )
             else ...[
-              // 3. 3x2 Menu Icon Grid matching 2. Home User (Mobile).png
+              // 3. Complete 4x2 Quick Menu Grid (All portal & utility menus exposed)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: GridView.count(
-                  crossAxisCount: 3,
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 12,
+                  crossAxisCount: 4,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 1.0,
+                  childAspectRatio: 0.86,
                   children: [
                     _MenuTile(icon: Icons.send_rounded, label: 'Input Data', onTap: widget.onQuickInput),
                     _MenuTile(icon: Icons.history_rounded, label: 'Riwayat', onTap: widget.onViewHistory),
                     _MenuTile(icon: Icons.trending_up_rounded, label: 'Ranking', onTap: widget.onViewRanking),
-                    _MenuTile(icon: Icons.account_circle_rounded, label: 'Profil', onTap: widget.onViewProfile),
+                    if (widget.onViewPembina != null)
+                      _MenuTile(icon: Icons.groups_rounded, label: 'Kelompok', onTap: widget.onViewPembina!)
+                    else
+                      _MenuTile(icon: Icons.account_circle_rounded, label: 'Profil', onTap: widget.onViewProfile),
+                    _MenuTile(
+                      icon: Icons.calculate_rounded,
+                      label: 'Zakat',
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ZakatScreen()),
+                      ),
+                    ),
+                    _MenuTile(
+                      icon: Icons.badge_rounded,
+                      label: 'Relawan',
+                      onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
+                    ),
                     _MenuTile(
                       icon: Icons.info_rounded,
                       label: 'Info',

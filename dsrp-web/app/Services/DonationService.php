@@ -28,6 +28,7 @@ class DonationService
     {
         Cache::forget('dsrp.leaderboard');
         Cache::forget('dsrp.leaderboard.v2');
+        Cache::forget('dsrp.leaderboard.v3');
         Cache::forget('dsrp.global_total');
     }
 
@@ -232,6 +233,7 @@ class DonationService
                     return [
                         'user_id' => $user->id,
                         'name' => $user->name,
+                        'volunteer_code' => $user->displayVolunteerCode(),
                         'role' => $user->role,
                         'halaqah_name' => $user->halaqah?->name,
                         'profile_photo_url' => $user->profile_photo_url,
@@ -252,9 +254,9 @@ class DonationService
                 ->all();
         };
 
-        $cached = Cache::remember('dsrp.leaderboard.v2', 60, $buildRows);
+        $cached = Cache::remember('dsrp.leaderboard.v3', 60, $buildRows);
         if (! is_array($cached)) {
-            Cache::forget('dsrp.leaderboard.v2');
+            Cache::forget('dsrp.leaderboard.v3');
             $cached = $buildRows();
         }
 

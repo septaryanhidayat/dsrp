@@ -187,6 +187,16 @@ class ApiService {
     }
   }
 
+  Future<UserModel> deleteProfilePhoto() async {
+    try {
+      final dio = await _client();
+      final res = await dio.delete('/profile/photo');
+      return UserModel.fromJson(res.data['user'] as Map<String, dynamic>);
+    } catch (e) {
+      throw ApiException(_extractError(e));
+    }
+  }
+
   Future<Map<String, dynamic>> getDashboard() async {
     try {
       final dio = await _client();
@@ -221,6 +231,12 @@ class ApiService {
             .map((e) => PaymentChannel.fromJson(e as Map<String, dynamic>))
             .toList(),
         'sumber_options': List<String>.from(raw['sumber_donasi_options'] as List<dynamic>),
+        'zakat_settings': raw['zakat_settings'] is Map
+            ? Map<String, dynamic>.from(raw['zakat_settings'] as Map)
+            : <String, dynamic>{},
+        'banners': raw['banners'] is List
+            ? List<String>.from((raw['banners'] as List).map((e) => e.toString()))
+            : <String>[],
       };
     } catch (e) {
       throw ApiException(_extractError(e));

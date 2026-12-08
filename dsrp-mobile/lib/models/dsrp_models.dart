@@ -1,6 +1,7 @@
 class UserModel {
   final int id;
   final String name;
+  final String? volunteerCode;
   final String email;
   final String role;
   final bool isPembina;
@@ -13,6 +14,7 @@ class UserModel {
   UserModel({
     required this.id,
     required this.name,
+    this.volunteerCode,
     required this.email,
     required this.role,
     required this.isPembina,
@@ -26,6 +28,7 @@ class UserModel {
   factory UserModel.fromJson(Map<String, dynamic> json) => UserModel(
         id: (json['id'] as num).toInt(),
         name: json['name']?.toString() ?? '',
+        volunteerCode: json['volunteer_code']?.toString(),
         email: json['email']?.toString() ?? '',
         role: json['role']?.toString() ?? 'relawan',
         isPembina: json['is_pembina'] == true,

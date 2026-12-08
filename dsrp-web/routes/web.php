@@ -44,6 +44,7 @@ Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function (
     Route::get('/profil', [PortalController::class, 'profile'])->name('profile');
     Route::post('/profil', [PortalController::class, 'updateProfile'])->name('profile.update');
     Route::post('/profil/foto', [PortalController::class, 'uploadPhoto'])->name('profile.photo');
+    Route::delete('/profil/foto', [PortalController::class, 'deletePhoto'])->name('profile.photo.delete');
     Route::get('/faq', [PortalController::class, 'faq'])->name('faq');
     Route::get('/invoice/{donation}', [PortalController::class, 'invoicePdf'])->name('invoice');
 
@@ -73,11 +74,38 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/halaqahs/{halaqah}', [HalaqahController::class, 'destroy'])->name('halaqahs.destroy');
 
     Route::get('/master', [MasterContentController::class, 'index'])->name('master.index');
+
+    Route::post('/master/banners', [MasterContentController::class, 'storeBanner'])->name('master.banners.store');
+    Route::put('/master/banners/{banner}', [MasterContentController::class, 'updateBanner'])->name('master.banners.update');
+    Route::patch('/master/banners/{banner}/toggle', [MasterContentController::class, 'toggleBanner'])->name('master.banners.toggle');
+    Route::delete('/master/banners/{banner}', [MasterContentController::class, 'destroyBanner'])->name('master.banners.destroy');
+
     Route::post('/master/packages', [MasterContentController::class, 'storePackage'])->name('master.packages.store');
+    Route::put('/master/packages/{package}', [MasterContentController::class, 'updatePackage'])->name('master.packages.update');
     Route::patch('/master/packages/{package}/toggle', [MasterContentController::class, 'togglePackage'])->name('master.packages.toggle');
+    Route::delete('/master/packages/{package}', [MasterContentController::class, 'destroyPackage'])->name('master.packages.destroy');
+
     Route::post('/master/channels', [MasterContentController::class, 'storeChannel'])->name('master.channels.store');
+    Route::put('/master/channels/{channel}', [MasterContentController::class, 'updateChannel'])->name('master.channels.update');
+    Route::patch('/master/channels/{channel}/toggle', [MasterContentController::class, 'toggleChannel'])->name('master.channels.toggle');
+    Route::delete('/master/channels/{channel}', [MasterContentController::class, 'destroyChannel'])->name('master.channels.destroy');
+
     Route::post('/master/campaigns', [MasterContentController::class, 'storeCampaign'])->name('master.campaigns.store');
+    Route::put('/master/campaigns/{campaign}', [MasterContentController::class, 'updateCampaign'])->name('master.campaigns.update');
+    Route::patch('/master/campaigns/{campaign}/toggle', [MasterContentController::class, 'toggleCampaign'])->name('master.campaigns.toggle');
+    Route::delete('/master/campaigns/{campaign}', [MasterContentController::class, 'destroyCampaign'])->name('master.campaigns.destroy');
+
     Route::post('/master/articles', [MasterContentController::class, 'storeArticle'])->name('master.articles.store');
+    Route::put('/master/articles/{article}', [MasterContentController::class, 'updateArticle'])->name('master.articles.update');
+    Route::patch('/master/articles/{article}/toggle', [MasterContentController::class, 'toggleArticle'])->name('master.articles.toggle');
+    Route::delete('/master/articles/{article}', [MasterContentController::class, 'destroyArticle'])->name('master.articles.destroy');
+
+    Route::post('/master/volunteers', [MasterContentController::class, 'storeVolunteerCard'])->name('master.volunteers.store');
+    Route::put('/master/volunteers/{volunteerCard}', [MasterContentController::class, 'updateVolunteerCard'])->name('master.volunteers.update');
+    Route::patch('/master/volunteers/{volunteerCard}/toggle', [MasterContentController::class, 'toggleVolunteerCard'])->name('master.volunteers.toggle');
+    Route::delete('/master/volunteers/{volunteerCard}', [MasterContentController::class, 'destroyVolunteerCard'])->name('master.volunteers.destroy');
+
+    Route::patch('/master/about', [MasterContentController::class, 'updateAbout'])->name('master.about.update');
 
     Route::get('/ai-insights', [AiInsightController::class, 'index'])->name('ai.index');
     Route::post('/ai-insights/generate', [AiInsightController::class, 'generate'])->name('ai.generate');

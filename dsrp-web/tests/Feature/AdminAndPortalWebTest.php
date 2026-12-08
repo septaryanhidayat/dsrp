@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Article;
+use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\DonationPackage;
 use App\Models\Halaqah;
+use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\User;
+use App\Models\VolunteerCard;
 use Database\Seeders\MasterDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -194,5 +198,102 @@ SQL;
         } finally {
             @unlink($sqlPath);
         }
+    }
+
+    public function test_admin_has_full_crud_for_all_website_content(): void
+    {
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+
+        // Package CRUD
+        $this->actingAs($admin)->post(route('admin.master.packages.store'), [
+            'name' => 'Paket Uji Test',
+            'default_price' => 50000,
+            'category' => 'sosial',
+        ])->assertRedirect();
+        $package = DonationPackage::query()->where('name', 'Paket Uji Test')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.master.packages.update', $package), [
+            'name' => 'Paket Uji Diubah',
+            'default_price' => 75000,
+            'category' => 'pendidikan',
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame('Paket Uji Diubah', $package->fresh()->name);
+        $this->actingAs($admin)->delete(route('admin.master.packages.destroy', $package))->assertRedirect();
+        $this->assertDatabaseMissing('donation_packages', ['id' => $package->id]);
+
+        // Channel CRUD
+        $this->actingAs($admin)->post(route('admin.master.channels.store'), [
+            'name' => 'Bank Test Syariah',
+            'code' => 'bts',
+            'account_number' => '123456789',
+        ])->assertRedirect();
+        $channel = PaymentChannel::query()->where('code', 'bts')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.master.channels.update', $channel), [
+            'name' => 'Bank Test Syariah Updated',
+            'code' => 'bts',
+            'account_number' => '987654321',
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame('987654321', $channel->fresh()->account_number);
+        $this->actingAs($admin)->delete(route('admin.master.channels.destroy', $channel))->assertRedirect();
+
+        // Campaign CRUD
+        $this->actingAs($admin)->post(route('admin.master.campaigns.store'), [
+            'title' => 'Campaign Test Baru',
+            'target_amount' => 10000000,
+            'summary' => 'Ringkasan',
+        ])->assertRedirect();
+        $campaign = Campaign::query()->where('title', 'Campaign Test Baru')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.master.campaigns.update', $campaign), [
+            'title' => 'Campaign Test Diubah',
+            'target_amount' => 20000000,
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame(20000000, $campaign->fresh()->target_amount);
+        $this->actingAs($admin)->delete(route('admin.master.campaigns.destroy', $campaign))->assertRedirect();
+
+        // Article CRUD
+        $this->actingAs($admin)->post(route('admin.master.articles.store'), [
+            'title' => 'Artikel Test',
+            'category' => 'Berita',
+            'content' => 'Isi berita uji coba.',
+        ])->assertRedirect();
+        $article = Article::query()->where('title', 'Artikel Test')->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.master.articles.update', $article), [
+            'title' => 'Artikel Test Diubah',
+            'category' => 'Program',
+            'content' => 'Isi terbaru.',
+            'status' => 'published',
+        ])->assertRedirect();
+        $this->assertSame('Artikel Test Diubah', $article->fresh()->title);
+        $this->actingAs($admin)->delete(route('admin.master.articles.destroy', $article))->assertRedirect();
+
+        // VolunteerCard CRUD & Banner update + About update
+        $card = VolunteerCard::query()->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.master.volunteers.update', $card), [
+            'name' => $card->name,
+            'volunteer_code' => 'DS99-99',
+            'role_label' => 'Relawan Uji',
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame('DS99-99', $card->fresh()->volunteer_code);
+
+        $banner = HeroBanner::query()->firstOrFail();
+        $this->actingAs($admin)->put(route('admin.master.banners.update', $banner), [
+            'title' => 'Banner Updated Test',
+            'link_url' => 'zakat-maal-dsrp',
+            'is_active' => '1',
+        ])->assertRedirect();
+        $this->assertSame('Banner Updated Test', $banner->fresh()->title);
+
+        $this->actingAs($admin)->patch(route('admin.master.about.update'), [
+            'institution_name' => 'Dompet Sosial Robbani Peduli',
+            'about_headline' => 'Headline Diubah Admin',
+            'about_description' => 'Deskripsi terbaru tentang DSRP.',
+            'institution_address' => 'Indralaya Utara',
+            'institution_whatsapp' => '6285384499599',
+            'institution_bank_info' => 'BSI 7303215284',
+        ])->assertRedirect();
+        $this->get('/tentang-kami')->assertOk()->assertSee('Headline Diubah Admin');
     }
 }

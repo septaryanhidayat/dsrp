@@ -17,6 +17,7 @@
                 <form method="POST" action="{{ route('admin.users.update', $editUser) }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
                     @csrf @method('PUT')
                     <input type="text" name="name" value="{{ old('name', $editUser->name) }}" placeholder="Nama Lengkap" required class="rounded-lg border border-slate-300 bg-white px-3 py-2">
+                    <input type="text" name="volunteer_code" value="{{ old('volunteer_code', $editUser->volunteer_code) }}" placeholder="ID Relawan (mis. DS24-43)" class="rounded-lg border border-slate-300 bg-white px-3 py-2">
                     <input type="email" name="email" value="{{ old('email', $editUser->email) }}" placeholder="Email" required class="rounded-lg border border-slate-300 bg-white px-3 py-2">
                     <input type="text" name="phone" value="{{ old('phone', $editUser->phone) }}" placeholder="No. HP / WA" class="rounded-lg border border-slate-300 bg-white px-3 py-2">
                     <select name="role" class="rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -48,8 +49,9 @@
                     <h5 class="font-bold text-slate-800 text-sm mb-3">Tambah Manual</h5>
                     <form method="POST" action="{{ route('admin.users.store') }}" class="space-y-2.5 text-sm">
                         @csrf
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                             <input type="text" name="name" placeholder="Nama Lengkap" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                            <input type="text" name="volunteer_code" placeholder="ID Relawan (opsional)" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                             <input type="text" name="phone" placeholder="Nomor HP / WA" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                         </div>
                         <input type="email" name="email" placeholder="Email" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -121,7 +123,10 @@
                 <tbody class="divide-y divide-slate-100">
                     @foreach($users as $u)
                         <tr class="hover:bg-slate-50">
-                            <td class="p-3 text-slate-500">#{{ $u->id }}</td>
+                            <td class="p-3 text-slate-500">
+                                <span class="font-bold text-[#144D17] text-xs block">ID {{ $u->displayVolunteerCode() }}</span>
+                                <span class="text-[10px] text-slate-400">#{{ $u->id }}</span>
+                            </td>
                             <td class="p-3 font-semibold text-slate-800">
                                 {{ $u->name }}
                                 @if($u->role === 'pembina')

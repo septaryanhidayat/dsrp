@@ -26,7 +26,9 @@ class UserManagementController extends Controller
             ->when($request->filled('role'), fn ($q) => $q->where('role', $request->string('role')))
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = '%' . $request->string('search') . '%';
-                $q->where(fn ($sub) => $sub->where('name', 'like', $term)->orWhere('email', 'like', $term));
+                $q->where(fn ($sub) => $sub->where('name', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('volunteer_code', 'like', $term));
             })
             ->orderBy('name')
             ->paginate(20)
@@ -49,6 +51,7 @@ class UserManagementController extends Controller
             'password' => ['required', 'string', 'min:6'],
             'role' => ['required', 'in:admin,pembina,relawan'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'volunteer_code' => ['nullable', 'string', 'max:50'],
             'personal_target' => ['nullable', 'integer', 'min:0'],
             'halaqah_id' => ['nullable', 'exists:halaqahs,id'],
         ]);
@@ -59,6 +62,7 @@ class UserManagementController extends Controller
             'password' => Hash::make($validated['password']),
             'role' => $validated['role'],
             'phone' => $validated['phone'] ?? null,
+            'volunteer_code' => ! empty($validated['volunteer_code']) ? trim($validated['volunteer_code']) : null,
             'personal_target' => $validated['personal_target'] ?? 2500000,
             'halaqah_id' => $validated['halaqah_id'] ?? null,
             'is_active' => true,
@@ -78,6 +82,7 @@ class UserManagementController extends Controller
             'password' => ['nullable', 'string', 'min:6'],
             'role' => ['required', 'in:admin,pembina,relawan'],
             'phone' => ['nullable', 'string', 'max:30'],
+            'volunteer_code' => ['nullable', 'string', 'max:50'],
             'personal_target' => ['nullable', 'integer', 'min:0'],
             'halaqah_id' => ['nullable', 'exists:halaqahs,id'],
             'is_active' => ['nullable', 'boolean'],
@@ -88,6 +93,7 @@ class UserManagementController extends Controller
             'email' => $validated['email'],
             'role' => $validated['role'],
             'phone' => $validated['phone'] ?? null,
+            'volunteer_code' => ! empty($validated['volunteer_code']) ? trim($validated['volunteer_code']) : null,
             'personal_target' => $validated['personal_target'] ?? 2500000,
             'halaqah_id' => $validated['halaqah_id'] ?? null,
             'is_active' => $request->boolean('is_active', true),

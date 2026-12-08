@@ -16,13 +16,35 @@
             @endif
         </div>
 
-        <form method="POST" action="{{ route('portal.profile.photo') }}" enctype="multipart/form-data" class="mb-6">
-            @csrf
-            <label for="p_pic" class="cursor-pointer bg-[#f1f8e9] hover:bg-[#e3f2da] border border-[#cde6be] px-4 py-2 rounded-full text-xs font-bold text-[#1a5d1a] inline-flex items-center gap-2 transition">
-                <i class="fas fa-camera"></i> Ganti Foto Profil
-            </label>
-            <input type="file" name="profile_photo" id="p_pic" class="hidden" accept="image/*" onchange="this.form.submit()">
-        </form>
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-6">
+            <form method="POST" action="{{ route('portal.profile.photo') }}" enctype="multipart/form-data">
+                @csrf
+                <label for="p_pic" class="cursor-pointer bg-[#f1f8e9] hover:bg-[#e3f2da] border border-[#cde6be] px-4 py-2 rounded-full text-xs font-bold text-[#1a5d1a] inline-flex items-center gap-2 transition">
+                    <i class="fas fa-camera"></i> Ganti Foto Profil
+                </label>
+                <input type="file" name="profile_photo" id="p_pic" class="hidden" accept="image/*" onchange="this.form.submit()">
+            </form>
+            @if($user->profile_photo_url)
+                <form method="POST" action="{{ route('portal.profile.photo.delete') }}" onsubmit="return confirm('Hapus foto profil saat ini?')">
+                    @csrf @method('DELETE')
+                    <button type="submit" class="cursor-pointer bg-red-50 hover:bg-red-100 border border-red-200 px-4 py-2 rounded-full text-xs font-bold text-red-600 inline-flex items-center gap-1.5 transition">
+                        <i class="fas fa-trash-alt"></i> Hapus Foto
+                    </button>
+                </form>
+            @endif
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-2 mb-5">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#144d17] text-white text-xs font-extrabold">
+                <i class="fas fa-id-badge text-[#7ed321]"></i> ID {{ $user->displayVolunteerCode() }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f1f8e9] border border-[#c5e1a5] text-[#1a5d1a] text-xs font-bold">
+                <i class="fas fa-users"></i> {{ $user->halaqah?->name ?? 'Relawan Umum' }}
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#fff8ed] border border-[#ffcc80] text-[#e65100] text-xs font-bold uppercase">
+                {{ $user->role }}
+            </span>
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
             <div class="bg-[#f1f8e9] p-4 rounded-2xl border border-[#cde6be]">

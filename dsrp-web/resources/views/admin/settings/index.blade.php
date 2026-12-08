@@ -80,6 +80,14 @@
                 <input type="text" name="institution_whatsapp" value="{{ old('institution_whatsapp', $settings['institution_whatsapp']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
             </div>
             <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Headline Halaman Tentang Kami</label>
+                <input type="text" name="about_headline" value="{{ old('about_headline', $settings['about_headline']) }}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+            </div>
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Deskripsi Profil Tentang Kami</label>
+                <textarea name="about_description" rows="3" class="w-full rounded-xl border border-slate-300 px-3 py-2">{{ old('about_description', $settings['about_description']) }}</textarea>
+            </div>
+            <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Alamat Kantor</label>
                 <input type="text" name="institution_address" value="{{ old('institution_address', $settings['institution_address']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2">
             </div>

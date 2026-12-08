@@ -112,4 +112,17 @@ class PublicSiteAndTripayTest extends TestCase
             $this->get('/login')->assertOk();
         }
     }
+
+    public function test_public_volunteers_page_hides_totals_and_halaqah_and_limits_ranking_to_top_10(): void
+    {
+        $response = $this->get('/relawan')->assertOk();
+
+        $response->assertSee('Ranking 10 Besar Relawan')
+            ->assertSee('ID DS22-01')
+            ->assertDontSee('MUDA - IKHWAN 1')
+            ->assertDontSee('PRATAMA - AKHWAT 1')
+            ->assertDontSee('Rp 145.000')
+            ->assertDontSee('Rp 75.000')
+            ->assertDontSee('Penghimpunan');
+    }
 }
