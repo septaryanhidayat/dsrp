@@ -136,12 +136,43 @@
             <a href="{{ route('public.zakat') }}" class="px-4 py-2.5 rounded-xl bg-[#ff8a00] hover:bg-[#e67c00] text-white text-xs sm:text-sm font-bold shadow-xs">
                 <i class="fas fa-calculator mr-1.5"></i> Hitung Zakat
             </a>
+            <a href="{{ route('public.volunteers') }}" class="px-4 py-2.5 rounded-xl bg-[#f1f8e9] hover:bg-[#e3f2da] text-[#1a5d1a] border border-[#cde6be] text-xs sm:text-sm font-bold shadow-xs">
+                <i class="fas fa-id-badge mr-1.5"></i> Galeri Relawan
+            </a>
             <a href="{{ auth()->check() ? route('portal.dashboard') : route('login') }}" class="px-4 py-2.5 rounded-xl bg-[#1a5d1a] hover:bg-[#134713] text-white text-xs sm:text-sm font-bold shadow-xs">
                 <i class="fas fa-users mr-1.5"></i> Portal Fundraiser
             </a>
         </div>
     </div>
 </section>
+
+{{-- 4.5 Relawan Kebaikan DSRP Showcase (photos & ID cards from old public site) --}}
+@if(!empty($volunteersPreview))
+<section class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+    <div class="bg-white rounded-2xl border border-[#dce8d8] p-5 sm:p-6 shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-[#1a5d1a]">Relawan Dompet Sosial Robbani Peduli</h2>
+                <p class="text-xs text-slate-500">Para pejuang kebaikan yang menghimpun dan menyalurkan amanah donatur secara resmi ({{ $volunteerTotalCount ?? count($volunteersPreview) }} Relawan).</p>
+            </div>
+            <a href="{{ route('public.volunteers') }}" class="text-xs sm:text-sm font-bold text-[#4caf50] hover:text-[#1a5d1a]">
+                Lihat Semua Relawan &rarr;
+            </a>
+        </div>
+
+        <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 sm:gap-4">
+            @foreach($volunteersPreview as $vp)
+                <a href="{{ route('public.volunteers') }}" class="group text-center block">
+                    <div class="aspect-[440/710] rounded-xl overflow-hidden border border-[#dce8d8] bg-slate-50 shadow-xs group-hover:border-[#4caf50] group-hover:-translate-y-0.5 transition">
+                        <img src="{{ asset($vp['card_image']) }}" alt="{{ $vp['name'] }}" loading="lazy" class="w-full h-full object-cover">
+                    </div>
+                    <div class="mt-1.5 text-[11px] font-bold text-slate-700 truncate group-hover:text-[#1a5d1a]">{{ $vp['name'] }}</div>
+                </a>
+            @endforeach
+        </div>
+    </div>
+</section>
+@endif
 
 {{-- 5. Kabar Penyaluran & Artikel --}}
 <section class="max-w-6xl mx-auto px-4 sm:px-6 py-5 pb-8">

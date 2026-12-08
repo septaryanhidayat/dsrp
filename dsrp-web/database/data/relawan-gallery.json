@@ -1,0 +1,616 @@
+[
+    {
+        "name": "Ir. Kemas Moh. Ade Isnaeni, S.T., M.T.",
+        "slug": "kemas-mohammad-ade-isnaeni",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/kemas-mohammad-ade-isnaeni.jpg",
+        "avatar_image": "images/relawan-avatars/kemas-mohammad-ade-isnaeni.jpg",
+        "wp_user_ids": [
+            56
+        ]
+    },
+    {
+        "name": "Sughesti Wulandari",
+        "slug": "sughesti-wulandari",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/sughesti-wulandari.jpg",
+        "avatar_image": "images/relawan-avatars/sughesti-wulandari.jpg",
+        "wp_user_ids": [
+            81
+        ]
+    },
+    {
+        "name": "Septa Ryan Hidayat",
+        "slug": "septa-ryan-hidayat",
+        "role": "Pembina & Relawan DSRP",
+        "card_image": "images/relawan-cards/septa-ryan-hidayat.jpg",
+        "avatar_image": "images/relawan-avatars/septa-ryan-hidayat.jpg",
+        "wp_user_ids": [
+            23
+        ]
+    },
+    {
+        "name": "Ani Oktar Yansi",
+        "slug": "ani-oktar-yansi",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/ani-oktar-yansi.jpg",
+        "avatar_image": "images/relawan-avatars/ani-oktar-yansi.jpg",
+        "wp_user_ids": [
+            34
+        ]
+    },
+    {
+        "name": "Tia Wulandari",
+        "slug": "tia-wulandari",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/tia-wulandari.jpg",
+        "avatar_image": "images/relawan-avatars/tia-wulandari.jpg",
+        "wp_user_ids": [
+            85
+        ]
+    },
+    {
+        "name": "Dessy Aprianti",
+        "slug": "dessy-aprianti",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/dessy-aprianti.jpg",
+        "avatar_image": "images/relawan-avatars/dessy-aprianti.jpg",
+        "wp_user_ids": [
+            40
+        ]
+    },
+    {
+        "name": "Heta Utari",
+        "slug": "heta-utari",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/heta-utari.jpg",
+        "avatar_image": "images/relawan-avatars/heta-utari.jpg",
+        "wp_user_ids": [
+            51
+        ]
+    },
+    {
+        "name": "Dian Kemala Astuti",
+        "slug": "dian-kemala-astuti",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/dian-kemala-astuti.jpg",
+        "avatar_image": "images/relawan-avatars/dian-kemala-astuti.jpg",
+        "wp_user_ids": [
+            42
+        ]
+    },
+    {
+        "name": "Tutik Wahyuni",
+        "slug": "tutik-wahyuni",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/tutik-wahyuni.jpg",
+        "avatar_image": "images/relawan-avatars/tutik-wahyuni.jpg",
+        "wp_user_ids": [
+            87
+        ]
+    },
+    {
+        "name": "Putri Pertama Ayu, S.Si.",
+        "slug": "putri-pertama-ayu",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/putri-pertama-ayu.jpg",
+        "avatar_image": "images/relawan-avatars/putri-pertama-ayu.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Anis Monika, S.H.",
+        "slug": "anis-monika",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/anis-monika.jpg",
+        "avatar_image": "images/relawan-avatars/anis-monika.jpg",
+        "wp_user_ids": [
+            35
+        ]
+    },
+    {
+        "name": "Yatim",
+        "slug": "yatim-aja",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/yatim-aja.jpg",
+        "avatar_image": "images/relawan-avatars/yatim-aja.jpg",
+        "wp_user_ids": [
+            91
+        ]
+    },
+    {
+        "name": "Winda Oktariani, S.AP.",
+        "slug": "winda-oktariani",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/winda-oktariani.jpg",
+        "avatar_image": "images/relawan-avatars/winda-oktariani.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Veti Susanti, S.Pd.",
+        "slug": "veti-susanti",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/veti-susanti.jpg",
+        "avatar_image": "images/relawan-avatars/veti-susanti.jpg",
+        "wp_user_ids": [
+            89
+        ]
+    },
+    {
+        "name": "Verda Novitasari",
+        "slug": "verda-novitasari",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/verda-novitasari.jpg",
+        "avatar_image": "images/relawan-avatars/verda-novitasari.jpg",
+        "wp_user_ids": [
+            88
+        ]
+    },
+    {
+        "name": "Syaifudin Muhamat",
+        "slug": "syaifudin-muhamat",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/syaifudin-muhamat.jpg",
+        "avatar_image": "images/relawan-avatars/syaifudin-muhamat.jpg",
+        "wp_user_ids": [
+            111
+        ]
+    },
+    {
+        "name": "Rizqi Maharani Bally Putri",
+        "slug": "rizqi-maharani-bally-putri",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/rizqi-maharani-bally-putri.jpg",
+        "avatar_image": "images/relawan-avatars/rizqi-maharani-bally-putri.jpg",
+        "wp_user_ids": [
+            75
+        ]
+    },
+    {
+        "name": "Rojanah, S.E.",
+        "slug": "rojanah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/rojanah.jpg",
+        "avatar_image": "images/relawan-avatars/rojanah.jpg",
+        "wp_user_ids": [
+            76
+        ]
+    },
+    {
+        "name": "Sholahuddin Gultom",
+        "slug": "sholahuddin-gultom",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/sholahuddin-gultom.jpg",
+        "avatar_image": "images/relawan-avatars/sholahuddin-gultom.jpg",
+        "wp_user_ids": [
+            78
+        ]
+    },
+    {
+        "name": "Sulis Setiya Ningsih",
+        "slug": "sulis-setiya-ningsih",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/sulis-setiya-ningsih.jpg",
+        "avatar_image": "images/relawan-avatars/sulis-setiya-ningsih.jpg",
+        "wp_user_ids": [
+            82
+        ]
+    },
+    {
+        "name": "Riska Anggraini",
+        "slug": "riska-anggraini",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/riska-anggraini.jpg",
+        "avatar_image": null,
+        "wp_user_ids": []
+    },
+    {
+        "name": "Rini Nuraisah",
+        "slug": "rini-nuraisah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/rini-nuraisah.jpg",
+        "avatar_image": "images/relawan-avatars/rini-nuraisah.jpg",
+        "wp_user_ids": [
+            73
+        ]
+    },
+    {
+        "name": "Rifdah Saugina",
+        "slug": "rifdah-saugina",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/rifdah-saugina.jpg",
+        "avatar_image": "images/relawan-avatars/rifdah-saugina.jpg",
+        "wp_user_ids": [
+            112
+        ]
+    },
+    {
+        "name": "Ranti Saputri",
+        "slug": "ranti-saputri",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/ranti-saputri.jpg",
+        "avatar_image": "images/relawan-avatars/ranti-saputri.jpg",
+        "wp_user_ids": [
+            69
+        ]
+    },
+    {
+        "name": "Putri Nabila",
+        "slug": "putri-nabila",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/putri-nabila.jpg",
+        "avatar_image": "images/relawan-avatars/putri-nabila.jpg",
+        "wp_user_ids": [
+            68
+        ]
+    },
+    {
+        "name": "Nurlaili Afriza",
+        "slug": "nurlaili-afriza",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/nurlaili-afriza.jpg",
+        "avatar_image": "images/relawan-avatars/nurlaili-afriza.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Nur Azizah, S.Sos.",
+        "slug": "nur-azizah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/nur-azizah.jpg",
+        "avatar_image": "images/relawan-avatars/nur-azizah.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Nur Amalia",
+        "slug": "nur-amalia",
+        "role": "Pembina Halaqah",
+        "card_image": "images/relawan-cards/nur-amalia.jpg",
+        "avatar_image": "images/relawan-avatars/nur-amalia.jpg",
+        "wp_user_ids": [
+            64
+        ]
+    },
+    {
+        "name": "Nini Anggraini, S.Pd.",
+        "slug": "nini-anggraini",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/nini-anggraini.jpg",
+        "avatar_image": "images/relawan-avatars/nini-anggraini.jpg",
+        "wp_user_ids": [
+            113
+        ]
+    },
+    {
+        "name": "Neliwati",
+        "slug": "neliwati",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/neliwati.jpg",
+        "avatar_image": "images/relawan-avatars/neliwati.jpg",
+        "wp_user_ids": [
+            61
+        ]
+    },
+    {
+        "name": "Minarti, S.Pd.I",
+        "slug": "minarti",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/minarti.jpg",
+        "avatar_image": "images/relawan-avatars/minarti.jpg",
+        "wp_user_ids": [
+            57
+        ]
+    },
+    {
+        "name": "Marisa, S.Pd.",
+        "slug": "marisa",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/marisa.jpg",
+        "avatar_image": "images/relawan-avatars/marisa.jpg",
+        "wp_user_ids": [
+            101
+        ]
+    },
+    {
+        "name": "Lini Astrianti",
+        "slug": "lini-astrianti",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/lini-astrianti.jpg",
+        "avatar_image": "images/relawan-avatars/lini-astrianti.jpg",
+        "wp_user_ids": [
+            107
+        ]
+    },
+    {
+        "name": "Jihan Mutia Saad",
+        "slug": "jihan-mutia-saad",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/jihan-mutia-saad.jpg",
+        "avatar_image": "images/relawan-avatars/jihan-mutia-saad.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Jefri Nihan",
+        "slug": "jefri-nihan",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/jefri-nihan.jpg",
+        "avatar_image": "images/relawan-avatars/jefri-nihan.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Iksan Erianto",
+        "slug": "iksan-erianto",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/iksan-erianto.jpg",
+        "avatar_image": "images/relawan-avatars/iksan-erianto.jpg",
+        "wp_user_ids": [
+            52
+        ]
+    },
+    {
+        "name": "Erwin Prasetyo",
+        "slug": "erwin-prasetyo",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/erwin-prasetyo.jpg",
+        "avatar_image": "images/relawan-avatars/erwin-prasetyo.jpg",
+        "wp_user_ids": [
+            108
+        ]
+    },
+    {
+        "name": "Galuh Permatasari",
+        "slug": "galuh-permatasari",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/galuh-permatasari.jpg",
+        "avatar_image": "images/relawan-avatars/galuh-permatasari.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Erina, S.Pd.",
+        "slug": "erina",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/erina.jpg",
+        "avatar_image": "images/relawan-avatars/erina.jpg",
+        "wp_user_ids": [
+            48
+        ]
+    },
+    {
+        "name": "Ega Maharani",
+        "slug": "ega-maharani",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/ega-maharani.jpg",
+        "avatar_image": "images/relawan-avatars/ega-maharani.jpg",
+        "wp_user_ids": [
+            45
+        ]
+    },
+    {
+        "name": "Atika Juni",
+        "slug": "atika-juni",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/atika-juni.jpg",
+        "avatar_image": "images/relawan-avatars/atika-juni.jpg",
+        "wp_user_ids": [
+            39
+        ]
+    },
+    {
+        "name": "Atainah Ul Hukma, S.Si.",
+        "slug": "atainah-ul-hukma",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/atainah-ul-hukma.jpg",
+        "avatar_image": "images/relawan-avatars/atainah-ul-hukma.jpg",
+        "wp_user_ids": [
+            103
+        ]
+    },
+    {
+        "name": "Agus Indra",
+        "slug": "agus-indra",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/agus-indra.jpg",
+        "avatar_image": "images/relawan-avatars/agus-indra.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Anisa",
+        "slug": "anisa",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/anisa.jpg",
+        "avatar_image": "images/relawan-avatars/anisa.jpg",
+        "wp_user_ids": [
+            36
+        ]
+    },
+    {
+        "name": "Anita Septia, S.Pd.",
+        "slug": "anita-septia",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/anita-septia.jpg",
+        "avatar_image": "images/relawan-avatars/anita-septia.jpg",
+        "wp_user_ids": [
+            114
+        ]
+    },
+    {
+        "name": "Artha Ganop Arrofi, S.E.",
+        "slug": "artha-ganop-arrofi",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/artha-ganop-arrofi.jpg",
+        "avatar_image": "images/relawan-avatars/artha-ganop-arrofi.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Alfian Manja, S.Pd.",
+        "slug": "alfian-manja",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/alfian-manja.jpg",
+        "avatar_image": "images/relawan-avatars/alfian-manja.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Elvi Sukaisih",
+        "slug": "elvi-sukaisih",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/elvi-sukaisih.jpg",
+        "avatar_image": "images/relawan-avatars/elvi-sukaisih.jpg",
+        "wp_user_ids": [
+            109
+        ]
+    },
+    {
+        "name": "Nurbaiti Mafaza, Lc.",
+        "slug": "nurbaiti-mafaza",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/nurbaiti-mafaza.jpg",
+        "avatar_image": "images/relawan-avatars/nurbaiti-mafaza.jpg",
+        "wp_user_ids": [
+            65
+        ]
+    },
+    {
+        "name": "Apriliah, S.Ag.",
+        "slug": "apriliah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/apriliah.jpg",
+        "avatar_image": "images/relawan-avatars/apriliah.jpg",
+        "wp_user_ids": [
+            38
+        ]
+    },
+    {
+        "name": "Reni Zahara",
+        "slug": "reni-zahara",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/reni-zahara.jpg",
+        "avatar_image": "images/relawan-avatars/reni-zahara.jpg",
+        "wp_user_ids": [
+            70
+        ]
+    },
+    {
+        "name": "Indah Permata Sari, S.Pd.",
+        "slug": "indah-permata-sari",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/indah-permata-sari.jpg",
+        "avatar_image": "images/relawan-avatars/indah-permata-sari.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Nida'ul Hasanah, S.Pd.",
+        "slug": "nidaul-hasanah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/nidaul-hasanah.jpg",
+        "avatar_image": "images/relawan-avatars/nidaul-hasanah.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Ahmad Firdaus",
+        "slug": "ahmad-firdaus",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/ahmad-firdaus.jpg",
+        "avatar_image": "images/relawan-avatars/ahmad-firdaus.jpg",
+        "wp_user_ids": [
+            98
+        ]
+    },
+    {
+        "name": "Hamdan Naa'imiin",
+        "slug": "hamdan-naaimiin",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/hamdan-naaimiin.jpg",
+        "avatar_image": "images/relawan-avatars/hamdan-naaimiin.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Risma Nia, S.Sos.",
+        "slug": "risma-nia",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/risma-nia.jpg",
+        "avatar_image": "images/relawan-avatars/risma-nia.jpg",
+        "wp_user_ids": [
+            74
+        ]
+    },
+    {
+        "name": "Soitdah",
+        "slug": "soitdah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/soitdah.jpg",
+        "avatar_image": "images/relawan-avatars/soitdah.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Aisyah Enjelita",
+        "slug": "aisyah-enjelita",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/aisyah-enjelita.jpg",
+        "avatar_image": "images/relawan-avatars/aisyah-enjelita.jpg",
+        "wp_user_ids": [
+            31
+        ]
+    },
+    {
+        "name": "Risfina Ayu Rochmayani, S.Pd.",
+        "slug": "risfina-ayu-rochmayani",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/risfina-ayu-rochmayani.jpg",
+        "avatar_image": "images/relawan-avatars/risfina-ayu-rochmayani.jpg",
+        "wp_user_ids": [
+            100
+        ]
+    },
+    {
+        "name": "Amanda Friska Utami, S.Pd.",
+        "slug": "amanda-friska-utami",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/amanda-friska-utami.jpg",
+        "avatar_image": "images/relawan-avatars/amanda-friska-utami.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Helda Anggraini, S.Pd.",
+        "slug": "helda-anggraini",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/helda-anggraini.jpg",
+        "avatar_image": "images/relawan-avatars/helda-anggraini.jpg",
+        "wp_user_ids": [
+            117
+        ]
+    },
+    {
+        "name": "Annisa Fatihah Salsabila",
+        "slug": "annisa-fatihah-salsabila",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/annisa-fatihah-salsabila.jpg",
+        "avatar_image": "images/relawan-avatars/annisa-fatihah-salsabila.jpg",
+        "wp_user_ids": [
+            37
+        ]
+    },
+    {
+        "name": "Rhoudatun Nikmah, S.Pd.",
+        "slug": "rhoudotun-nikmah",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/rhoudotun-nikmah.jpg",
+        "avatar_image": "images/relawan-avatars/rhoudotun-nikmah.jpg",
+        "wp_user_ids": [
+            71
+        ]
+    },
+    {
+        "name": "Tri Mellisa Sukma",
+        "slug": "tri-mellisa-sukma",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/tri-mellisa-sukma.jpg",
+        "avatar_image": "images/relawan-avatars/tri-mellisa-sukma.jpg",
+        "wp_user_ids": []
+    },
+    {
+        "name": "Ranti Az Zahra",
+        "slug": "ranti-az-zahra",
+        "role": "Relawan Robbani Peduli",
+        "card_image": "images/relawan-cards/ranti-az-zahra.jpg",
+        "avatar_image": "images/relawan-avatars/ranti-az-zahra.jpg",
+        "wp_user_ids": []
+    }
+]

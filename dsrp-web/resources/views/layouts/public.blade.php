@@ -18,10 +18,11 @@
                 <img src="{{ asset('images/dsrp-logo.png') }}" alt="Dompet Sosial Robbani Peduli" class="h-10 sm:h-11 w-auto object-contain">
             </a>
 
-            <nav class="hidden md:flex items-center gap-7 text-[14px] font-medium">
+            <nav class="hidden md:flex items-center gap-6 text-[14px] font-medium">
                 <a href="{{ route('home') }}" class="transition {{ request()->routeIs('home') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Home</a>
                 <a href="{{ route('public.about') }}" class="transition {{ request()->routeIs('public.about') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Tentang Kami</a>
                 <a href="{{ route('public.campaigns.index') }}" class="transition {{ request()->routeIs('public.campaigns.*', 'public.donations.*') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Donasi</a>
+                <a href="{{ route('public.volunteers') }}" class="transition {{ request()->routeIs('public.volunteers*') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Relawan</a>
                 <a href="{{ $portalTarget }}" class="transition {{ request()->routeIs('login') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Fundraiser</a>
                 <a href="{{ route('public.articles.index') }}" class="transition {{ request()->routeIs('public.articles.*') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Artikel</a>
                 <a href="{{ route('public.zakat') }}" class="transition {{ request()->routeIs('public.zakat') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Hitung Zakat</a>
@@ -74,6 +75,7 @@
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('home') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Home</a>
             <a href="{{ route('public.about') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('public.about') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Tentang Kami</a>
             <a href="{{ route('public.campaigns.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('public.campaigns.*') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Donasi</a>
+            <a href="{{ route('public.volunteers') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('public.volunteers*') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Relawan DSRP</a>
             <a href="{{ route('public.zakat') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('public.zakat') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Hitung Zakat</a>
             <a href="{{ route('public.articles.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('public.articles.*') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Artikel</a>
             <a href="{{ $portalTarget }}" class="block px-3 py-2 rounded-lg bg-[#1a5d1a] text-white text-center font-bold mt-2">
@@ -106,6 +108,7 @@
                 <ul class="space-y-2 text-xs text-slate-300">
                     <li><a href="{{ route('public.about') }}" class="hover:text-[#ff9800]">Tentang Kami</a></li>
                     <li><a href="{{ route('public.campaigns.index') }}" class="hover:text-[#ff9800]">Program Kebaikan</a></li>
+                    <li><a href="{{ route('public.volunteers') }}" class="hover:text-[#ff9800]">Relawan DSRP</a></li>
                     <li><a href="{{ route('public.zakat') }}" class="hover:text-[#ff9800]">Kalkulator Zakat</a></li>
                     <li><a href="{{ route('public.articles.index') }}" class="hover:text-[#ff9800]">Artikel &amp; Berita</a></li>
                     <li><a href="{{ $portalTarget }}" class="hover:text-[#ff9800]">Portal Fundraiser &amp; Admin</a></li>

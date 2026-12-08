@@ -11,6 +11,7 @@ use App\Models\DonationItem;
 use App\Models\DonationPackage;
 use App\Models\PaymentChannel;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\DonationService;
 use App\Services\TripayService;
 use Illuminate\Http\JsonResponse;
@@ -37,17 +38,78 @@ class PublicSiteController extends Controller
             'globalTarget' => (int) Setting::getValue('global_target', 150000000),
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
             'institutionWhatsapp' => Setting::getValue('institution_whatsapp', '6285384499599'),
+            'volunteersPreview' => array_slice($this->loadRelawanGallery(), 0, 12),
+            'volunteerTotalCount' => count($this->loadRelawanGallery()),
         ]);
     }
 
     public function about(): View
     {
+        $gallery = $this->loadRelawanGallery();
+
         return view('public.about', [
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
             'institutionAddress' => Setting::getValue('institution_address', ''),
             'institutionWhatsapp' => Setting::getValue('institution_whatsapp', ''),
             'institutionBank' => Setting::getValue('institution_bank_info', ''),
+            'volunteersPreview' => array_slice($gallery, 0, 12),
+            'volunteerTotalCount' => count($gallery),
         ]);
+    }
+
+    public function volunteers(): View
+    {
+        $gallery = $this->loadRelawanGallery();
+        $leaderboard = $this->donationService->getLeaderboardData()
+            ->filter(fn (array $r) => ($r['total_collected'] ?? 0) > 0)
+            ->values();
+
+        return view('public.volunteers', [
+            'cards' => $gallery,
+            'topLeaderboard' => $leaderboard->take(12),
+            'activeUserCount' => User::query()->where('is_active', true)->count(),
+            'globalTotal' => $this->donationService->getGlobalTotal(),
+        ]);
+    }
+
+    /**
+     * Loads the curated official Relawan ID card manifest enriched with linked portal users.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function loadRelawanGallery(): array
+    {
+        $path = database_path('data/relawan-gallery.json');
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $items = json_decode((string) file_get_contents($path), true);
+        if (! is_array($items)) {
+            return [];
+        }
+
+        $usersByWpId = User::query()
+            ->with('halaqah:id,name')
+            ->whereNotNull('wp_user_id')
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('wp_user_id');
+
+        return array_map(function (array $item) use ($usersByWpId) {
+            $matchedUser = null;
+            foreach ($item['wp_user_ids'] ?? [] as $wpId) {
+                if ($usersByWpId->has((int) $wpId)) {
+                    $matchedUser = $usersByWpId->get((int) $wpId);
+                    break;
+                }
+            }
+
+            $item['halaqah_name'] = $matchedUser?->halaqah?->name;
+            $item['has_portal_account'] = $matchedUser !== null;
+
+            return $item;
+        }, $items);
     }
 
     public function campaigns(Request $request): View

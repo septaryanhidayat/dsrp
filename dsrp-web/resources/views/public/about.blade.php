@@ -38,6 +38,33 @@
             </div>
         </div>
 
+        @if(!empty($volunteersPreview))
+            <div class="bg-[#f8faf7] rounded-2xl p-5 border border-[#dce8d8]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h3 class="font-extrabold text-[#1a5d1a] text-sm sm:text-base">Tim &amp; Relawan DSRP ({{ $volunteerTotalCount ?? count($volunteersPreview) }} Relawan)</h3>
+                        <p class="text-xs text-slate-500">Para relawan resmi penghimpunan dan penyaluran ZISWAF Dompet Sosial Robbani Peduli.</p>
+                    </div>
+                    <a href="{{ route('public.volunteers') }}" class="px-3.5 py-1.5 rounded-xl bg-[#1a5d1a] text-white text-xs font-bold hover:opacity-95">
+                        Lihat Semua Foto Relawan &rarr;
+                    </a>
+                </div>
+                <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2.5">
+                    @foreach($volunteersPreview as $vp)
+                        <a href="{{ route('public.volunteers') }}" title="{{ $vp['name'] }}" class="group block text-center">
+                            @if(!empty($vp['avatar_image']))
+                                <img src="{{ asset($vp['avatar_image']) }}" alt="{{ $vp['name'] }}" loading="lazy"
+                                     class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover border-2 border-[#4caf50] group-hover:scale-105 transition">
+                            @else
+                                <img src="{{ asset($vp['card_image']) }}" alt="{{ $vp['name'] }}" loading="lazy"
+                                     class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover border-2 border-[#4caf50] group-hover:scale-105 transition">
+                            @endif
+                        </a>
+                    @endforeach
+                </div>
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
             <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
                 <h3 class="font-bold text-slate-800 text-sm mb-3">Daftar Program ZISWAF DSRP 1447 H</h3>

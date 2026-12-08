@@ -88,6 +88,8 @@ class MigrateWordPressDataCommand extends Command
         $groupMap = [];
         $photosCopied = 0;
         $donationsCreated = 0;
+        $galleryMaps = $this->loadRelawanGalleryMaps();
+        $donationUserIds = $wpDonations->pluck('id_relawan')->map(fn ($id) => (int) $id)->flip()->all();
 
         DB::transaction(function () use (
             $wpUsers,
@@ -98,6 +100,8 @@ class MigrateWordPressDataCommand extends Command
             $prefix,
             $uploadsDir,
             $prehashedDefault,
+            $galleryMaps,
+            $donationUserIds,
             &$userMap,
             &$groupMap,
             &$photosCopied,
@@ -107,10 +111,22 @@ class MigrateWordPressDataCommand extends Command
             foreach ($wpUsers as $wu) {
                 $metas = ($wpUserMeta->get((int) $wu->ID) ?? collect())->keyBy('meta_key');
                 $caps = (string) ($metas->get($prefix . 'capabilities')?->meta_value ?? '');
+                $wpGroupId = (int) ($metas->get('dsrp_group_id')?->meta_value ?? 0);
+                $hasDonations = isset($donationUserIds[(int) $wu->ID]);
 
+                if ($this->isLikelySpamUser($wu, $wpGroupId, $hasDonations)) {
+                    User::query()
+                        ->where('wp_user_id', (int) $wu->ID)
+                        ->whereDoesntHave('donations')
+                        ->update(['is_active' => false]);
+
+                    continue;
+                }
+
+                $displayName = trim((string) ($wu->display_name ?: $wu->user_login));
                 $dsrpPic = $metas->get('dsrp_profile_pic')?->meta_value;
                 $umPhoto = $metas->get('profile_photo')?->meta_value;
-                $syncedAvatar = $this->syncLegacyProfilePhoto((int) $wu->ID, $dsrpPic, $umPhoto, $uploadsDir);
+                $syncedAvatar = $this->syncLegacyProfilePhoto((int) $wu->ID, $displayName, $dsrpPic, $umPhoto, $uploadsDir, $galleryMaps);
                 if ($syncedAvatar && ! str_starts_with($syncedAvatar, 'http')) {
                     $photosCopied++;
                 }
@@ -127,8 +143,6 @@ class MigrateWordPressDataCommand extends Command
                     ->orWhere('email', $email)
                     ->first();
 
-                $displayName = trim((string) ($wu->display_name ?: $wu->user_login));
-
                 if (! $user) {
                     $user = User::query()->create([
                         'name' => $displayName,
@@ -141,12 +155,18 @@ class MigrateWordPressDataCommand extends Command
                         'is_active' => true,
                     ]);
                 } else {
-                    $resolvedPhoto = $syncedAvatar ?: $user->profile_photo_path;
+                    $curPhoto = $user->profile_photo_path;
+                    $curIsDeadWpUrl = $curPhoto && str_contains($curPhoto, 'wp-content/uploads');
+                    $resolvedPhoto = ($syncedAvatar && (! $curPhoto || $curIsDeadWpUrl || ! str_starts_with($syncedAvatar, 'http')))
+                        ? $syncedAvatar
+                        : $curPhoto;
+
                     $user->update([
                         'name' => $displayName !== '' ? $displayName : $user->name,
                         'wp_user_id' => (int) $wu->ID,
                         'phone' => $user->phone ?: ($phone ? mb_substr((string) $phone, 0, 30) : null),
                         'profile_photo_path' => $resolvedPhoto,
+                        'is_active' => true,
                     ]);
                 }
 
@@ -611,7 +631,82 @@ class MigrateWordPressDataCommand extends Command
         return $rows;
     }
 
-    private function syncLegacyProfilePhoto(int $wpUserId, ?string $dsrpPic, ?string $umPhoto, ?string $uploadsDir): ?string
+    private function isLikelySpamUser(object $wu, int $wpGroupId, bool $hasDonations): bool
+    {
+        if ($wpGroupId > 0 || $hasDonations) {
+            return false;
+        }
+
+        $login = strtolower((string) ($wu->user_login ?? ''));
+        $email = strtolower((string) ($wu->user_email ?? ''));
+        $name = trim((string) ($wu->display_name ?? ''));
+
+        if (str_starts_with($login, 'nxum_')) {
+            return true;
+        }
+
+        foreach (['@kaaner.com', '@oactli.com', '@sorok4.fun', '@blog.net.gr'] as $spamDomain) {
+            if (str_ends_with($email, $spamDomain)) {
+                return true;
+            }
+        }
+
+        // Catch duplicated single-word CamelCase bot handles (e.g. "GeorgeLenly GeorgeLenly")
+        $parts = preg_split('/\s+/', $name) ?: [];
+        if (count($parts) === 2 && $parts[0] === $parts[1] && preg_match('/^[A-Z][a-z]+[A-Z][a-z]+$/', $parts[0])) {
+            return true;
+        }
+
+        // Known WP spam domains/usernames from 2026 registration spam wave
+        if (in_array($login, ['devinfullerton', 'gabriel2574', 'yanella3ul', 'marcykirton99', 'oloevonne334471'], true)) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * @return array{by_wp_id: array<int, string>, by_name: array<string, string>}
+     */
+    private function loadRelawanGalleryMaps(): array
+    {
+        $jsonPath = database_path('data/relawan-gallery.json');
+        if (! is_file($jsonPath)) {
+            return ['by_wp_id' => [], 'by_name' => []];
+        }
+
+        $items = json_decode((string) file_get_contents($jsonPath), true);
+        if (! is_array($items)) {
+            return ['by_wp_id' => [], 'by_name' => []];
+        }
+
+        $byWpId = [];
+        $byName = [];
+
+        foreach ($items as $item) {
+            $avatar = $item['avatar_image'] ?? null;
+            if (! $avatar) {
+                continue;
+            }
+
+            foreach ($item['wp_user_ids'] ?? [] as $uid) {
+                $byWpId[(int) $uid] = $avatar;
+            }
+
+            $clean = preg_replace('/[^a-z ]/', '', strtolower((string) ($item['name'] ?? '')));
+            $firstTwo = implode(' ', array_slice(array_values(array_filter(explode(' ', trim((string) $clean)))), 0, 2));
+            if ($firstTwo !== '') {
+                $byName[$firstTwo] = $avatar;
+            }
+        }
+
+        return ['by_wp_id' => $byWpId, 'by_name' => $byName];
+    }
+
+    /**
+     * @param  array{by_wp_id: array<int, string>, by_name: array<string, string>}  $galleryMaps
+     */
+    private function syncLegacyProfilePhoto(int $wpUserId, string $displayName, ?string $dsrpPic, ?string $umPhoto, ?string $uploadsDir, array $galleryMaps): ?string
     {
         $sourcePath = null;
 
@@ -650,6 +745,17 @@ class MigrateWordPressDataCommand extends Command
             Storage::disk('public')->put($rawRel, (string) file_get_contents($sourcePath));
 
             return $rawRel;
+        }
+
+        // Fall back to curated public Relawan portrait avatars when WP upload is absent
+        if (isset($galleryMaps['by_wp_id'][$wpUserId])) {
+            return $galleryMaps['by_wp_id'][$wpUserId];
+        }
+
+        $cleanName = preg_replace('/[^a-z ]/', '', strtolower($displayName));
+        $firstTwo = implode(' ', array_slice(array_values(array_filter(explode(' ', trim((string) $cleanName)))), 0, 2));
+        if ($firstTwo !== '' && isset($galleryMaps['by_name'][$firstTwo])) {
+            return $galleryMaps['by_name'][$firstTwo];
         }
 
         return $dsrpPic ?: null;

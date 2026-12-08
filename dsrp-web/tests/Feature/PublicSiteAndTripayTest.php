@@ -28,6 +28,8 @@ class PublicSiteAndTripayTest extends TestCase
 
         $this->get('/')->assertOk()->assertSee('Dompet Sosial Robbani Peduli');
         $this->get('/tentang-kami')->assertOk();
+        $this->get('/relawan')->assertOk()->assertSee('Galeri Kartu Pengenal Relawan');
+        $this->get('/relawan-dsrp')->assertOk()->assertSee('Relawan Dompet Sosial Robbani Peduli');
         $this->get('/program')->assertOk()->assertSee($campaign->title);
         $this->get('/program/' . $campaign->slug)->assertOk()->assertSee('Form Donasi Online');
         $this->get('/artikel')->assertOk()->assertSee($article->title);

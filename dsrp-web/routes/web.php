@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PublicSiteController::class, 'home'])->name('home');
 Route::get('/tentang-kami', [PublicSiteController::class, 'about'])->name('public.about');
+Route::get('/relawan', [PublicSiteController::class, 'volunteers'])->name('public.volunteers');
+Route::get('/relawan-dsrp', [PublicSiteController::class, 'volunteers'])->name('public.volunteers.legacy');
 Route::get('/program', [PublicSiteController::class, 'campaigns'])->name('public.campaigns.index');
 Route::get('/program/{campaign:slug}', [PublicSiteController::class, 'campaignShow'])->name('public.campaigns.show');
 Route::post('/program/{campaign:slug}/donasi', [PublicSiteController::class, 'storePublicDonation'])->name('public.donations.store');
