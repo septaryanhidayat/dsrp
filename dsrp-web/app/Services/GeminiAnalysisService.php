@@ -15,6 +15,15 @@ use RuntimeException;
 class GeminiAnalysisService
 {
     private const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
+    private const DEFAULT_MODEL = 'gemini-3.6-flash';
+    private const FALLBACK_MODELS = [
+        'gemini-3.6-flash',
+        'gemini-3.5-flash',
+        'gemini-3.5-flash-lite',
+        'gemini-flash-lite-latest',
+        'gemini-3-flash-preview',
+        'gemini-3.8-flash',
+    ];
 
     public function isEnabled(): bool
     {
@@ -24,7 +33,9 @@ class GeminiAnalysisService
 
     public function activeModel(): string
     {
-        return (string) Setting::getValue('gemini_model', 'gemini-4-hydrogen');
+        $configured = trim((string) Setting::getValue('gemini_model', self::DEFAULT_MODEL));
+
+        return $configured !== '' ? $configured : self::DEFAULT_MODEL;
     }
 
     public function testConnectionAndListModels(?string $overrideApiKey = null): array
@@ -386,7 +397,8 @@ class GeminiAnalysisService
         bool $expectJson = false
     ): AiAnalysisLog {
         $apiKey = (string) Setting::getValue('gemini_api_key', '');
-        $model = $this->activeModel();
+        $primaryModel = $this->activeModel();
+        $candidateModels = array_values(array_unique(array_filter(array_merge([$primaryModel], self::FALLBACK_MODELS))));
 
         $payload = [
             'systemInstruction' => [
@@ -400,27 +412,63 @@ class GeminiAnalysisService
             ]),
         ];
 
-        $response = Http::timeout(45)->post(
-            self::BASE_URL . "/models/{$model}:generateContent?key={$apiKey}",
-            $payload
-        );
+        $response = null;
+        $usedModel = $primaryModel;
+        $lastError = 'Tidak ada respons dari Gemini API.';
+        $errorsByModel = [];
 
-        if (! $response->successful()) {
-            $err = $response->json('error.message') ?? ('HTTP ' . $response->status());
+        foreach ($candidateModels as $idx => $candidateModel) {
+            if ($idx > 0 && ! app()->runningUnitTests()) {
+                usleep(200000);
+            }
 
+            try {
+                $attempt = Http::timeout(45)->post(
+                    self::BASE_URL . "/models/{$candidateModel}:generateContent?key={$apiKey}",
+                    $payload
+                );
+            } catch (\Throwable $e) {
+                $lastError = $e->getMessage();
+                $errorsByModel[] = "{$candidateModel}: {$lastError}";
+                continue;
+            }
+
+            if ($attempt->successful()) {
+                $response = $attempt;
+                $usedModel = $candidateModel;
+                break;
+            }
+
+            $status = $attempt->status();
+            $errMsg = $attempt->json('error.message') ?? ('HTTP ' . $status);
+            $lastError = $errMsg;
+            $errorsByModel[] = "{$candidateModel}: {$errMsg}";
+
+            // Stop immediately only on invalid credentials / malformed request (except model-level issues)
+            $isRetryableOrFallback = in_array($status, [404, 429, 500, 502, 503, 504], true)
+                || str_contains(strtolower($errMsg), 'high demand')
+                || str_contains(strtolower($errMsg), 'overloaded')
+                || str_contains(strtolower($errMsg), 'quota');
+
+            if (! $isRetryableOrFallback) {
+                break;
+            }
+        }
+
+        if ($response === null || ! $response->successful()) {
             AiAnalysisLog::query()->create([
                 'analysis_type' => $type,
                 'requested_by' => $requester->id,
                 'halaqah_id' => $halaqahId,
                 'donation_id' => $donationId,
-                'model_name' => $model,
+                'model_name' => $primaryModel,
                 'prompt_hash' => $promptHash,
                 'input_summary' => $inputSummary,
                 'status' => 'failed',
-                'error_message' => $err,
+                'error_message' => mb_substr(implode(' | ', $errorsByModel) ?: $lastError, 0, 1000),
             ]);
 
-            throw new RuntimeException('Gagal memanggil Gemini API: ' . $err);
+            throw new RuntimeException('Gagal memanggil Gemini API: ' . $lastError);
         }
 
         $text = (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');
@@ -440,7 +488,7 @@ class GeminiAnalysisService
             'requested_by' => $requester->id,
             'halaqah_id' => $halaqahId,
             'donation_id' => $donationId,
-            'model_name' => $model,
+            'model_name' => $usedModel,
             'prompt_hash' => $promptHash,
             'input_summary' => $inputSummary,
             'response_text' => $text,

@@ -147,4 +147,36 @@ class ApiAndGeminiTest extends TestCase
         $this->assertSame(145000, $ocrRes->json('data.detected_amount'));
         $this->assertTrue($ocrRes->json('data.amount_matches'));
     }
+
+    public function test_gemini_automatically_falls_back_when_primary_model_returns_503_high_demand(): void
+    {
+        Setting::setValue('gemini_enabled', '1', 'gemini', false);
+        Setting::setValue('gemini_api_key', 'fake-gemini-key', 'gemini', true);
+        Setting::setValue('gemini_model', 'gemini-4-hydrogen', 'gemini', false);
+
+        Http::fake([
+            'generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent*' => Http::response([
+                'error' => [
+                    'code' => 503,
+                    'message' => 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.',
+                    'status' => 'UNAVAILABLE',
+                ],
+            ], 503),
+            'generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent*' => Http::response([
+                'candidates' => [[
+                    'content' => ['parts' => [['text' => 'Analisa berhasil via fallback gemini-3.6-flash.']]],
+                ]],
+                'usageMetadata' => ['totalTokenCount' => 95],
+            ], 200),
+        ]);
+
+        $pembina = User::query()->where('email', 'pembina@dsrp.or.id')->firstOrFail();
+
+        $res = $this->actingAs($pembina, 'sanctum')
+            ->postJson('/api/ai/halaqah-insight', ['days' => 30, 'refresh' => true])
+            ->assertOk();
+
+        $this->assertSame('gemini-3.6-flash', $res->json('model'));
+        $this->assertStringContainsString('fallback gemini-3.6-flash', $res->json('analysis'));
+    }
 }

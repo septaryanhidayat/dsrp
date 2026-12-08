@@ -46,7 +46,7 @@ class MasterDataSeeder extends Seeder
             ['group' => 'zakat', 'key' => 'zakat_yearly_nisab', 'value' => '91681728', 'desc' => 'Nisab tahunan setara 85g emas (Rp)'],
             ['group' => 'zakat', 'key' => 'zakat_gold_price_per_gram', 'value' => '1350000', 'desc' => 'Harga acuan emas per gram (Rp)'],
             ['group' => 'gemini', 'key' => 'gemini_enabled', 'value' => '0', 'desc' => 'Aktifkan fitur analisa Gemini AI'],
-            ['group' => 'gemini', 'key' => 'gemini_model', 'value' => 'gemini-4-hydrogen', 'desc' => 'ID model Gemini API aktif'],
+            ['group' => 'gemini', 'key' => 'gemini_model', 'value' => 'gemini-3.6-flash', 'desc' => 'ID model Gemini API aktif'],
             ['group' => 'gemini', 'key' => 'gemini_daily_limit', 'value' => '50', 'desc' => 'Batas panggilan analisa AI per hari'],
             ['group' => 'tripay', 'key' => 'tripay_enabled', 'value' => '0', 'desc' => 'Aktifkan payment gateway Tripay untuk donasi publik'],
             ['group' => 'tripay', 'key' => 'tripay_mode', 'value' => 'sandbox', 'desc' => 'Mode Tripay: sandbox atau production'],
@@ -54,7 +54,7 @@ class MasterDataSeeder extends Seeder
         ];
 
         foreach ($defaults as $item) {
-            Setting::query()->updateOrCreate(
+            Setting::query()->firstOrCreate(
                 ['key' => $item['key']],
                 [
                     'group' => $item['group'],
@@ -64,6 +64,12 @@ class MasterDataSeeder extends Seeder
                 ]
             );
         }
+
+        // Migrate legacy unstable default model to reliable gemini-3.6-flash
+        Setting::query()
+            ->where('key', 'gemini_model')
+            ->where('value', 'gemini-4-hydrogen')
+            ->update(['value' => 'gemini-3.6-flash']);
 
         // Reserve editable About/Tentang Kami content without overwriting Admin edits
         foreach ([

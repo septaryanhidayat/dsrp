@@ -34,7 +34,7 @@ class SettingController extends Controller
                 'zakat_yearly_nisab' => Setting::getValue('zakat_yearly_nisab', '91681728'),
                 'zakat_gold_price_per_gram' => Setting::getValue('zakat_gold_price_per_gram', '1350000'),
                 'gemini_enabled' => Setting::getValue('gemini_enabled', '0'),
-                'gemini_model' => Setting::getValue('gemini_model', 'gemini-4-hydrogen'),
+                'gemini_model' => Setting::getValue('gemini_model', 'gemini-3.6-flash'),
                 'gemini_daily_limit' => Setting::getValue('gemini_daily_limit', '50'),
                 'tripay_enabled' => Setting::getValue('tripay_enabled', '0'),
                 'tripay_mode' => Setting::getValue('tripay_mode', 'sandbox'),
