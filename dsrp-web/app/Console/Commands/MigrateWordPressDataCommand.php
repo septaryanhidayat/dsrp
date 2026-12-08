@@ -212,7 +212,15 @@ class MigrateWordPressDataCommand extends Command
             $channelsByName = PaymentChannel::query()->get()->keyBy(fn (PaymentChannel $c) => mb_strtolower(trim($c->name)));
 
             foreach ($wpDonations as $wd) {
-                if (Donation::query()->where('wp_donation_id', (int) $wd->id)->exists()) {
+                $existingDonation = Donation::query()->where('wp_donation_id', (int) $wd->id)->first();
+                if ($existingDonation) {
+                    if ($uploadsDir && $existingDonation->proof_image_path && str_starts_with($existingDonation->proof_image_path, 'http')) {
+                        $syncedProof = $this->syncLegacyProofImage($wd->bukti_transfer ?? $existingDonation->proof_image_path, (int) $wd->id, $uploadsDir);
+                        if ($syncedProof && ! str_starts_with($syncedProof, 'http')) {
+                            $existingDonation->update(['proof_image_path' => $syncedProof]);
+                        }
+                    }
+
                     continue;
                 }
 
@@ -324,14 +332,19 @@ class MigrateWordPressDataCommand extends Command
 
     private function resolveUploadsDir(?string $explicit): ?string
     {
-        if ($explicit) {
-            return is_dir($explicit) ? rtrim($explicit, "/\\") : null;
+        if ($explicit && is_dir($explicit)) {
+            return rtrim($explicit, "/\\");
         }
 
         $home = $_SERVER['HOME'] ?? getenv('HOME') ?: '';
         $candidates = array_filter([
             base_path('../wp-content/uploads'),
+            $home ? "{$home}/wp-content/uploads" : null,
+            $home ? "{$home}/dsrp.or.id/wp-content/uploads" : null,
             $home ? "{$home}/public_html/wp-content/uploads" : null,
+            $home ? "{$home}/public_html/dsrp.or.id/wp-content/uploads" : null,
+            '/home/berandad/wp-content/uploads',
+            '/home/berandad/dsrp.or.id/wp-content/uploads',
             '/home/berandad/public_html/wp-content/uploads',
         ]);
 
