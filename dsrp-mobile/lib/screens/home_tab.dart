@@ -48,6 +48,7 @@ class _HomeTabState extends State<HomeTab> {
 
   static const _banners = [
     'assets/images/banners/banner_quran.webp',
+    'assets/images/banners/banner_semeru.png',
     'assets/images/banners/banner_sumatera.webp',
     'assets/images/banners/banner_beasiswa.webp',
     'assets/images/banners/banner_ifthar.webp',
@@ -195,7 +196,35 @@ class _HomeTabState extends State<HomeTab> {
         child: ListView(
           padding: const EdgeInsets.only(bottom: 24),
           children: [
-            // 1. Green Gradient Portal Header (matching 2. Home User (Mobile).png)
+            // 0. White Top Brand Strip matching Mobile Screenshot
+            Container(
+              color: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Image.asset('assets/images/dsrp_logo.png', height: 32, fit: BoxFit.contain),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: DsrpColors.bgLight,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: DsrpColors.leafBright, width: 1.3),
+                    ),
+                    child: const Text(
+                      'Portal Relawan',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        color: DsrpColors.forest,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            // 1. DSRP Forest-to-Leaf Green Portal Header
             DsrpPortalHeader(
               user: widget.user,
               userStats: uStats,
@@ -204,32 +233,77 @@ class _HomeTabState extends State<HomeTab> {
               onLogoutTap: widget.onLogout,
             ),
 
-            // 2. Overlapping Banner Carousel Slider
+            // 2. White-Framed Banner Carousel Slider with Chevrons & Dots
             Transform.translate(
               offset: const Offset(0, -18),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Container(
-                  height: 175,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: Colors.white, width: 3.5),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.09),
-                        blurRadius: 16,
-                        offset: const Offset(0, 6),
+                child: Column(
+                  children: [
+                    Container(
+                      height: 175,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.08),
+                            blurRadius: 16,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: PageView.builder(
-                    controller: _bannerCtrl,
-                    itemCount: _banners.length,
-                    onPageChanged: (idx) => _bannerIndex = idx,
-                    itemBuilder: (_, idx) => Image.asset(_banners[idx], fit: BoxFit.cover),
-                  ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Stack(
+                        children: [
+                          PageView.builder(
+                            controller: _bannerCtrl,
+                            itemCount: _banners.length,
+                            onPageChanged: (idx) => setState(() => _bannerIndex = idx),
+                            itemBuilder: (_, idx) => Image.asset(_banners[idx], fit: BoxFit.cover),
+                          ),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: IconButton(
+                              onPressed: () {
+                                final prev = (_bannerIndex - 1 + _banners.length) % _banners.length;
+                                _bannerCtrl.animateToPage(prev, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                              },
+                              icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 28),
+                            ),
+                          ),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: IconButton(
+                              onPressed: () {
+                                final next = (_bannerIndex + 1) % _banners.length;
+                                _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                              },
+                              icon: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(_banners.length, (idx) {
+                        final active = idx == _bannerIndex;
+                        return AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.symmetric(horizontal: 3),
+                          width: active ? 16 : 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: active ? DsrpColors.forest : Colors.grey.shade300,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                        );
+                      }),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -459,7 +533,7 @@ class _MenuTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFF0F4F0)),
+          border: Border.all(color: const Color(0xFFDCE8D8)),
           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 8)],
         ),
         child: Column(
@@ -471,8 +545,9 @@ class _MenuTile extends StatelessWidget {
               decoration: BoxDecoration(
                 color: DsrpColors.bgLight,
                 borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: DsrpColors.leafBright, width: 1.5),
               ),
-              child: Icon(icon, color: DsrpColors.green, size: 22),
+              child: Icon(icon, color: DsrpColors.forest, size: 21),
             ),
             const SizedBox(height: 8),
             Text(

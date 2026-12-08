@@ -249,9 +249,9 @@ class _HistoryTabState extends State<HistoryTab> {
                                                   child: const Row(
                                                     mainAxisAlignment: MainAxisAlignment.center,
                                                     children: [
-                                                      Icon(Icons.edit_outlined, size: 16, color: Color(0xFF2196F3)),
+                                                      Icon(Icons.edit_outlined, size: 16, color: DsrpColors.orange),
                                                       SizedBox(width: 4),
-                                                      Text('Edit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF2196F3))),
+                                                      Text('Edit', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: DsrpColors.orange)),
                                                     ],
                                                   ),
                                                 ),
@@ -286,7 +286,7 @@ class _HistoryTabState extends State<HistoryTab> {
                                               IconButton(
                                                 visualDensity: VisualDensity.compact,
                                                 tooltip: 'Kirim WA',
-                                                icon: const Icon(Icons.send_rounded, size: 17, color: Colors.teal),
+                                                icon: const Icon(Icons.send_rounded, size: 17, color: DsrpColors.green),
                                                 onPressed: () => DsrpFormat.sendWhatsAppReceipt(d),
                                               ),
                                               IconButton(

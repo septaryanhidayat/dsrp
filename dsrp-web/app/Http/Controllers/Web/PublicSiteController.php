@@ -50,9 +50,22 @@ class PublicSiteController extends Controller
         ]);
     }
 
-    public function campaigns(): View
+    public function campaigns(Request $request): View
     {
-        $campaigns = Campaign::query()->where('is_active', true)->latest('id')->paginate(9);
+        $campaigns = Campaign::query()
+            ->where('is_active', true)
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%' . trim((string) $request->input('search')) . '%';
+                $q->where(fn ($sub) => $sub->where('title', 'like', $term)->orWhere('summary', 'like', $term));
+            })
+            ->when($request->filled('category'), function ($q) use ($request) {
+                $cat = (string) $request->input('category');
+                $q->whereHas('donationPackage', fn ($pq) => $pq->where('category', $cat));
+            })
+            ->orderByDesc('is_featured')
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
 
         return view('public.campaigns.index', compact('campaigns'));
     }

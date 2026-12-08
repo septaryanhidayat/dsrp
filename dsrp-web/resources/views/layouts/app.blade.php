@@ -13,25 +13,25 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <style>
         :root {
-            --dsrp-primary: #8bc34a;
-            --dsrp-primary-dark: #689f38;
+            --dsrp-primary: #4caf50;
+            --dsrp-primary-dark: #1a5d1a;
             --dsrp-forest: #1a5d1a;
-            --dsrp-text: #33691e;
-            --dsrp-accent: #ff9800;
+            --dsrp-text: #1a5d1a;
+            --dsrp-accent: #ff8a00;
             --dsrp-bg-light: #f1f8e9;
-            --dsrp-page-bg: #e8f5e9;
-            --dsrp-grad: linear-gradient(135deg, #8bc34a, #4caf50);
-            --dsrp-grad-orange: linear-gradient(135deg, #ff9800, #f57c00);
+            --dsrp-page-bg: #f8faf8;
+            --dsrp-grad: linear-gradient(135deg, #1a5d1a, #4caf50);
+            --dsrp-grad-orange: linear-gradient(135deg, #ff8a00, #e67800);
         }
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            background-color: @yield('body_bg', '#e8f5e9');
+            background-color: @yield('body_bg', '#f8faf8');
         }
         .dsrp-grad { background: var(--dsrp-grad); }
         .dsrp-grad-orange { background: var(--dsrp-grad-orange); }
         details.dsrp-acc > summary { list-style: none; }
         details.dsrp-acc > summary::-webkit-details-marker { display: none; }
-        details.dsrp-acc[open] > summary { background: #8bc34a; color: #fff; }
+        details.dsrp-acc[open] > summary { background: #1a5d1a; color: #fff; }
         details.dsrp-acc[open] > summary * { color: #fff !important; }
     </style>
     @stack('head')

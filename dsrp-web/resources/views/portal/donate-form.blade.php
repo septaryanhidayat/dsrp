@@ -1,6 +1,7 @@
-@extends('layouts.portal')
+@extends(($adminEditMode ?? false) && auth()->user()?->isAdmin() ? 'layouts.admin' : 'layouts.portal')
 
 @section('title', ($donation ? 'Edit Donasi ' . $donation->invoice_number : 'Input Donasi Multi-Item') . ' - DSRP')
+@section('admin_title', $donation ? 'Edit Laporan Donasi ' . $donation->invoice_number : 'Input Donasi')
 
 @section('content')
 @php
@@ -113,11 +114,11 @@
             </div>
 
             <button type="button" onclick="addDonationRow()"
-                    class="mt-3 inline-flex items-center gap-2 bg-[#2196f3] hover:bg-sky-600 text-white px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold shadow-xs cursor-pointer">
+                    class="mt-3 inline-flex items-center gap-2 bg-[#ff8a00] hover:bg-[#e67800] text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold shadow-xs cursor-pointer">
                 <i class="fas fa-plus-circle"></i> Tambah Item Lain
             </button>
 
-            <div class="mt-4 bg-[#f1f8e9] rounded-xl px-5 py-4 text-right text-xl sm:text-2xl font-extrabold text-[#8bc34a]">
+            <div class="mt-4 bg-[#f1f8e9] border border-[#cde8ba] rounded-xl px-5 py-4 text-right text-xl sm:text-2xl font-extrabold text-[#1a5d1a]">
                 Total: <span id="grand-total">Rp {{ number_format($isEdit ? $donation->total_amount : 0, 0, ',', '.') }}</span>
             </div>
         </div>
@@ -172,7 +173,7 @@
         </div>
 
         <button type="submit"
-                class="w-full dsrp-grad hover:opacity-95 text-white font-extrabold py-4 rounded-[15px] text-base sm:text-lg shadow-md cursor-pointer uppercase tracking-wide transition">
+                class="w-full bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] hover:opacity-95 text-white font-extrabold py-4 rounded-[15px] text-base sm:text-lg shadow-md cursor-pointer uppercase tracking-wide transition">
             SIMPAN LAPORAN
         </button>
     </form>

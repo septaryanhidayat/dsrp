@@ -126,8 +126,10 @@ class _MainShellState extends State<MainShell> {
           }
         },
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: DsrpColors.primaryDark,
-        unselectedItemColor: Colors.grey.shade500,
+        backgroundColor: Colors.white,
+        elevation: 8,
+        selectedItemColor: DsrpColors.green,
+        unselectedItemColor: const Color(0xFF9E9E9E),
         selectedFontSize: 11,
         unselectedFontSize: 11,
         items: navItems,

@@ -1,13 +1,15 @@
-@extends('layouts.portal')
+@extends('layouts.admin')
 
 @section('title', 'Manajemen User - Admin DSRP')
+@section('admin_title', 'Manajemen User')
+@section('admin_subtitle', 'Tambah akun manual, import CSV relawan, dan kelola hak akses')
 
 @section('content')
 @php $isEdit = isset($editUser) && $editUser !== null; @endphp
 
 <div class="space-y-6">
-    <div class="bg-white rounded-[15px] border border-slate-200 p-5 sm:p-6 shadow-xs">
-        <h4 class="font-extrabold text-slate-800 text-base mb-4">Manajemen User</h4>
+    <div class="bg-white rounded-2xl border border-[#dce8d8] p-5 sm:p-6 shadow-xs">
+        <h4 class="font-extrabold text-[#1a5d1a] text-base mb-4">Manajemen User</h4>
 
         @if($isEdit)
             <div class="bg-[#fff3e0] p-5 rounded-xl border border-[#ffe0b2]">
@@ -66,7 +68,7 @@
                             <input type="number" name="personal_target" value="2500000" placeholder="Target" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
                         </div>
                         <input type="password" name="password" placeholder="Password" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
-                        <button type="submit" class="w-full py-2.5 rounded-lg bg-[#8bc34a] hover:bg-[#689f38] text-white font-bold text-xs cursor-pointer">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] hover:opacity-95 text-white font-bold text-xs cursor-pointer">
                             Tambah User
                         </button>
                     </form>
@@ -80,7 +82,7 @@
                     <form method="POST" action="{{ route('admin.users.import-csv') }}" enctype="multipart/form-data" class="space-y-3 text-sm">
                         @csrf
                         <input type="file" name="csv_file" accept=".csv,.txt" required class="w-full text-xs bg-white border border-slate-300 rounded-lg p-2">
-                        <button type="submit" class="w-full py-2.5 rounded-lg bg-[#2196f3] hover:bg-sky-600 text-white font-bold text-xs cursor-pointer">
+                        <button type="submit" class="w-full py-2.5 rounded-xl bg-[#ff8a00] hover:bg-[#e67800] text-white font-bold text-xs cursor-pointer">
                             Upload CSV
                         </button>
                     </form>
@@ -100,7 +102,7 @@
                     <option value="pembina" @selected(request('role') === 'pembina')>Pembina</option>
                     <option value="relawan" @selected(request('role') === 'relawan')>Relawan</option>
                 </select>
-                <button type="submit" class="px-3 py-1.5 bg-[#333333] text-white rounded-lg font-bold cursor-pointer">Filter</button>
+                <button type="submit" class="px-3 py-1.5 bg-[#1a5d1a] hover:bg-[#134616] text-white rounded-lg font-bold cursor-pointer">Filter</button>
             </form>
         </div>
 

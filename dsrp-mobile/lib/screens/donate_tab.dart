@@ -400,7 +400,7 @@ class _DonateTabState extends State<DonateTab> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: FilledButton.icon(
-                    style: FilledButton.styleFrom(backgroundColor: const Color(0xFF2196F3)),
+                    style: FilledButton.styleFrom(backgroundColor: DsrpColors.orange),
                     onPressed: () => setState(() => _items.add(_DraftItem())),
                     icon: const Icon(Icons.add_circle, size: 17),
                     label: const Text('Tambah Item Lain', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5)),

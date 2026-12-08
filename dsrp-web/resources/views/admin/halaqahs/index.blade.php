@@ -1,6 +1,8 @@
-@extends('layouts.portal')
+@extends('layouts.admin')
 
 @section('title', 'Manajemen Kelompok Halaqah - Admin DSRP')
+@section('admin_title', 'Manajemen Kelompok Halaqah')
+@section('admin_subtitle', 'Atur pembina, target kelompok, dan keanggotaan relawan')
 
 @section('content')
 @php
@@ -10,8 +12,8 @@
 
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
     {{-- Form Buat / Edit Halaqah (matching 9. Dashboard Admin Kelompok.png) --}}
-    <div class="bg-white rounded-[15px] border border-slate-200 p-5 shadow-xs">
-        <h4 class="font-extrabold text-slate-800 text-base border-b-2 border-slate-100 pb-3 mb-4">
+    <div class="bg-white rounded-2xl border border-[#dce8d8] p-5 shadow-xs">
+        <h4 class="font-extrabold text-[#1a5d1a] text-base border-b border-slate-100 pb-3 mb-4">
             {{ $isEdit ? 'Edit Halaqah: ' . $editHalaqah->name : 'Buat Halaqah Baru' }}
         </h4>
 
@@ -68,7 +70,7 @@
             </div>
 
             <div class="flex gap-2">
-                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#8bc34a] hover:bg-[#689f38] text-white font-bold cursor-pointer">
+                <button type="submit" class="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] hover:opacity-95 text-white font-bold cursor-pointer">
                     Simpan
                 </button>
                 @if($isEdit)
@@ -81,11 +83,11 @@
     </div>
 
     {{-- Daftar Halaqah (Accordion style matching 9. Dashboard Admin Kelompok.png) --}}
-    <div class="lg:col-span-2 bg-white rounded-[15px] border border-slate-200 overflow-hidden shadow-xs">
-        <div class="px-5 py-3.5 bg-[#fafafa] border-b border-slate-200 flex items-center justify-between font-bold text-sm text-slate-700">
-            <span><i class="fas fa-users mr-1.5"></i> Daftar Halaqah</span>
+    <div class="lg:col-span-2 bg-white rounded-2xl border border-[#dce8d8] overflow-hidden shadow-xs">
+        <div class="px-5 py-3.5 bg-[#f8faf7] border-b border-[#e5efe2] flex items-center justify-between font-extrabold text-sm text-[#1a5d1a]">
+            <span><i class="fas fa-users mr-1.5 text-[#4caf50]"></i> Daftar Halaqah</span>
             <a href="{{ route('portal.pembina.pdf') }}" target="_blank"
-               class="inline-flex items-center gap-1.5 bg-[#1a5d1a] text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+               class="inline-flex items-center gap-1.5 bg-[#1a5d1a] hover:bg-[#134616] text-white px-3 py-1.5 rounded-xl text-xs font-bold">
                 <i class="fas fa-file-pdf"></i> Download PDF
             </a>
         </div>

@@ -1,22 +1,22 @@
-@extends('layouts.portal')
+@extends('layouts.admin')
 
 @section('title', 'Pengaturan Sistem & Gemini AI - Admin DSRP')
-@section('heading', 'Pengaturan Sistem, Zakat, Gemini AI & Tripay')
-@section('subheading', 'Seluruh API Key (Gemini & Tripay) disimpan terenkripsi menggunakan AES-256 Laravel Crypt.')
+@section('admin_title', 'Pengaturan Sistem, Zakat, Gemini AI & Tripay')
+@section('admin_subtitle', 'Seluruh API Key (Gemini & Tripay) disimpan terenkripsi menggunakan AES-256 Laravel Crypt.')
 
 @section('content')
 <form method="POST" action="{{ route('admin.settings.update') }}" class="space-y-6 max-w-4xl">
     @csrf
 
     {{-- 1. Pengaturan Gemini AI --}}
-    <div class="bg-white rounded-2xl border-2 border-amber-200 shadow-sm p-6">
+    <div class="bg-white rounded-2xl border-2 border-[#ffcc80] shadow-xs p-6">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-                <h2 class="font-bold text-slate-900 text-lg">Integrasi Analisa AI — Google Gemini API</h2>
+                <h2 class="font-extrabold text-[#1a5d1a] text-lg">Integrasi Analisa AI — Google Gemini API</h2>
                 <p class="text-xs text-slate-500">API Key hanya disimpan di server Laravel (terenkripsi) dan tidak pernah dikirim ke aplikasi mobile.</p>
             </div>
-            <label class="inline-flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-xl border border-amber-200 text-xs font-bold text-amber-900 cursor-pointer">
-                <input type="checkbox" name="gemini_enabled" value="1" @checked($settings['gemini_enabled'] === '1') class="rounded border-amber-400">
+            <label class="inline-flex items-center gap-2 bg-[#fff8ed] px-3 py-1.5 rounded-xl border border-[#ffcc80] text-xs font-bold text-[#c75b00] cursor-pointer">
+                <input type="checkbox" name="gemini_enabled" value="1" @checked($settings['gemini_enabled'] === '1') class="rounded border-[#ff9800]">
                 Aktifkan Fitur Gemini AI
             </label>
         </div>
@@ -26,7 +26,7 @@
                 <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">
                     Gemini API Key
                     @if($hasGeminiKey)
-                        <span class="ml-1 text-emerald-700 normal-case font-semibold">(Sudah tersimpan terenkripsi)</span>
+                        <span class="ml-1 text-[#2e7d32] normal-case font-semibold">(Sudah tersimpan terenkripsi)</span>
                     @endif
                 </label>
                 <div class="flex flex-col sm:flex-row gap-2">
@@ -34,7 +34,7 @@
                         placeholder="{{ $hasGeminiKey ? 'Kosongkan jika tidak ingin mengganti API Key tersimpan' : 'Masukkan API Key Google AI Studio (AIza...)' }}"
                         class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm">
                     <button type="button" onclick="testGeminiConnection()"
-                        class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-xl cursor-pointer shrink-0">
+                        class="bg-[#ff8a00] hover:bg-[#e67800] text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer shrink-0">
                         Test Koneksi &amp; Cek Model
                     </button>
                 </div>
@@ -157,7 +157,7 @@
         </div>
     </div>
 
-    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-xl shadow-sm cursor-pointer">
+    <button type="submit" class="bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] hover:opacity-95 text-white font-bold px-6 py-3 rounded-xl shadow-xs cursor-pointer">
         Simpan Semua Pengaturan
     </button>
 </form>
@@ -183,7 +183,7 @@ async function testGeminiConnection() {
             body: JSON.stringify({ api_key: apiKey })
         });
         const data = await res.json();
-        statusBox.className = 'mt-2 text-xs rounded-xl p-3 ' + (data.ok ? 'bg-emerald-50 text-emerald-800 border border-emerald-200' : 'bg-red-50 text-red-700 border border-red-200');
+        statusBox.className = 'mt-2 text-xs rounded-xl p-3 ' + (data.ok ? 'bg-[#f1f8e9] text-[#1a5d1a] border border-[#a5d67a]' : 'bg-red-50 text-red-700 border border-red-200');
         statusBox.innerText = data.message || 'Gagal menguji koneksi.';
 
         if (data.ok && Array.isArray(data.models) && data.models.length > 0) {

@@ -10,6 +10,7 @@
     $gPct = min(100, (float) ($gStats['percentage'] ?? 0));
     $banners = [
         ['img' => 'images/banners/banner-quran.webp', 'title' => 'Cari Berkah Sedekah Al-Quran'],
+        ['img' => 'images/banners/banner-semeru.png', 'title' => '#PeduliSemeru'],
         ['img' => 'images/banners/banner-sumatera.webp', 'title' => '#PeduliSumatera'],
         ['img' => 'images/banners/banner-beasiswa.webp', 'title' => 'Beasiswa Anak Negeri'],
         ['img' => 'images/banners/banner-ifthar.webp', 'title' => 'Ifthar Bahagia Ramadhan'],
@@ -58,7 +59,7 @@
     <div class="grid grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-5 px-4 sm:px-7 mb-6">
         <a href="{{ route('portal.donations.create') }}"
            class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#8bc34a] text-lg sm:text-2xl">
+            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
                 <i class="fas fa-paper-plane"></i>
             </div>
             <span class="text-slate-700 text-xs sm:text-sm font-bold block">Input Data</span>
@@ -66,7 +67,7 @@
 
         <a href="{{ route('portal.history') }}"
            class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#8bc34a] text-lg sm:text-2xl">
+            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
                 <i class="fas fa-history"></i>
             </div>
             <span class="text-slate-700 text-xs sm:text-sm font-bold block">Riwayat</span>
@@ -74,7 +75,7 @@
 
         <a href="{{ route('portal.ranking') }}"
            class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#8bc34a] text-lg sm:text-2xl">
+            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
                 <i class="fas fa-chart-line"></i>
             </div>
             <span class="text-slate-700 text-xs sm:text-sm font-bold block">Ranking</span>
@@ -82,7 +83,7 @@
 
         <a href="{{ route('portal.profile') }}"
            class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#8bc34a] text-lg sm:text-2xl">
+            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
                 <i class="fas fa-user-circle"></i>
             </div>
             <span class="text-slate-700 text-xs sm:text-sm font-bold block">Profil</span>
@@ -90,7 +91,7 @@
 
         <button type="button" onclick="showAppInfo()"
                 class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block w-full cursor-pointer">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#8bc34a] text-lg sm:text-2xl">
+            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
                 <i class="fas fa-info-circle"></i>
             </div>
             <span class="text-slate-700 text-xs sm:text-sm font-bold block">Info</span>
@@ -98,7 +99,7 @@
 
         <a href="{{ route('portal.faq') }}"
            class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#8bc34a] text-lg sm:text-2xl">
+            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
                 <i class="fas fa-question-circle"></i>
             </div>
             <span class="text-slate-700 text-xs sm:text-sm font-bold block">FAQ</span>
@@ -111,12 +112,12 @@
             <span>Rp {{ number_format($gStats['total_collected'] ?? 0, 0, ',', '.') }}</span>
             <small class="text-sm sm:text-base font-bold text-slate-400">/ {{ $gTargetJt }} Jt</small>
         </div>
-        <div class="h-4 bg-slate-100 rounded-full overflow-hidden mb-3 shadow-inner">
-            <div class="h-full dsrp-grad rounded-full transition-all duration-700" style="width: {{ $gPct }}%"></div>
+        <div class="h-4 bg-[#eef5ec] rounded-full overflow-hidden mb-3 shadow-inner">
+            <div class="h-full bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] rounded-full transition-all duration-700" style="width: {{ $gPct }}%"></div>
         </div>
         <div class="flex justify-between text-xs sm:text-sm font-extrabold text-slate-400 uppercase tracking-wider">
             <span>Pencapaian Global</span>
-            <span class="text-[#33691e]">{{ $gStats['percentage'] ?? 0 }}%</span>
+            <span class="text-[#1a5d1a]">{{ $gStats['percentage'] ?? 0 }}%</span>
         </div>
     </div>
 

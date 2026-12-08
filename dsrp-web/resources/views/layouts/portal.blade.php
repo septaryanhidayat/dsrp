@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('body_bg', '#e8f5e9')
+@section('body_bg', '#f8faf8')
 
 @section('body')
 @php
@@ -16,17 +16,17 @@
             </a>
 
             <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
-                <a href="{{ route('home') }}" class="hover:text-[#689f38]">Home</a>
-                <a href="{{ route('public.about') }}" class="hover:text-[#689f38]">Tentang Kami</a>
-                <a href="{{ route('public.campaigns.index') }}" class="hover:text-[#689f38]">Donasi</a>
-                <a href="{{ route('public.zakat') }}" class="hover:text-[#689f38]">Hitung Zakat</a>
-                <a href="{{ route('public.articles.index') }}" class="hover:text-[#689f38]">Artikel</a>
-                <a href="{{ route('portal.dashboard') }}" class="text-[#ff9800] font-bold">Rekap</a>
+                <a href="{{ route('home') }}" class="hover:text-[#4caf50]">Home</a>
+                <a href="{{ route('public.about') }}" class="hover:text-[#4caf50]">Tentang Kami</a>
+                <a href="{{ route('public.campaigns.index') }}" class="hover:text-[#4caf50]">Donasi</a>
+                <a href="{{ route('portal.dashboard') }}" class="text-[#d4a017] font-bold">Fundraiser</a>
+                <a href="{{ route('public.articles.index') }}" class="hover:text-[#4caf50]">Artikel</a>
+                <a href="{{ route('public.zakat') }}" class="hover:text-[#4caf50]">Hitung Zakat</a>
             </nav>
 
             <button type="button" onclick="document.getElementById('portal-top-drawer').classList.toggle('hidden')"
                     aria-label="Menu"
-                    class="md:hidden w-9 h-9 rounded-lg border-2 border-[#8bc34a] text-[#33691e] flex items-center justify-center cursor-pointer">
+                    class="md:hidden w-9 h-9 rounded-lg border-2 border-[#4caf50] text-[#1a5d1a] flex items-center justify-center cursor-pointer">
                 <i class="fas fa-bars"></i>
             </button>
         </div>
@@ -40,9 +40,9 @@
     </header>
 
     {{-- Centered .dsrp-app Container (1200px rounded 20px on desktop, full width edge-to-edge on mobile) --}}
-    <div class="flex-1 w-full max-w-[1200px] mx-auto my-0 md:my-5 bg-white md:rounded-[20px] shadow-[0_0_50px_rgba(0,0,0,0.08)] overflow-hidden flex flex-col">
-        {{-- Green Gradient App Header --}}
-        <div class="dsrp-grad px-4 sm:px-7 pt-4 pb-9 sm:pb-10 relative z-10 shadow-md rounded-b-[28px] md:rounded-b-none">
+    <div class="flex-1 w-full max-w-[1200px] mx-auto my-0 md:my-5 bg-white md:rounded-[20px] shadow-[0_6px_30px_rgba(26,93,26,0.06)] border border-[#e6efe3] overflow-hidden flex flex-col">
+        {{-- DSRP Forest-to-Leaf Green Gradient App Header --}}
+        <div class="bg-gradient-to-br from-[#144d17] via-[#1a5d1a] to-[#4caf50] px-4 sm:px-7 pt-4 pb-9 sm:pb-10 relative z-10 shadow-md rounded-b-[28px] md:rounded-b-none">
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
                 <div class="flex items-center gap-3.5 min-w-0">
                     <div class="shrink-0">
@@ -126,16 +126,11 @@
                 <div class="p-4 sm:p-7">
                     <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
                         <a href="{{ route('portal.dashboard') }}"
-                           class="inline-flex items-center gap-2 bg-white hover:bg-[#f1f8e9] text-slate-800 px-4 py-2.5 rounded-xl text-sm font-bold shadow-sm border border-slate-100 transition">
+                           class="inline-flex items-center gap-2 bg-white hover:bg-[#f1f8e9] text-[#1a5d1a] px-4 py-2.5 rounded-xl text-sm font-bold shadow-xs border border-[#dce8d8] transition">
                             <i class="fas fa-arrow-left text-xs"></i> Kembali
                         </a>
                         @yield('header_actions')
                     </div>
-
-                    {{-- Admin Tabs Strip (visible on all admin/* routes matching 9. Dashboard Admin*.png) --}}
-                    @if(request()->routeIs('admin.*'))
-                        @include('admin.partials.tabs')
-                    @endif
 
                     @if(session('success'))
                         <div class="mb-4 rounded-xl bg-[#f1f8e9] border border-[#c5e1a5] px-4 py-3 text-sm text-[#33691e] font-semibold">

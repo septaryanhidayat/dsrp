@@ -3,17 +3,17 @@
 @section('title', 'Riwayat Laporan - DSRP')
 
 @section('header_actions')
-    <a href="{{ route('portal.donations.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl dsrp-grad text-white text-xs sm:text-sm font-bold shadow-xs">
+    <a href="{{ route('portal.donations.create') }}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white text-xs sm:text-sm font-bold shadow-xs">
         <i class="fas fa-plus"></i> Input Baru
     </a>
 @endsection
 
 @section('content')
-<h3 class="text-xl font-extrabold text-[#33691e] mb-5">Riwayat Laporan</h3>
+<h3 class="text-xl font-extrabold text-[#1a5d1a] mb-5">Riwayat Laporan</h3>
 
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
     @forelse($donations as $donation)
-        <div class="bg-white rounded-[18px] p-5 border-l-[5px] border-l-[#8bc34a] border border-slate-100 shadow-[0_4px_15px_rgba(0,0,0,0.03)] flex flex-col justify-between">
+        <div class="bg-white rounded-[18px] p-5 border-l-[5px] border-l-[#4caf50] border border-[#dce8d8] shadow-xs flex flex-col justify-between">
             <div>
                 <div class="flex items-center justify-between gap-2 mb-2.5">
                     <span class="text-xs font-bold text-slate-400">{{ $donation->donation_date->format('d F Y') }}</span>
@@ -39,11 +39,11 @@
             <div>
                 <div class="flex justify-between items-center mb-3.5">
                     <span class="text-xs sm:text-sm text-slate-500">Total Donasi:</span>
-                    <span class="font-extrabold text-base sm:text-lg text-[#8bc34a]">Rp {{ number_format($donation->total_amount, 0, ',', '.') }}</span>
+                    <span class="font-extrabold text-base sm:text-lg text-[#1a5d1a]">Rp {{ number_format($donation->total_amount, 0, ',', '.') }}</span>
                 </div>
 
                 <div class="flex items-center gap-2 border-t border-slate-100 pt-3 text-xs sm:text-sm font-bold">
-                    <a href="{{ route('portal.donations.edit', $donation) }}" class="flex-1 text-center text-[#2196f3] hover:underline">
+                    <a href="{{ route('portal.donations.edit', $donation) }}" class="flex-1 text-center text-[#ff8a00] hover:underline">
                         <i class="fas fa-edit"></i> Edit
                     </a>
                     @if($donation->proof_image_url)

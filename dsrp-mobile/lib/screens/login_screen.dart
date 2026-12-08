@@ -187,22 +187,23 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
 
-            // Full Green Gradient Area + Centered Modern White Card matching 1. Login.png
+            // Airy Off-White Backdrop + Centered White Card aligned with web screenshots
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(gradient: DsrpColors.gradient),
+                color: DsrpColors.bg,
                 child: Center(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.all(20),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+                      clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.96),
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: const Color(0xFFDCE8D8)),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.18),
+                            color: DsrpColors.forest.withValues(alpha: 0.08),
                             blurRadius: 28,
                             offset: const Offset(0, 12),
                           ),
@@ -211,6 +212,19 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          Container(
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [DsrpColors.forest, DsrpColors.green, DsrpColors.orange],
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
                           Center(
                             child: Image.asset('assets/images/dsrp_logo.png', height: 48, fit: BoxFit.contain),
                           ),
@@ -225,7 +239,13 @@ class _LoginScreenState extends State<LoginScreen> {
                               letterSpacing: -0.3,
                             ),
                           ),
-                          const SizedBox(height: 22),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Portal Penghimpunan ZISWAF',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
+                          ),
+                          const SizedBox(height: 20),
                           if (_error != null)
                             Container(
                               margin: const EdgeInsets.only(bottom: 14),
@@ -332,6 +352,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             textAlign: TextAlign.center,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontSize: 10.5, color: Colors.grey.shade500),
+                          ),
+                              ],
+                            ),
                           ),
                         ],
                       ),

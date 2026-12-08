@@ -7,6 +7,7 @@ class AppConfig {
 
   static String get defaultApiBaseUrl {
     if (_envApiUrl.isNotEmpty) return _envApiUrl;
+    if (kReleaseMode) return 'https://dsrp.or.id/api';
     if (kIsWeb) return 'http://localhost:8000/api';
     return 'http://10.0.2.2:8000/api';
   }

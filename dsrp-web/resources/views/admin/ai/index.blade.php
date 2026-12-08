@@ -1,13 +1,13 @@
-@extends('layouts.portal')
+@extends('layouts.admin')
 
 @section('title', 'Analisa AI Gemini - Admin DSRP')
-@section('heading', 'Analisa Cerdas Gemini AI')
-@section('subheading', 'Ringkasan eksekutif performa halaqah, tren penghimpunan, dan riwayat log analisa AI.')
+@section('admin_title', 'Analisa Cerdas Gemini AI')
+@section('admin_subtitle', 'Ringkasan eksekutif performa halaqah, tren penghimpunan, dan riwayat log analisa AI.')
 
 @section('content')
-<div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 mb-6">
+<div class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs p-5 mb-6">
     @if(! $geminiEnabled)
-        <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-800">
+        <div class="rounded-xl bg-[#fff8ed] border border-[#ffe0b2] p-4 text-sm text-[#c75b00]">
             Integrasi Gemini AI belum aktif atau API Key belum diisi. Silakan aktifkan terlebih dahulu di
             <a href="{{ route('admin.settings.index') }}" class="font-bold underline">Pengaturan Sistem &amp; AI</a>.
         </div>
@@ -35,7 +35,7 @@
                 <input type="checkbox" name="refresh" value="1" class="rounded border-slate-300">
                 Paksa analisa ulang (abaikan cache)
             </label>
-            <button type="submit" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer">
+            <button type="submit" class="bg-[#ff8a00] hover:bg-[#e67800] text-white font-bold px-5 py-2.5 rounded-xl cursor-pointer">
                 Jalankan Analisa ({{ $activeModel }})
             </button>
         </form>
@@ -44,11 +44,11 @@
 
 <div class="space-y-4">
     @forelse($logs as $log)
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3 text-xs">
                 <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full font-bold bg-slate-100 text-slate-700">{{ $log->analysis_type }}</span>
-                    <span class="font-semibold text-emerald-700">{{ $log->model_name }}</span>
+                    <span class="px-2.5 py-0.5 rounded-full font-bold bg-[#f1f8e9] text-[#1a5d1a]">{{ $log->analysis_type }}</span>
+                    <span class="font-bold text-[#4caf50]">{{ $log->model_name }}</span>
                     @if($log->halaqah)
                         <span class="text-slate-500">&bull; {{ $log->halaqah->name }}</span>
                     @endif

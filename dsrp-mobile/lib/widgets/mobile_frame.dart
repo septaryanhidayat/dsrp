@@ -3,17 +3,18 @@ import '../models/dsrp_models.dart';
 import '../utils/formatters.dart';
 
 class DsrpColors {
-  static const green = Color(0xFF8BC34A);
-  static const greenDark = Color(0xFF4CAF50);
-  static const primaryDark = Color(0xFF689F38);
-  static const forest = Color(0xFF1A5D1A);
-  static const textMain = Color(0xFF33691E);
-  static const orange = Color(0xFFFF9800);
+  static const green = Color(0xFF4CAF50);
+  static const greenDark = Color(0xFF1A5D1A);
+  static const primaryDark = Color(0xFF1A5D1A);
+  static const forest = Color(0xFF144D17);
+  static const leafBright = Color(0xFF7ED321);
+  static const textMain = Color(0xFF1A5D1A);
+  static const orange = Color(0xFFFF8A00);
   static const bgLight = Color(0xFFF1F8E9);
-  static const bg = Color(0xFFE8F5E9);
+  static const bg = Color(0xFFF8FAF8);
 
   static const gradient = LinearGradient(
-    colors: [green, greenDark],
+    colors: [forest, green],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -34,12 +35,12 @@ class MobileViewportShell extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 480),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFF7FAF6),
+            color: const Color(0xFFF8FAF8),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
-                blurRadius: 30,
-                offset: const Offset(0, 8),
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 24,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
