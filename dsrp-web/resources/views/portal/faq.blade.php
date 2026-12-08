@@ -13,8 +13,8 @@
     ];
 @endphp
 
-<div class="bg-white rounded-[25px] p-5 sm:p-8 shadow-[0_10px_30px_rgba(0,0,0,0.05)] border border-slate-100">
-    <h3 class="text-xl sm:text-2xl font-extrabold text-[#33691e] mb-6">Pertanyaan Sering Diajukan</h3>
+<div class="bg-white rounded-[22px] p-5 sm:p-8 shadow-xs border border-[#dce8d8]">
+    <h3 class="text-xl sm:text-2xl font-extrabold text-[#1a5d1a] mb-6">Pertanyaan Sering Diajukan</h3>
 
     <div class="space-y-4">
         @foreach($faqs as $idx => $faq)

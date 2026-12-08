@@ -93,6 +93,15 @@ chmod -R 775 "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache" || true
 echo "==> [5/6] Migrasi database, update konten master & optimalkan cache Laravel..."
 "$PHP_BIN" artisan migrate --force
 "$PHP_BIN" artisan db:seed --class=MasterDataSeeder --force
+if [ -f "$APP_DIR/Database/berandad_wp848.sql" ]; then
+    echo "    Menarik data historis dari Database/berandad_wp848.sql..."
+    "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --sql-file="$APP_DIR/Database/berandad_wp848.sql" || true
+elif [ -f "$WEB_DIR/storage/app/berandad_wp848.sql" ]; then
+    echo "    Menarik data historis dari storage/app/berandad_wp848.sql..."
+    "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --sql-file="$WEB_DIR/storage/app/berandad_wp848.sql" || true
+else
+    "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --database=berandad_wp848 --quiet >/dev/null 2>&1 || true
+fi
 "$PHP_BIN" artisan optimize:clear >/dev/null 2>&1 || true
 "$PHP_BIN" artisan config:cache
 "$PHP_BIN" artisan route:cache

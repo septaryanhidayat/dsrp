@@ -148,4 +148,51 @@ class AdminAndPortalWebTest extends TestCase
 
         $this->assertSame('Relawan Demo Updated', $relawan->fresh()->name);
     }
+
+    public function test_wordpress_sql_importer_migrates_users_groups_photos_and_donations(): void
+    {
+        $sqlPath = storage_path('framework/testing/wp_fixture.sql');
+        @mkdir(dirname($sqlPath), 0777, true);
+
+        $fixture = <<<'SQL'
+INSERT INTO `wpao_users` VALUES
+(501, 'budi_relawan', 'x', 'budi', 'budi.wp@example.test', '', '2025-01-01 00:00:00', '', 0, 'Budi Relawan WP'),
+(502, 'ani_pembina', 'x', 'ani', 'ani.wp@example.test', '', '2025-01-01 00:00:00', '', 0, 'Ani Pembina WP');
+
+INSERT INTO `wpao_usermeta` VALUES
+(1, 501, 'wpao_capabilities', 'a:1:{s:10:"subscriber";b:1;}'),
+(2, 501, 'dsrp_group_id', '77'),
+(3, 501, 'dsrp_profile_pic', 'https://dsrp.or.id/wp-content/uploads/2025/05/budi.jpg'),
+(4, 502, 'wpao_capabilities', 'a:1:{s:10:"subscriber";b:1;}'),
+(5, 502, 'dsrp_group_id', '77');
+
+INSERT INTO `wpao_rekap_kelompok` VALUES
+(77, 'MUDA - IKHWAN 1', 502, 'Ani Pembina WP', '2025-02-01 08:00:00');
+
+INSERT INTO `wpao_rekap_relawan` VALUES
+(901, '2025-11-15', '501', 'Budi Relawan WP', 'Zakat Fitrah, Fidyah', 120000, 'DSRP-WP-901', 'Donatur Sintetis', '081111111111', 'Catatan lama', NULL, 'Eksternal', '2025-11-15 09:00:00', 'BSI', '[{"jenis":"Zakat Fitrah","harga_satuan":37500,"qty":2,"subtotal":75000},{"jenis":"Fidyah","harga_satuan":45000,"qty":1,"subtotal":45000}]');
+SQL;
+        file_put_contents($sqlPath, $fixture);
+
+        try {
+            $this->artisan('dsrp:migrate-wordpress', [
+                '--sql-file' => $sqlPath,
+                '--default-password' => 'secret123',
+            ])->assertSuccessful();
+
+            $budi = User::query()->where('wp_user_id', 501)->firstOrFail();
+            $ani = User::query()->where('wp_user_id', 502)->firstOrFail();
+
+            $this->assertSame('Budi Relawan WP', $budi->name);
+            $this->assertSame('https://dsrp.or.id/wp-content/uploads/2025/05/budi.jpg', $budi->profile_photo_path);
+            $this->assertSame(User::ROLE_PEMBINA, $ani->role);
+            $this->assertNotNull($budi->halaqah_id);
+
+            $migratedDonation = Donation::query()->where('wp_donation_id', 901)->with('items')->firstOrFail();
+            $this->assertSame(120000, $migratedDonation->total_amount);
+            $this->assertCount(2, $migratedDonation->items);
+        } finally {
+            @unlink($sqlPath);
+        }
+    }
 }

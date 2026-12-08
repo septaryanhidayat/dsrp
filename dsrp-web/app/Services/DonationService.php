@@ -298,7 +298,7 @@ class DonationService
         $defaultTarget = (int) Setting::getValue('default_personal_target', 2500000);
 
         $halaqahs = Halaqah::query()
-            ->with(['pembina:id,name', 'members' => fn ($q) => $q->orderBy('name')])
+            ->with(['pembina:id,name,profile_photo_path', 'members' => fn ($q) => $q->orderBy('name')])
             ->when(! $pembina->isAdmin(), fn ($q) => $q->where('pembina_id', $pembina->id))
             ->orderBy('name')
             ->get();
@@ -323,6 +323,7 @@ class DonationService
                     'user_id' => $member->id,
                     'name' => $member->name,
                     'email' => $member->email,
+                    'profile_photo_url' => $member->profile_photo_url,
                     'is_pembina' => $member->id === $halaqah->pembina_id,
                     'total_collected' => $collected,
                     'transaction_count' => (int) ($stats->transaction_count ?? 0),
@@ -338,6 +339,7 @@ class DonationService
                 'id' => $halaqah->id,
                 'name' => $halaqah->name,
                 'pembina_name' => $halaqah->pembina?->name ?? '-',
+                'pembina_photo_url' => $halaqah->pembina?->profile_photo_url,
                 'member_count' => $membersData->count(),
                 'total_collected' => $groupTotal,
                 'target_amount' => $groupTarget,

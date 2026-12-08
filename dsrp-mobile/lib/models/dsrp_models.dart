@@ -155,6 +155,7 @@ class LeaderboardRow {
   final int userId;
   final String name;
   final String? halaqahName;
+  final String? profilePhotoUrl;
   final int totalCollected;
   final int target;
   final double percentage;
@@ -164,6 +165,7 @@ class LeaderboardRow {
     required this.userId,
     required this.name,
     this.halaqahName,
+    this.profilePhotoUrl,
     required this.totalCollected,
     required this.target,
     required this.percentage,
@@ -174,6 +176,7 @@ class LeaderboardRow {
         userId: (json['user_id'] as num).toInt(),
         name: json['name']?.toString() ?? '',
         halaqahName: json['halaqah_name']?.toString(),
+        profilePhotoUrl: json['profile_photo_url']?.toString(),
         totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
         target: (json['target'] as num?)?.toInt() ?? 2500000,
         percentage: (json['percentage'] as num?)?.toDouble() ?? 0.0,
@@ -182,6 +185,7 @@ class LeaderboardRow {
 
 class HalaqahMemberStat {
   final String name;
+  final String? profilePhotoUrl;
   final bool isPembina;
   final int transactionCount;
   final int totalCollected;
@@ -189,6 +193,7 @@ class HalaqahMemberStat {
 
   HalaqahMemberStat({
     required this.name,
+    this.profilePhotoUrl,
     required this.isPembina,
     required this.transactionCount,
     required this.totalCollected,
@@ -197,6 +202,7 @@ class HalaqahMemberStat {
 
   factory HalaqahMemberStat.fromJson(Map<String, dynamic> json) => HalaqahMemberStat(
         name: json['name']?.toString() ?? '',
+        profilePhotoUrl: json['profile_photo_url']?.toString(),
         isPembina: json['is_pembina'] == true,
         transactionCount: (json['transaction_count'] as num?)?.toInt() ?? 0,
         totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
@@ -208,6 +214,7 @@ class HalaqahGroup {
   final int id;
   final String name;
   final String pembinaName;
+  final String? pembinaPhotoUrl;
   final int memberCount;
   final int totalCollected;
   final int targetAmount;
@@ -218,6 +225,7 @@ class HalaqahGroup {
     required this.id,
     required this.name,
     required this.pembinaName,
+    this.pembinaPhotoUrl,
     required this.memberCount,
     required this.totalCollected,
     required this.targetAmount,
@@ -229,6 +237,7 @@ class HalaqahGroup {
         id: (json['id'] as num).toInt(),
         name: json['name']?.toString() ?? '',
         pembinaName: json['pembina_name']?.toString() ?? '-',
+        pembinaPhotoUrl: json['pembina_photo_url']?.toString(),
         memberCount: (json['member_count'] as num?)?.toInt() ?? 0,
         totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
         targetAmount: (json['target_amount'] as num?)?.toInt() ?? 0,

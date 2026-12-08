@@ -5,9 +5,13 @@
 
 @section('content')
 @php
-    $gStats = $summary['global_stats'];
-    $gTargetJt = $gStats['target'] > 0 ? number_format($gStats['target'] / 1000000, 0) : '0';
+    $gStats = $summary['global_stats'] ?? ['total_collected' => 0, 'target' => 150000000, 'percentage' => 0];
+    $uStats = $summary['user_stats'] ?? ['total_collected' => 0, 'target' => 2500000, 'percentage' => 0, 'rank' => '-', 'transaction_count' => 0];
+    $recentDonations = $summary['recent_donations'] ?? collect();
+    $topRelawans = ($summary['top_leaderboard'] ?? collect())->take(5);
     $gPct = min(100, (float) ($gStats['percentage'] ?? 0));
+    $uPct = min(100, (float) ($uStats['percentage'] ?? 0));
+
     $banners = [
         ['img' => 'images/banners/banner-quran.webp', 'title' => 'Cari Berkah Sedekah Al-Quran'],
         ['img' => 'images/banners/banner-semeru.png', 'title' => '#PeduliSemeru'],
@@ -15,148 +19,290 @@
         ['img' => 'images/banners/banner-beasiswa.webp', 'title' => 'Beasiswa Anak Negeri'],
         ['img' => 'images/banners/banner-ifthar.webp', 'title' => 'Ifthar Bahagia Ramadhan'],
     ];
+
     $infos = [
         [
             'title' => 'Mari Berbagi untuk Sesama',
-            'desc' => 'Bantu penuhi kebutuhan pangan pokok mereka...',
+            'desc' => 'Bantu penuhi kebutuhan pangan pokok keluarga dhuafa di sekitar kita.',
             'full' => 'Uluran tangan Anda melalui paket Sembako Bahagia Rp 100.000 sangat berarti bagi keluarga pra-sejahtera.',
             'img' => 'images/programs/sembako-bahagia.jpg',
         ],
         [
             'title' => 'Tunaikan Fidyah bagi Sesama',
-            'desc' => 'Sempurnakan kewajiban dengan memberi makan fakir...',
+            'desc' => 'Sempurnakan kewajiban dengan memberi makan fakir miskin secara amanah.',
             'full' => 'Bayar fidyah Anda dengan mudah dan amanah sebesar Rp 45.000/hari untuk kaum dhuafa.',
             'img' => 'images/programs/fidyah.jpg',
         ],
         [
             'title' => 'Zakat Fitrah untuk Sesama',
-            'desc' => 'Sucikan hati dengan berbagi di hari yang fitri...',
+            'desc' => 'Sucikan hati dengan menyalurkan zakat fitrah tepat sasaran.',
             'full' => 'Salurkan zakat fitrah sebesar Rp 37.500 agar para mustahik ikut berbahagia di hari raya.',
             'img' => 'images/programs/zakat-fitrah.jpg',
         ],
         [
             'title' => 'Berbagi Buka untuk Sesama',
-            'desc' => 'Sedekah hidangan berbuka bagi pejuang nafkah...',
+            'desc' => 'Sedekah hidangan berbuka dan sahur bagi santri & pejuang nafkah.',
             'full' => 'Indahnya berbagi paket Ifthar & Sahur Berkah mulai Rp 35.000 per porsi.',
             'img' => 'images/programs/ifthar-sahur.jpg',
         ],
     ];
 @endphp
 
-<div class="pb-8">
-    {{-- 1. Overlapping Carousel Slider (2 slides on desktop, 1 slide on mobile matching 2. Home User.png) --}}
-    <div class="-mt-5 mx-4 sm:mx-7 mb-6 rounded-[20px] overflow-hidden h-[180px] sm:h-[250px] lg:h-[300px] shadow-[0_5px_18px_rgba(0,0,0,0.09)] relative z-20 bg-white border-4 border-white">
-        <div id="portal-slides" class="flex h-full transition-transform duration-500 ease-in-out">
-            @foreach($banners as $b)
-                <div class="min-w-full md:min-w-[50%] h-full px-1 box-border">
-                    <img src="{{ asset($b['img']) }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover rounded-[14px]">
+<div class="space-y-6 pb-4">
+    {{-- 1. Hero Banner Carousel (matching main site 2-up desktop / 1-up mobile + controls) --}}
+    <div class="relative">
+        <div class="overflow-hidden rounded-[20px] bg-white p-1.5 shadow-[0_6px_22px_rgba(26,93,26,0.08)] border border-[#e3ece0]">
+            <div class="overflow-hidden rounded-[15px] relative">
+                <div id="portal-slides" class="flex transition-transform duration-500 ease-out">
+                    @foreach($banners as $b)
+                        <div class="min-w-full md:min-w-[50%] px-0 md:px-1.5 box-border">
+                            <div class="aspect-[16/8.2] rounded-[14px] overflow-hidden bg-slate-100">
+                                <img src="{{ asset($b['img']) }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
+
+                <button type="button" onclick="movePortalSlide(-1)" aria-label="Slide sebelumnya"
+                        class="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fas fa-chevron-left text-xs"></i>
+                </button>
+                <button type="button" onclick="movePortalSlide(1)" aria-label="Slide berikutnya"
+                        class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/50 text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fas fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+        </div>
+        <div id="portal-dots" class="flex justify-center gap-1.5 mt-2.5">
+            @foreach($banners as $idx => $b)
+                <button type="button" onclick="goPortalSlide({{ $idx }})" aria-label="Slide {{ $idx + 1 }}"
+                        class="h-2 rounded-full transition-all cursor-pointer {{ $idx === 0 ? 'w-5 bg-[#1a5d1a]' : 'w-2 bg-slate-300' }}"></button>
             @endforeach
         </div>
     </div>
 
-    {{-- 2. 6-Menu Grid (6 cols on desktop, 3x2 grid on mobile matching 2. Home User.png & Mobile) --}}
-    <div class="grid grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-5 px-4 sm:px-7 mb-6">
-        <a href="{{ route('portal.donations.create') }}"
-           class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
-                <i class="fas fa-paper-plane"></i>
-            </div>
-            <span class="text-slate-700 text-xs sm:text-sm font-bold block">Input Data</span>
-        </a>
+    {{-- 2. Quick Menu Card (styled like main site category icon strip with green-bordered square icons) --}}
+    <section class="bg-white rounded-[20px] p-4 sm:p-5 border border-[#dce8d8] shadow-[0_6px_22px_rgba(26,93,26,0.05)]">
+        <div class="grid grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+            <a href="{{ route('portal.donations.create') }}"
+               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                    <i class="fas fa-paper-plane"></i>
+                </div>
+                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Input Donasi</span>
+            </a>
 
-        <a href="{{ route('portal.history') }}"
-           class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
-                <i class="fas fa-history"></i>
-            </div>
-            <span class="text-slate-700 text-xs sm:text-sm font-bold block">Riwayat</span>
-        </a>
+            <a href="{{ route('portal.history') }}"
+               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                    <i class="fas fa-history"></i>
+                </div>
+                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Riwayat</span>
+            </a>
 
-        <a href="{{ route('portal.ranking') }}"
-           class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
-                <i class="fas fa-chart-line"></i>
-            </div>
-            <span class="text-slate-700 text-xs sm:text-sm font-bold block">Ranking</span>
-        </a>
+            <a href="{{ route('portal.ranking') }}"
+               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Peringkat</span>
+            </a>
 
-        <a href="{{ route('portal.profile') }}"
-           class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
-                <i class="fas fa-user-circle"></i>
-            </div>
-            <span class="text-slate-700 text-xs sm:text-sm font-bold block">Profil</span>
-        </a>
+            @if(auth()->user()->isAdmin() || auth()->user()->isPembina())
+                <a href="{{ route('portal.pembina') }}"
+                   class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#fff8ed] border-2 border-[#ff9800] flex items-center justify-center text-[#e65100] text-lg sm:text-xl group-hover:scale-105 transition">
+                        <i class="fas fa-users-viewfinder"></i>
+                    </div>
+                    <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Monitor Halaqah</span>
+                </a>
+            @else
+                <a href="{{ route('portal.profile') }}"
+                   class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                        <i class="fas fa-user-circle"></i>
+                    </div>
+                    <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Profil Saya</span>
+                </a>
+            @endif
 
-        <button type="button" onclick="showAppInfo()"
-                class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block w-full cursor-pointer">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
-                <i class="fas fa-info-circle"></i>
-            </div>
-            <span class="text-slate-700 text-xs sm:text-sm font-bold block">Info</span>
-        </button>
+            <button type="button" onclick="showAppInfo()"
+                    class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block w-full cursor-pointer">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                    <i class="fas fa-info-circle"></i>
+                </div>
+                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Info Program</span>
+            </button>
 
-        <a href="{{ route('portal.faq') }}"
-           class="bg-white p-3.5 sm:p-5 rounded-[18px] text-center shadow-[0_4px_12px_rgba(0,0,0,0.04)] border border-[#f0f4f0] hover:-translate-y-1 transition block">
-            <div class="w-11 h-11 sm:w-[60px] sm:h-[60px] bg-[#f1f8e9] border border-[#cde8ba] rounded-[14px] sm:rounded-[18px] flex items-center justify-center mx-auto mb-2 sm:mb-3 text-[#4caf50] text-lg sm:text-2xl">
-                <i class="fas fa-question-circle"></i>
-            </div>
-            <span class="text-slate-700 text-xs sm:text-sm font-bold block">FAQ</span>
-        </a>
-    </div>
-
-    {{-- 3. Global Progress White Card (matching 2. Home User.png) --}}
-    <div class="mx-4 sm:mx-7 mb-6 bg-white p-5 sm:p-7 rounded-[20px] shadow-[0_10px_25px_rgba(0,0,0,0.05)] border border-[#f0f4f0]">
-        <div class="text-2xl sm:text-4xl font-extrabold text-[#33691e] mb-3.5 flex flex-wrap items-baseline gap-2">
-            <span>Rp {{ number_format($gStats['total_collected'] ?? 0, 0, ',', '.') }}</span>
-            <small class="text-sm sm:text-base font-bold text-slate-400">/ {{ $gTargetJt }} Jt</small>
+            <a href="{{ route('portal.faq') }}"
+               class="group p-3 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto mb-2 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg sm:text-xl group-hover:scale-105 transition">
+                    <i class="fas fa-question-circle"></i>
+                </div>
+                <span class="text-xs sm:text-[13px] font-bold text-slate-700 group-hover:text-[#1a5d1a]">Panduan FAQ</span>
+            </a>
         </div>
-        <div class="h-4 bg-[#eef5ec] rounded-full overflow-hidden mb-3 shadow-inner">
-            <div class="h-full bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] rounded-full transition-all duration-700" style="width: {{ $gPct }}%"></div>
-        </div>
-        <div class="flex justify-between text-xs sm:text-sm font-extrabold text-slate-400 uppercase tracking-wider">
-            <span>Pencapaian Global</span>
-            <span class="text-[#1a5d1a]">{{ $gStats['percentage'] ?? 0 }}%</span>
-        </div>
-    </div>
+    </section>
 
-    {{-- 4. Informasi Terkini (2 cols desktop, 1 col mobile matching 2. Home User.png & Mobile) --}}
-    <div class="px-4 sm:px-7">
-        <h3 class="text-lg font-extrabold text-slate-800 mb-4">Informasi Terkini</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
-            @foreach($infos as $info)
-                <div onclick="dsrpPopup('{{ addslashes($info['title']) }}', '{{ addslashes($info['full']) }}', '{{ asset($info['img']) }}')"
-                     class="bg-white rounded-[18px] p-3.5 sm:p-4 flex gap-4 items-center shadow-[0_4px_15px_rgba(0,0,0,0.04)] border border-slate-100 hover:border-[#8bc34a] transition cursor-pointer">
-                    <img src="{{ asset($info['img']) }}" alt="{{ $info['title'] }}" class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl object-cover shrink-0 bg-[#f1f8e9]">
-                    <div class="min-w-0 flex-1">
-                        <strong class="text-sm sm:text-base font-extrabold text-slate-800 block mb-1 truncate">{{ $info['title'] }}</strong>
-                        <p class="text-xs sm:text-sm text-slate-500 line-clamp-2 m-0">{{ $info['desc'] }}</p>
+    {{-- 3. Global & Personal Progress + Top 5 Relawan / Recent Donations --}}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 space-y-5">
+            {{-- Pencapaian Global Card --}}
+            <div class="bg-white rounded-[20px] p-5 sm:p-6 border border-[#dce8d8] shadow-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#4caf50]">Penghimpunan Bersama</span>
+                        <h2 class="text-base sm:text-lg font-extrabold text-[#1a5d1a]">Progress Global DSRP</h2>
+                    </div>
+                    <span class="px-3 py-1 rounded-full bg-[#f1f8e9] border border-[#a5d67a] text-[#1a5d1a] text-xs font-extrabold">
+                        {{ $gStats['percentage'] ?? 0 }}% Tercapai
+                    </span>
+                </div>
+                <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+                    <div class="text-2xl sm:text-3xl font-extrabold text-[#1a5d1a]">
+                        Rp {{ number_format($gStats['total_collected'] ?? 0, 0, ',', '.') }}
+                    </div>
+                    <div class="text-xs sm:text-sm font-semibold text-slate-500">
+                        Target Rp {{ number_format($gStats['target'] ?? 0, 0, ',', '.') }}
                     </div>
                 </div>
-            @endforeach
+                <div class="h-3.5 bg-[#eef5ec] rounded-full overflow-hidden mb-4">
+                    <div class="h-full bg-gradient-to-r from-[#1a5d1a] via-[#4caf50] to-[#7ed321] rounded-full transition-all duration-700"
+                         style="width: {{ $gPct }}%"></div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100 text-xs">
+                    <div class="text-slate-600">
+                        Capaian Pribadi: <strong class="text-[#1a5d1a]">Rp {{ number_format($uStats['total_collected'] ?? 0, 0, ',', '.') }}</strong>
+                        ({{ $uStats['transaction_count'] ?? 0 }} transaksi &bull; {{ $uPct }}%)
+                    </div>
+                    <a href="{{ route('portal.donations.create') }}"
+                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white font-bold shadow-xs hover:opacity-95 transition">
+                        <i class="fas fa-plus"></i> Input Donasi
+                    </a>
+                </div>
+            </div>
+
+            {{-- Transaksi Terbaru Saya --}}
+            <div class="bg-white rounded-[20px] p-5 sm:p-6 border border-[#dce8d8] shadow-xs">
+                <div class="flex items-center justify-between gap-2 mb-3">
+                    <h2 class="text-base font-extrabold text-[#1a5d1a]">Setoran Terbaru Saya</h2>
+                    <a href="{{ route('portal.history') }}" class="text-xs font-bold text-[#4caf50] hover:underline">Lihat Semua &rarr;</a>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse($recentDonations as $rd)
+                        <div class="py-2.5 flex items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div class="font-bold text-sm text-slate-800 truncate">{{ $rd->donor_name }}</div>
+                                <div class="text-[11px] text-slate-500">
+                                    {{ $rd->donation_date->format('d M Y') }} &bull; {{ $rd->payment_channel_name }}
+                                </div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div class="font-extrabold text-sm text-[#1a5d1a]">Rp {{ number_format($rd->total_amount, 0, ',', '.') }}</div>
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rd->verification_status === 'pending' ? 'bg-[#fff3e0] text-[#e65100]' : 'bg-[#f1f8e9] text-[#1a5d1a]' }}">
+                                    {{ ucfirst($rd->verification_status) }}
+                                </span>
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-400 py-5 text-center">Belum ada transaksi pribadi tercatat.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        {{-- Top 5 Relawan Leaderboard Card (with real imported photos) --}}
+        <div class="lg:col-span-5 bg-white rounded-[20px] p-5 sm:p-6 border border-[#dce8d8] shadow-xs flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+                <div>
+                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#ff8a00]">Peringkat Realtime</span>
+                    <h2 class="text-base sm:text-lg font-extrabold text-[#1a5d1a]">Top 5 Relawan DSRP</h2>
+                </div>
+                <a href="{{ route('portal.ranking') }}" class="text-xs font-bold text-[#4caf50] hover:underline">Lengkap &rarr;</a>
+            </div>
+            <div class="divide-y divide-slate-100 flex-1">
+                @forelse($topRelawans as $row)
+                    <div class="py-2.5 flex items-center gap-3">
+                        <div class="w-7 text-center font-extrabold text-xs {{ $row['rank'] === 1 ? 'text-[#ff8a00]' : 'text-slate-500' }}">
+                            #{{ $row['rank'] }}
+                        </div>
+                        @if(!empty($row['profile_photo_url']))
+                            <img src="{{ $row['profile_photo_url'] }}" alt="{{ $row['name'] }}"
+                                 class="w-10 h-10 rounded-full object-cover border border-[#8bc34a] shrink-0">
+                        @else
+                            <div class="w-10 h-10 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs shrink-0">
+                                {{ strtoupper(substr($row['name'], 0, 1)) }}
+                            </div>
+                        @endif
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-sm text-slate-800 truncate">{{ $row['name'] }}</div>
+                            <div class="text-[11px] text-slate-400 truncate">{{ $row['halaqah_name'] ?? 'Umum' }} &bull; {{ $row['transaction_count'] ?? 0 }}x</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-extrabold text-xs sm:text-sm text-[#1a5d1a]">Rp {{ number_format($row['total_collected'], 0, ',', '.') }}</div>
+                            <div class="text-[10px] font-bold text-[#4caf50]">{{ $row['percentage'] }}%</div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400 py-8 text-center">Belum ada data leaderboard.</p>
+                @endforelse
+            </div>
         </div>
     </div>
+
+    {{-- 4. Informasi Terkini (styled like Program Kebaikan Bulan Ini on main website) --}}
+    <section>
+        <div class="flex items-center justify-between gap-2 mb-3.5">
+            <h3 class="text-base sm:text-lg font-extrabold text-slate-800">Informasi Terkini</h3>
+            <a href="{{ route('public.campaigns.index') }}" class="text-xs font-bold text-[#4caf50] hover:underline">Semua Program &rarr;</a>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+            @foreach($infos as $info)
+                <button type="button"
+                        onclick="dsrpPopup('{{ addslashes($info['title']) }}', '{{ addslashes($info['full']) }}', '{{ asset($info['img']) }}')"
+                        class="text-left bg-white rounded-2xl overflow-hidden border border-[#e3ece0] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex flex-col">
+                    <div class="aspect-[16/10] w-full overflow-hidden bg-[#f1f8e9]">
+                        <img src="{{ asset($info['img']) }}" alt="{{ $info['title'] }}" class="w-full h-full object-cover">
+                    </div>
+                    <div class="p-3.5 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h4 class="text-xs sm:text-sm font-extrabold text-slate-800 line-clamp-2 leading-snug mb-1">{{ $info['title'] }}</h4>
+                            <p class="text-[11px] sm:text-xs text-slate-500 line-clamp-2">{{ $info['desc'] }}</p>
+                        </div>
+                        <span class="mt-2.5 text-[11px] font-bold text-[#4caf50]">Lihat Flyer &rarr;</span>
+                    </div>
+                </button>
+            @endforeach
+        </div>
+    </section>
 </div>
 
 @push('scripts')
 <script>
 let portalSlideIdx = 0;
-function rotatePortalSlides() {
+const portalTotalSlides = {{ count($banners) }};
+function updatePortalSlideUI() {
     const track = document.getElementById('portal-slides');
-    const items = track ? track.children.length : 0;
-    if (!track || items === 0) return;
+    if (!track || portalTotalSlides === 0) return;
     const perView = window.innerWidth >= 768 ? 2 : 1;
-    portalSlideIdx++;
-    if (portalSlideIdx > items - perView) portalSlideIdx = 0;
+    const maxIdx = Math.max(0, portalTotalSlides - perView);
+    if (portalSlideIdx > maxIdx) portalSlideIdx = 0;
+    if (portalSlideIdx < 0) portalSlideIdx = maxIdx;
     track.style.transform = `translateX(-${portalSlideIdx * (100 / perView)}%)`;
+    document.querySelectorAll('#portal-dots button').forEach((dot, idx) => {
+        dot.className = 'h-2 rounded-full transition-all cursor-pointer ' + (idx === portalSlideIdx ? 'w-5 bg-[#1a5d1a]' : 'w-2 bg-slate-300');
+    });
 }
-setInterval(rotatePortalSlides, 4000);
-window.addEventListener('resize', () => {
-    portalSlideIdx = 0;
-    const track = document.getElementById('portal-slides');
-    if (track) track.style.transform = 'translateX(0)';
-});
+function movePortalSlide(delta) {
+    portalSlideIdx += delta;
+    updatePortalSlideUI();
+}
+function goPortalSlide(idx) {
+    portalSlideIdx = idx;
+    updatePortalSlideUI();
+}
+setInterval(() => movePortalSlide(1), 5000);
+window.addEventListener('resize', updatePortalSlideUI);
 </script>
 @endpush
 @endsection

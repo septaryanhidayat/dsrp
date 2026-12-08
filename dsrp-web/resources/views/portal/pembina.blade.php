@@ -1,94 +1,204 @@
 @extends('layouts.portal')
 
-@section('title', 'Dashboard Pembina Kelompok - DSRP')
+@section('title', 'Monitor Kelompok Halaqah - DSRP')
 
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-    <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 m-0">Dashboard Pembina</h3>
-    <div class="flex flex-wrap gap-2">
-        <a href="{{ route('portal.pembina.pdf') }}" target="_blank"
-           class="inline-flex items-center gap-1.5 bg-[#1a5d1a] hover:bg-[#144714] text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xs transition">
-            <i class="fas fa-file-pdf"></i> Download
-        </a>
-        @if($geminiEnabled)
-            <form method="POST" action="{{ route('portal.pembina.ai') }}">
-                @csrf
-                <button type="submit"
-                        class="inline-flex items-center gap-1.5 bg-[#ff9800] hover:bg-[#f57c00] text-white px-4 py-2 rounded-lg text-xs font-bold shadow-xs transition cursor-pointer">
-                    <i class="fas fa-magic"></i> Analisa AI Gemini
-                </button>
-            </form>
-        @endif
-    </div>
-</div>
-
-@if(session('ai_insight'))
-    <div class="mb-6 bg-amber-50 border border-amber-200 rounded-2xl p-5 shadow-xs">
-        <h4 class="font-extrabold text-amber-900 text-sm mb-2">
-            Insight Strategi Halaqah — Gemini AI ({{ session('ai_model') }})
-        </h4>
-        <div class="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">{{ session('ai_insight') }}</div>
-    </div>
-@endif
+@php
+    $totalHalaqah = $groups->count();
+    $totalAnggota = $groups->sum('member_count');
+    $totalTerkumpul = $groups->sum('total_collected');
+    $totalTarget = $groups->sum('target_amount');
+    $overallPct = $totalTarget > 0 ? round(($totalTerkumpul / $totalTarget) * 100, 1) : 0;
+@endphp
 
 <div class="space-y-6">
-    @forelse($groups as $group)
-        <div class="bg-white rounded-[15px] border border-slate-200 shadow-sm p-5 sm:p-6">
-            <div class="border-b-2 border-slate-100 pb-3 mb-4">
-                <h4 class="font-extrabold text-[#689f38] text-base sm:text-lg m-0">{{ $group['name'] }}</h4>
-                <div class="text-xs text-slate-500 mt-1">
-                    Pembina: <strong>{{ $group['pembina_name'] }}</strong> &bull;
-                    Target Group: <strong>Rp {{ number_format($group['target_amount'], 0, ',', '.') }}</strong> ({{ $group['member_count'] }} Anggota)
+    {{-- 1. Header & Summary Strip --}}
+    <div class="bg-white rounded-[20px] p-5 sm:p-6 border border-[#dce8d8] shadow-xs">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#4caf50]">Dashboard Pembina &amp; Monitoring</span>
+                <h2 class="text-lg sm:text-xl font-extrabold text-[#1a5d1a]">Monitor Kelompok Halaqah</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Pantau capaian setiap anggota halaqah secara real-time beserta analisis performa.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('portal.pembina.pdf') }}" target="_blank"
+                   class="inline-flex items-center gap-1.5 bg-[#1a5d1a] hover:bg-[#134616] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition">
+                    <i class="fas fa-file-pdf"></i> Download Laporan PDF
+                </a>
+                @if($geminiEnabled)
+                    <form method="POST" action="{{ route('portal.pembina.ai') }}">
+                        @csrf
+                        <button type="submit"
+                                class="inline-flex items-center gap-1.5 bg-[#ff8a00] hover:bg-[#e67800] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
+                            <i class="fas fa-wand-magic-sparkles"></i> Analisa AI Gemini
+                        </button>
+                    </form>
+                @endif
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-100">
+            <div class="rounded-2xl bg-[#f8faf7] border border-[#dce8d8] p-3.5">
+                <div class="text-[11px] font-bold uppercase text-slate-500">Kelompok Binaan</div>
+                <div class="text-xl font-extrabold text-[#1a5d1a] mt-0.5">{{ $totalHalaqah }} Halaqah</div>
+            </div>
+            <div class="rounded-2xl bg-[#f8faf7] border border-[#dce8d8] p-3.5">
+                <div class="text-[11px] font-bold uppercase text-slate-500">Total Anggota</div>
+                <div class="text-xl font-extrabold text-[#1a5d1a] mt-0.5">{{ $totalAnggota }} Relawan</div>
+            </div>
+            <div class="rounded-2xl bg-[#f1f8e9] border border-[#a5d67a] p-3.5">
+                <div class="text-[11px] font-bold uppercase text-[#2e7d32]">Dana Kelompok</div>
+                <div class="text-lg sm:text-xl font-extrabold text-[#1a5d1a] mt-0.5">Rp {{ number_format($totalTerkumpul, 0, ',', '.') }}</div>
+            </div>
+            <div class="rounded-2xl bg-[#fff8ed] border border-[#ffcc80] p-3.5">
+                <div class="text-[11px] font-bold uppercase text-[#e65100]">Capaian Target</div>
+                <div class="text-xl font-extrabold text-[#e65100] mt-0.5">{{ $overallPct }}%</div>
+            </div>
+        </div>
+    </div>
+
+    @if(session('ai_insight'))
+        <div class="bg-[#fff8ed] border-2 border-[#ffcc80] rounded-[20px] p-5 sm:p-6 shadow-xs">
+            <div class="flex items-center gap-2 mb-2.5">
+                <span class="w-8 h-8 rounded-xl bg-[#ff8a00] text-white flex items-center justify-center">
+                    <i class="fas fa-robot text-sm"></i>
+                </span>
+                <div>
+                    <h4 class="font-extrabold text-[#c75b00] text-sm">Insight Strategi Halaqah &mdash; Gemini AI</h4>
+                    <span class="text-[11px] text-slate-500">Model: {{ session('ai_model') }}</span>
                 </div>
             </div>
+            <div class="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">{{ session('ai_insight') }}</div>
+        </div>
+    @endif
 
-            <div class="overflow-x-auto">
-                <table class="w-full min-w-[540px] border-collapse text-left">
-                    <thead>
-                        <tr class="bg-[#f9f9f9] border-b-2 border-slate-200 text-xs text-slate-500">
-                            <th class="p-3 font-bold">Nama Anggota</th>
-                            <th class="p-3 font-bold">Capaian (Rp)</th>
-                            <th class="p-3 font-bold w-1/3">Progress</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-                        @foreach($group['members'] as $m)
-                            <tr class="{{ $m['is_pembina'] ? 'bg-[#f1f8e9]' : '' }}">
-                                <td class="p-3">
-                                    <strong class="text-slate-800">{{ $m['name'] }}</strong>
-                                    @if($m['is_pembina'])
-                                        <span class="ml-1.5 bg-[#8bc34a] text-white text-[10px] font-bold px-2 py-0.5 rounded">PEMBINA</span>
-                                    @endif
-                                </td>
-                                <td class="p-3 font-semibold text-slate-700">Rp {{ number_format($m['total_collected'], 0, ',', '.') }}</td>
-                                <td class="p-3">
-                                    <div class="flex items-center gap-2.5">
-                                        <div class="flex-1 h-2 bg-slate-200 rounded overflow-hidden">
-                                            <div class="h-full rounded {{ $m['percentage'] >= 100 ? 'bg-[#8bc34a]' : 'bg-[#ff9800]' }}"
-                                                 style="width: {{ min(100, $m['percentage']) }}%"></div>
-                                        </div>
-                                        <span class="text-xs font-bold w-12 text-right">{{ $m['percentage'] }}%</span>
-                                    </div>
-                                </td>
+    {{-- 2. Daftar Halaqah Cards with Member Photos & Progress Bars --}}
+    <div class="space-y-6">
+        @forelse($groups as $group)
+            @php
+                $grpPct = min(100, (float) ($group['percentage'] ?? 0));
+            @endphp
+            <div class="bg-white rounded-[20px] border border-[#dce8d8] shadow-xs overflow-hidden">
+                {{-- Group Card Header --}}
+                <div class="p-5 sm:p-6 bg-gradient-to-r from-[#f1f8e9] via-[#f8faf7] to-white border-b border-[#e3ece0]">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-3.5 min-w-0">
+                            @if(!empty($group['pembina_photo_url']))
+                                <img src="{{ $group['pembina_photo_url'] }}" alt="{{ $group['pembina_name'] }}"
+                                     class="w-12 h-12 rounded-2xl object-cover border-2 border-[#4caf50] bg-white shrink-0">
+                            @else
+                                <div class="w-12 h-12 rounded-2xl bg-[#1a5d1a] text-white flex items-center justify-center font-extrabold text-base shrink-0">
+                                    {{ strtoupper(substr($group['pembina_name'] ?: $group['name'], 0, 1)) }}
+                                </div>
+                            @endif
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h3 class="font-extrabold text-[#1a5d1a] text-base sm:text-lg truncate">{{ $group['name'] }}</h3>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-[#cde6be] text-[#1a5d1a] text-[10px] font-extrabold">
+                                        {{ $group['member_count'] }} Anggota
+                                    </span>
+                                </div>
+                                <div class="text-xs text-slate-600 mt-0.5">
+                                    Pembina: <strong class="text-slate-800">{{ $group['pembina_name'] }}</strong> &bull;
+                                    Target: <strong>Rp {{ number_format($group['target_amount'], 0, ',', '.') }}</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sm:text-right shrink-0">
+                            <div class="text-lg font-extrabold text-[#1a5d1a]">
+                                Rp {{ number_format($group['total_collected'], 0, ',', '.') }}
+                            </div>
+                            <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold {{ $group['percentage'] >= 100 ? 'bg-[#dcf5d4] text-[#1a5d1a]' : 'bg-[#fff3e0] text-[#e65100]' }}">
+                                {{ $group['percentage'] }}% dari Target Kelompok
+                            </span>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 h-2.5 bg-white border border-[#dce8d8] rounded-full overflow-hidden">
+                        <div class="h-full bg-gradient-to-r from-[#1a5d1a] via-[#4caf50] to-[#7ed321] rounded-full transition-all duration-700"
+                             style="width: {{ $grpPct }}%"></div>
+                    </div>
+                </div>
+
+                {{-- Member Performance Table --}}
+                <div class="overflow-x-auto">
+                    <table class="w-full min-w-[620px] border-collapse text-left">
+                        <thead>
+                            <tr class="bg-[#fcfdfb] border-b border-slate-200 text-[11px] font-extrabold uppercase tracking-wider text-slate-500">
+                                <th class="py-3 px-5">Anggota</th>
+                                <th class="py-3 px-4 text-center">Setoran</th>
+                                <th class="py-3 px-4">Capaian (Rp)</th>
+                                <th class="py-3 px-5 w-1/3">Progress Target</th>
                             </tr>
-                        @endforeach
-                    </tbody>
-                    <tfoot>
-                        <tr class="bg-[#333333] text-white text-xs sm:text-sm">
-                            <td class="p-3 font-extrabold">TOTAL KELOMPOK</td>
-                            <td colspan="2" class="p-3">
-                                <strong>Rp {{ number_format($group['total_collected'], 0, ',', '.') }}</strong>
-                                ({{ $group['percentage'] }}% dari Target)
-                            </td>
-                        </tr>
-                    </tfoot>
-                </table>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            @forelse($group['members'] as $m)
+                                @php
+                                    $barColor = $m['percentage'] >= 100 ? 'bg-[#4caf50]' : ($m['percentage'] >= 50 ? 'bg-[#1a5d1a]' : 'bg-[#ff8a00]');
+                                @endphp
+                                <tr class="{{ $m['is_pembina'] ? 'bg-[#f8fcf6]' : 'hover:bg-[#f8faf7]' }} transition">
+                                    <td class="py-3 px-5">
+                                        <div class="flex items-center gap-3">
+                                            @if(!empty($m['profile_photo_url']))
+                                                <img src="{{ $m['profile_photo_url'] }}" alt="{{ $m['name'] }}"
+                                                     class="w-9 h-9 rounded-full object-cover border border-[#8bc34a] shrink-0">
+                                            @else
+                                                <div class="w-9 h-9 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs shrink-0">
+                                                    {{ strtoupper(substr($m['name'], 0, 1)) }}
+                                                </div>
+                                            @endif
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-slate-800 flex items-center gap-1.5">
+                                                    <span class="truncate">{{ $m['name'] }}</span>
+                                                    @if($m['is_pembina'])
+                                                        <span class="bg-[#4caf50] text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">PEMBINA</span>
+                                                    @endif
+                                                </div>
+                                                <div class="text-[11px] text-slate-400">Target Rp {{ number_format($m['target'] ?? 0, 0, ',', '.') }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-3 px-4 text-center font-bold text-slate-600">
+                                        {{ $m['transaction_count'] ?? 0 }}x
+                                    </td>
+                                    <td class="py-3 px-4 font-extrabold text-[#1a5d1a] whitespace-nowrap">
+                                        Rp {{ number_format($m['total_collected'], 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-3 px-5">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="flex-1 h-2 bg-[#eef5ec] rounded-full overflow-hidden">
+                                                <div class="h-full rounded-full {{ $barColor }}" style="width: {{ min(100, $m['percentage']) }}%"></div>
+                                            </div>
+                                            <span class="text-xs font-extrabold w-12 text-right {{ $m['percentage'] >= 50 ? 'text-[#1a5d1a]' : 'text-[#e65100]' }}">
+                                                {{ $m['percentage'] }}%
+                                            </span>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="4" class="p-6 text-center text-slate-400 text-xs">Belum ada anggota di kelompok ini.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                {{-- Forest Green Footer --}}
+                <div class="bg-[#144d17] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+                    <span class="font-extrabold tracking-wide">TOTAL KELOMPOK {{ $group['name'] }}</span>
+                    <span>
+                        <strong>Rp {{ number_format($group['total_collected'], 0, ',', '.') }}</strong>
+                        <span class="text-[#b9e6a8] font-semibold ml-1">({{ $group['percentage'] }}% dari Target)</span>
+                    </span>
+                </div>
             </div>
-        </div>
-    @empty
-        <div class="bg-white rounded-2xl p-8 text-center text-slate-400 border border-slate-200">
-            Anda belum terdaftar sebagai pembina kelompok manapun.
-        </div>
-    @endforelse
+        @empty
+            <div class="bg-white rounded-[20px] p-10 text-center text-slate-400 border border-[#dce8d8]">
+                Anda belum terdaftar sebagai pembina kelompok manapun.
+            </div>
+        @endforelse
+    </div>
 </div>
 @endsection

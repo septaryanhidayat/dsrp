@@ -137,26 +137,46 @@ class _PembinaTabState extends State<PembinaTab> {
                               children: [
                                 Padding(
                                   padding: const EdgeInsets.all(14),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                  child: Row(
                                     children: [
-                                      Text(g.name, style: const TextStyle(color: DsrpColors.primaryDark, fontWeight: FontWeight.w800, fontSize: 15)),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        'Target Group: ${DsrpFormat.rupiah(g.targetAmount)} (${g.memberCount} Anggota)',
-                                        style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5),
+                                      CircleAvatar(
+                                        radius: 21,
+                                        backgroundColor: DsrpColors.bgLight,
+                                        backgroundImage: (g.pembinaPhotoUrl != null && g.pembinaPhotoUrl!.isNotEmpty)
+                                            ? NetworkImage(g.pembinaPhotoUrl!)
+                                            : null,
+                                        child: (g.pembinaPhotoUrl == null || g.pembinaPhotoUrl!.isEmpty)
+                                            ? Text(
+                                                g.pembinaName.isNotEmpty ? g.pembinaName[0].toUpperCase() : 'P',
+                                                style: const TextStyle(color: DsrpColors.forest, fontWeight: FontWeight.w800),
+                                              )
+                                            : null,
+                                      ),
+                                      const SizedBox(width: 11),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(g.name, style: const TextStyle(color: DsrpColors.forest, fontWeight: FontWeight.w800, fontSize: 15)),
+                                            const SizedBox(height: 2),
+                                            Text(
+                                              'Pembina: ${g.pembinaName} • ${g.memberCount} Anggota',
+                                              style: TextStyle(color: Colors.grey.shade600, fontSize: 11.5),
+                                            ),
+                                          ],
+                                        ),
                                       ),
                                     ],
                                   ),
                                 ),
                                 Container(
-                                  color: const Color(0xFFF9F9F9),
+                                  color: const Color(0xFFF8FAF7),
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                                   child: const Row(
                                     children: [
-                                      Expanded(flex: 3, child: Text('Nama Anggota', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54))),
-                                      Expanded(flex: 2, child: Text('Capaian (Rp)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54))),
-                                      Expanded(flex: 2, child: Text('Progress', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.black54))),
+                                      Expanded(flex: 3, child: Text('Nama Anggota', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DsrpColors.forest))),
+                                      Expanded(flex: 2, child: Text('Capaian (Rp)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DsrpColors.forest))),
+                                      Expanded(flex: 2, child: Text('Progress', textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: DsrpColors.forest))),
                                     ],
                                   ),
                                 ),
@@ -164,29 +184,49 @@ class _PembinaTabState extends State<PembinaTab> {
                                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                       decoration: BoxDecoration(
                                         color: m.isPembina ? DsrpColors.bgLight : Colors.white,
-                                        border: const Border(top: BorderSide(color: Color(0xFFF3F3F3))),
+                                        border: const Border(top: BorderSide(color: Color(0xFFF1F5F0))),
                                       ),
                                       child: Row(
                                         children: [
                                           Expanded(
                                             flex: 3,
-                                            child: Wrap(
-                                              spacing: 5,
-                                              crossAxisAlignment: WrapCrossAlignment.center,
+                                            child: Row(
                                               children: [
-                                                Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                                                if (m.isPembina)
-                                                  Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-                                                    decoration: BoxDecoration(color: DsrpColors.green, borderRadius: BorderRadius.circular(3)),
-                                                    child: const Text('PEMBINA', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                                                CircleAvatar(
+                                                  radius: 14,
+                                                  backgroundColor: DsrpColors.bgLight,
+                                                  backgroundImage: (m.profilePhotoUrl != null && m.profilePhotoUrl!.isNotEmpty)
+                                                      ? NetworkImage(m.profilePhotoUrl!)
+                                                      : null,
+                                                  child: (m.profilePhotoUrl == null || m.profilePhotoUrl!.isEmpty)
+                                                      ? Text(
+                                                          m.name.isNotEmpty ? m.name[0].toUpperCase() : 'R',
+                                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                                        )
+                                                      : null,
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: Wrap(
+                                                    spacing: 5,
+                                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                                    children: [
+                                                      Text(m.name, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                                                      if (m.isPembina)
+                                                        Container(
+                                                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                                          decoration: BoxDecoration(color: DsrpColors.green, borderRadius: BorderRadius.circular(3)),
+                                                          child: const Text('PEMBINA', style: TextStyle(color: Colors.white, fontSize: 8.5, fontWeight: FontWeight.w800)),
+                                                        ),
+                                                    ],
                                                   ),
+                                                ),
                                               ],
                                             ),
                                           ),
                                           Expanded(
                                             flex: 2,
-                                            child: Text(DsrpFormat.rupiah(m.totalCollected), style: const TextStyle(fontSize: 11.5)),
+                                            child: Text(DsrpFormat.rupiah(m.totalCollected), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
                                           ),
                                           Expanded(
                                             flex: 2,
@@ -212,7 +252,7 @@ class _PembinaTabState extends State<PembinaTab> {
                                       ),
                                     )),
                                 Container(
-                                  color: const Color(0xFF333333),
+                                  color: DsrpColors.forest,
                                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                                   child: Row(
                                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
