@@ -32,7 +32,7 @@ class PublicSiteController extends Controller
     public function home(): View
     {
         return view('public.home', [
-            'campaigns' => Campaign::query()->where('is_active', true)->orderByDesc('is_featured')->orderBy('id')->limit(8)->get(),
+            'campaigns' => Campaign::query()->where('is_active', true)->orderByDesc('is_featured')->orderBy('id')->get(),
             'articles' => Article::query()->where('status', 'published')->latest('published_at')->limit(3)->get(),
             'globalTotal' => $this->donationService->getGlobalTotal(),
             'globalTarget' => (int) Setting::getValue('global_target', 150000000),
@@ -125,8 +125,8 @@ class PublicSiteController extends Controller
                 $q->whereHas('donationPackage', fn ($pq) => $pq->where('category', $cat));
             })
             ->orderByDesc('is_featured')
-            ->latest('id')
-            ->paginate(12)
+            ->orderBy('id')
+            ->paginate(16)
             ->withQueryString();
 
         return view('public.campaigns.index', compact('campaigns'));

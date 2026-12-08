@@ -261,8 +261,8 @@
                 <button type="button"
                         onclick="dsrpPopup('{{ addslashes($info['title']) }}', '{{ addslashes($info['full']) }}', '{{ asset($info['img']) }}')"
                         class="text-left bg-white rounded-2xl overflow-hidden border border-[#e3ece0] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex flex-col">
-                    <div class="aspect-[16/10] w-full overflow-hidden bg-[#f1f8e9]">
-                        <img src="{{ asset($info['img']) }}" alt="{{ $info['title'] }}" class="w-full h-full object-cover">
+                    <div class="aspect-[4/5] w-full overflow-hidden bg-white border-b border-slate-100 p-1.5">
+                        <img src="{{ asset($info['img']) }}" alt="{{ $info['title'] }}" class="w-full h-full object-contain">
                     </div>
                     <div class="p-3.5 flex-1 flex flex-col justify-between">
                         <div>

@@ -223,9 +223,16 @@ class MasterDataSeeder extends Seeder
         $sembako = DonationPackage::query()->where('name', 'Sembako Bahagia')->first();
         $ifthar = DonationPackage::query()->where('name', 'Ifthar & Sahur Berkah')->first();
         $fitrah = DonationPackage::query()->where('name', 'Zakat Fitrah')->first();
+        $fidyah = DonationPackage::query()->where('name', 'Fidyah')->first();
+        $pejuang = DonationPackage::query()->where('name', 'Pejuang Nafkah')->first();
+        $alatSholat = DonationPackage::query()->where('name', 'Tebar Alat Sholat')->first();
+        $kadoGuru = DonationPackage::query()->where('name', 'Kado Bahagia Guru')->first();
         $yatim = DonationPackage::query()->where('name', 'Kemuliaan Anak Yatim & Dhuafa')->first();
         $masjid = DonationPackage::query()->where('name', 'Infaq Pembangunan Masjid')->first();
         $bencana = DonationPackage::query()->where('name', 'Bantuan Bencana')->first();
+        $iftharPalestina = DonationPackage::query()->where('name', 'Ifthar Palestina')->first();
+        $lebaranPalestina = DonationPackage::query()->where('name', 'Paket Lebaran Palestina')->first();
+        $infaq = DonationPackage::query()->where('name', 'Infaq / Shodaqoh')->first();
 
         $campaigns = [
             [
@@ -233,9 +240,9 @@ class MasterDataSeeder extends Seeder
                 'slug' => 'zakat-maal-dsrp',
                 'package_id' => $zakatMaal?->id,
                 'cover_image' => 'images/programs/zakat-maal.png',
-                'summary' => 'Salurkan zakat maal Anda secara amanah dan transparan untuk memberdayakan mustahik di Sumatera Selatan dan Indonesia.',
-                'target_amount' => 50000000,
-                'collected_amount' => 18500000,
+                'summary' => 'Salurkan zakat maal 2,5% Anda (emas, tabungan, investasi, perniagaan) secara amanah dan transparan untuk memberdayakan mustahik.',
+                'target_amount' => 15000000,
+                'collected_amount' => 1299525,
                 'is_featured' => true,
             ],
             [
@@ -244,7 +251,7 @@ class MasterDataSeeder extends Seeder
                 'package_id' => $beasiswa?->id,
                 'cover_image' => 'images/programs/beasiswa-quran.jpg',
                 'summary' => 'Bantu santri penghafal Al-Quran mendapatkan biaya pendidikan dan kebutuhan harian yang layak.',
-                'target_amount' => 30000000,
+                'target_amount' => 50000000,
                 'collected_amount' => 12400000,
                 'is_featured' => true,
             ],
@@ -254,8 +261,28 @@ class MasterDataSeeder extends Seeder
                 'package_id' => $quran?->id,
                 'cover_image' => 'images/programs/sedekah-quran.jpg',
                 'summary' => 'Wujudkan mushaf Al-Quran layak baca untuk rumah tahfidz dan mushola di daerah pelosok.',
-                'target_amount' => 25000000,
+                'target_amount' => 15000000,
                 'collected_amount' => 9750000,
+                'is_featured' => true,
+            ],
+            [
+                'title' => 'Kemuliaan Anak Yatim & Dhuafa',
+                'slug' => 'kemuliaan-anak-yatim-dhuafa',
+                'package_id' => $yatim?->id,
+                'cover_image' => 'images/programs/yatim-dhuafa.jpg',
+                'summary' => 'Santunan pendidikan, perlengkapan ibadah, dan kebutuhan hidup anak yatim serta dhuafa.',
+                'target_amount' => 20000000,
+                'collected_amount' => 14250000,
+                'is_featured' => true,
+            ],
+            [
+                'title' => 'Infaq Pembangunan Masjid & Mushola',
+                'slug' => 'infaq-pembangunan-masjid',
+                'package_id' => $masjid?->id,
+                'cover_image' => 'images/programs/infaq-masjid.jpg',
+                'summary' => 'Patungan jariyah pembangunan dan renovasi masjid layak ibadah untuk masyarakat pelosok.',
+                'target_amount' => 50000000,
+                'collected_amount' => 15800000,
                 'is_featured' => true,
             ],
             [
@@ -264,8 +291,38 @@ class MasterDataSeeder extends Seeder
                 'package_id' => $sembako?->id,
                 'cover_image' => 'images/programs/sembako-bahagia.jpg',
                 'summary' => 'Bantu penuhi kebutuhan pangan pokok keluarga dhuafa dan lansia prasejahtera di sekitar kita.',
-                'target_amount' => 20000000,
+                'target_amount' => 10000000,
                 'collected_amount' => 8500000,
+                'is_featured' => true,
+            ],
+            [
+                'title' => 'Pejuang Nafkah Keluarga Pra-Sejahtera',
+                'slug' => 'pejuang-nafkah',
+                'package_id' => $pejuang?->id,
+                'cover_image' => 'images/programs/pejuang-nafkah.jpg',
+                'summary' => 'Dukungan modal usaha mikro dan bantuan pangan bagi kepala keluarga pekerja harian.',
+                'target_amount' => 15000000,
+                'collected_amount' => 4500000,
+                'is_featured' => true,
+            ],
+            [
+                'title' => 'Tebar Alat Sholat untuk Pelosok',
+                'slug' => 'tebar-alat-sholat',
+                'package_id' => $alatSholat?->id,
+                'cover_image' => 'images/programs/tebar-alat-sholat.jpg',
+                'summary' => 'Salurkan mukena, sarung, dan sajadah baru bagi jamaah mushola dan santri di pelosok daerah.',
+                'target_amount' => 15000000,
+                'collected_amount' => 4200000,
+                'is_featured' => true,
+            ],
+            [
+                'title' => 'Kado Bahagia Guru Ngaji & Pendidik',
+                'slug' => 'kado-bahagia-guru',
+                'package_id' => $kadoGuru?->id,
+                'cover_image' => 'images/programs/kado-guru.jpg',
+                'summary' => 'Apresiasi dan bingkisan kebahagiaan bagi para guru ngaji dan pendidik yang berdedikasi.',
+                'target_amount' => 15000000,
+                'collected_amount' => 5400000,
                 'is_featured' => false,
             ],
             [
@@ -273,39 +330,29 @@ class MasterDataSeeder extends Seeder
                 'slug' => 'ifthar-sahur-berkah',
                 'package_id' => $ifthar?->id,
                 'cover_image' => 'images/programs/ifthar-sahur.jpg',
-                'summary' => 'Sedekah hidangan berbuka puasa dan sahur bagi santri tahfidz, yatim, dan pejuang nafkah di jalanan.',
+                'summary' => 'Sedekah hidangan berbuka puasa dan sahur bagi santri tahfidz, yatim, dan pejuang nafkah.',
                 'target_amount' => 20000000,
                 'collected_amount' => 11200000,
                 'is_featured' => false,
             ],
             [
-                'title' => 'Kemuliaan Anak Yatim & Dhuafa',
-                'slug' => 'kemuliaan-anak-yatim-dhuafa',
-                'package_id' => $yatim?->id,
-                'cover_image' => 'images/programs/yatim-dhuafa.jpg',
-                'summary' => 'Santunan pendidikan, perlengkapan ibadah, dan kebutuhan hidup anak yatim serta dhuafa.',
-                'target_amount' => 30000000,
-                'collected_amount' => 14250000,
-                'is_featured' => false,
-            ],
-            [
-                'title' => 'Zakat Fitrah & Fidyah Tepat Sasaran',
+                'title' => 'Zakat Fitrah Tepat Sasaran',
                 'slug' => 'zakat-fitrah-dsrp',
                 'package_id' => $fitrah?->id,
                 'cover_image' => 'images/programs/zakat-fitrah.jpg',
-                'summary' => 'Sucikan jiwa di hari yang fitri dengan penyaluran beras dan paket pangan zakat fitrah kepada fakir miskin.',
+                'summary' => 'Sucikan jiwa dengan penyaluran beras dan paket pangan zakat fitrah kepada fakir miskin.',
                 'target_amount' => 35000000,
                 'collected_amount' => 16500000,
                 'is_featured' => false,
             ],
             [
-                'title' => 'Infaq Pembangunan Masjid & Mushola',
-                'slug' => 'infaq-pembangunan-masjid',
-                'package_id' => $masjid?->id,
-                'cover_image' => 'images/programs/infaq-masjid.jpg',
-                'summary' => 'Patungan jariyah pembangunan dan renovasi masjid layak ibadah untuk masyarakat pelosok.',
-                'target_amount' => 40000000,
-                'collected_amount' => 15800000,
+                'title' => 'Tunaikan Fidyah bagi Kaum Dhuafa',
+                'slug' => 'fidyah-dsrp',
+                'package_id' => $fidyah?->id,
+                'cover_image' => 'images/programs/fidyah.jpg',
+                'summary' => 'Sempurnakan kewajiban fidyah dengan menyalurkan makanan siap saji untuk fakir dan lansia.',
+                'target_amount' => 15000000,
+                'collected_amount' => 4500000,
                 'is_featured' => false,
             ],
             [
@@ -316,6 +363,36 @@ class MasterDataSeeder extends Seeder
                 'summary' => 'Respon cepat logistik pangan, selimut, dan bantuan medis bagi penyintas bencana alam.',
                 'target_amount' => 30000000,
                 'collected_amount' => 19100000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Ifthar Palestina — Berbagi Buka Bersama',
+                'slug' => 'ifthar-palestina',
+                'package_id' => $iftharPalestina?->id,
+                'cover_image' => 'images/programs/ifthar-palestina.jpg',
+                'summary' => 'Kirimkan hidangan berbuka puasa dan dukungan kemanusiaan untuk saudara-saudara di Palestina.',
+                'target_amount' => 25000000,
+                'collected_amount' => 6250000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Paket Lebaran & Kemanusiaan Palestina',
+                'slug' => 'paket-lebaran-palestina',
+                'package_id' => $lebaranPalestina?->id,
+                'cover_image' => 'images/programs/lebaran-palestina.jpg',
+                'summary' => 'Hadirkan kebahagiaan hari raya bagi anak-anak dan keluarga terdampak krisis di Palestina.',
+                'target_amount' => 25000000,
+                'collected_amount' => 5600000,
+                'is_featured' => false,
+            ],
+            [
+                'title' => 'Infaq & Shodaqoh Umum DSRP',
+                'slug' => 'infaq-shodaqoh-umum',
+                'package_id' => $infaq?->id,
+                'cover_image' => 'images/program-ziswaf-1447h.jpeg',
+                'summary' => 'Salurkan infaq dan shodaqoh terbaik Anda untuk mendukung berbagai aksi kebaikan & dakwah DSRP.',
+                'target_amount' => 30000000,
+                'collected_amount' => 12000000,
                 'is_featured' => false,
             ],
         ];

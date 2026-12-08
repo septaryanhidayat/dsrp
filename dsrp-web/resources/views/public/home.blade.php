@@ -82,31 +82,31 @@
         </a>
     </div>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
-        @foreach($campaigns->take(4) as $c)
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        @foreach($campaigns as $c)
             <a href="{{ route('public.campaigns.show', $c) }}"
-               class="bg-white rounded-[14px] border border-slate-100 shadow-[0_3px_14px_rgba(0,0,0,0.04)] overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-[#8bc34a] transition">
+               class="bg-white rounded-[16px] border border-[#dce8d8] shadow-[0_3px_14px_rgba(26,93,26,0.05)] overflow-hidden flex flex-col justify-between hover:shadow-md hover:border-[#4caf50] transition">
                 <div>
-                    <div class="aspect-[16/10] sm:aspect-[4/3] bg-[#f1f8e9] overflow-hidden">
+                    <div class="aspect-[4/5] bg-white overflow-hidden border-b border-slate-100 p-1">
                         @if($c->cover_image_url)
-                            <img src="{{ $c->cover_image_url }}" alt="{{ $c->title }}" class="w-full h-full object-cover">
+                            <img src="{{ $c->cover_image_url }}" alt="{{ $c->title }}" loading="lazy" class="w-full h-full object-contain">
                         @else
-                            <div class="w-full h-full flex items-center justify-center p-3 text-center text-xs font-bold text-[#1a5d1a]">{{ $c->title }}</div>
+                            <div class="w-full h-full flex items-center justify-center p-3 text-center text-xs font-bold text-[#1a5d1a] bg-[#f1f8e9]">{{ $c->title }}</div>
                         @endif
                     </div>
-                    <div class="p-3 sm:p-4">
-                        <h3 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug mb-2 line-clamp-2">{{ $c->title }}</h3>
-                        <div class="w-full h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden mb-2">
-                            <div class="h-full bg-[#4caf50] rounded-full" style="width: {{ $c->progressPercentage() }}%"></div>
+                    <div class="p-2.5 sm:p-4">
+                        <h3 class="font-bold text-slate-800 text-xs sm:text-sm leading-snug mb-2 line-clamp-2 min-h-[2.25rem]">{{ $c->title }}</h3>
+                        <div class="w-full h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden mb-1.5">
+                            <div class="h-full bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] rounded-full" style="width: {{ $c->progressPercentage() }}%"></div>
                         </div>
-                        <div class="flex justify-between items-center text-[10px] sm:text-xs">
+                        <div class="flex justify-between items-center text-[10px] sm:text-xs gap-1">
                             <span class="font-bold text-[#1a5d1a] truncate">Rp {{ number_format($c->collected_amount, 0, ',', '.') }}</span>
                             <span class="text-[#ff8a00] font-bold shrink-0">{{ $c->progressPercentage() }}%</span>
                         </div>
                     </div>
                 </div>
-                <div class="px-3 sm:px-4 pb-3 sm:pb-4">
-                    <span class="block text-center w-full py-1.5 sm:py-2 rounded-lg bg-[#1a5d1a] text-white text-[11px] sm:text-xs font-bold">
+                <div class="px-2.5 sm:px-4 pb-2.5 sm:pb-4">
+                    <span class="block text-center w-full py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white text-[11px] sm:text-xs font-bold">
                         Donasi Sekarang
                     </span>
                 </div>
@@ -186,10 +186,10 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
         @foreach($articles as $article)
             <a href="{{ route('public.articles.show', $article) }}"
-               class="bg-white rounded-2xl border border-slate-100 shadow-xs overflow-hidden hover:border-[#4caf50] transition flex flex-col">
+               class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs overflow-hidden hover:border-[#4caf50] transition flex flex-col">
                 @if($article->cover_image_url)
-                    <div class="h-44 bg-[#f1f8e9] overflow-hidden">
-                        <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" class="w-full h-full object-cover">
+                    <div class="aspect-[4/5] bg-white overflow-hidden border-b border-slate-100 p-1.5">
+                        <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" loading="lazy" class="w-full h-full object-contain">
                     </div>
                 @endif
                 <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between">

@@ -10,12 +10,12 @@
         <p class="text-xs sm:text-sm text-slate-500 mt-1">Berita kegiatan dan laporan penyaluran Dompet Sosial Robbani Peduli.</p>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-6">
         @foreach($articles as $article)
-            <a href="{{ route('public.articles.show', $article) }}" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden hover:border-[#8bc34a] transition flex flex-col">
+            <a href="{{ route('public.articles.show', $article) }}" class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs overflow-hidden hover:border-[#4caf50] transition flex flex-col">
                 @if($article->cover_image_url)
-                    <div class="h-44 bg-[#f1f8e9] overflow-hidden">
-                        <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" class="w-full h-full object-cover">
+                    <div class="aspect-[4/5] bg-white overflow-hidden border-b border-slate-100 p-1.5">
+                        <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" loading="lazy" class="w-full h-full object-contain">
                     </div>
                 @endif
                 <div class="p-5 flex-1 flex flex-col justify-between">

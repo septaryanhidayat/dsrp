@@ -7,8 +7,8 @@
     <a href="{{ route('public.articles.index') }}" class="text-xs font-bold text-[#33691e] hover:underline">&larr; Semua Artikel</a>
     <div class="mt-4 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
         @if($article->cover_image_url)
-            <div class="max-h-96 bg-[#f1f8e9] overflow-hidden">
-                <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" class="w-full h-full object-cover">
+            <div class="bg-[#f8faf7] p-3 border-b border-slate-100 flex justify-center">
+                <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" class="max-h-[460px] w-auto object-contain rounded-xl">
             </div>
         @endif
         <div class="p-6 sm:p-8">

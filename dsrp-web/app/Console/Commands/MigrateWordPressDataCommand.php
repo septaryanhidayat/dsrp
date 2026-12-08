@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ActivityLog;
+use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\DonationItem;
 use App\Models\DonationPackage;
@@ -321,6 +322,31 @@ class MigrateWordPressDataCommand extends Command
                 }
                 foreach (array_chunk($batch, 250) as $chunk) {
                     ActivityLog::query()->insert($chunk);
+                }
+            }
+
+            // 7. Recalculate Campaign collected_amount from linked DonationItems & web donations
+            $packageSums = DonationItem::query()
+                ->join('donations', 'donations.id', '=', 'donation_items.donation_id')
+                ->whereNotNull('donation_items.donation_package_id')
+                ->where('donations.verification_status', '!=', Donation::STATUS_REJECTED)
+                ->groupBy('donation_items.donation_package_id')
+                ->selectRaw('donation_items.donation_package_id as pkg_id, SUM(donation_items.subtotal) as total')
+                ->pluck('total', 'pkg_id');
+
+            $directCampaignSums = Donation::query()
+                ->whereNotNull('campaign_id')
+                ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+                ->groupBy('campaign_id')
+                ->selectRaw('campaign_id, SUM(total_amount) as total')
+                ->pluck('total', 'campaign_id');
+
+            foreach (Campaign::query()->get() as $campaign) {
+                $pkgTotal = $campaign->donation_package_id ? (int) ($packageSums[$campaign->donation_package_id] ?? 0) : 0;
+                $directTotal = (int) ($directCampaignSums[$campaign->id] ?? 0);
+                $syncedAmount = max($pkgTotal, $directTotal);
+                if ($syncedAmount > 0) {
+                    $campaign->update(['collected_amount' => $syncedAmount]);
                 }
             }
         });
