@@ -18,11 +18,11 @@
                         <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" loading="lazy" class="w-full h-full object-contain">
                     </div>
                 @endif
-                <div class="p-5 flex-1 flex flex-col justify-between">
+                <div class="p-3.5 sm:p-5 flex-1 flex flex-col justify-between">
                     <div>
                         <span class="inline-block px-2.5 py-0.5 rounded-full bg-[#f1f8e9] text-[#33691e] text-[11px] font-bold mb-2">{{ $article->category }}</span>
-                        <h2 class="font-bold text-slate-900 text-lg mb-2">{{ $article->title }}</h2>
-                        <p class="text-xs text-slate-600 line-clamp-3">{{ $article->excerpt }}</p>
+                        <h2 class="font-bold text-slate-900 text-sm sm:text-lg mb-2 leading-snug">{{ $article->title }}</h2>
+                        <p class="text-xs text-slate-600 line-clamp-3">{{ \App\Support\RichText::plainSummary($article->excerpt ?: $article->content, 140) }}</p>
                     </div>
                     <p class="text-[11px] text-slate-400 mt-3 pt-3 border-t border-slate-100">{{ optional($article->published_at)->format('d M Y') }}</p>
                 </div>

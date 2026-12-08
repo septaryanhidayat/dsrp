@@ -103,9 +103,9 @@
                         data-name="{{ strtolower($c['name'] . ' ' . ($c['volunteer_code'] ?? '') . ' ' . ($c['formatted_code'] ?? '')) }}"
                         onclick="openRelawanModal('{{ $cardImg }}', '{{ addslashes($c['name']) }}', '{{ addslashes($c['formatted_code']) }}')"
                         class="relawan-card group text-left bg-white rounded-2xl overflow-hidden border border-[#dce8d8] shadow-xs hover:shadow-md hover:border-[#4caf50] hover:-translate-y-0.5 transition cursor-pointer flex flex-col">
-                    <div class="aspect-[440/710] w-full overflow-hidden bg-slate-50">
+                    <div class="aspect-[440/710] w-full overflow-hidden bg-white">
                         <img src="{{ $cardImg }}" alt="{{ $c['name'] }}" loading="lazy"
-                             class="w-full h-full object-cover group-hover:scale-[1.02] transition duration-300">
+                             class="w-full h-full object-contain group-hover:scale-[1.01] transition duration-300">
                     </div>
                     <div class="p-3 border-t border-slate-100">
                         <div class="font-bold text-xs sm:text-[13px] text-slate-800 truncate">{{ $c['name'] }}</div>

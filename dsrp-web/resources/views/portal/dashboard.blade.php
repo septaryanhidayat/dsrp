@@ -62,8 +62,8 @@
                 <div id="portal-slides" class="flex transition-transform duration-500 ease-out">
                     @foreach($banners as $b)
                         <div class="min-w-full md:min-w-[50%] px-0 md:px-1.5 box-border">
-                            <div class="aspect-[16/8.2] rounded-[14px] overflow-hidden bg-slate-100">
-                                <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover">
+                            <div class="aspect-[1280/669] rounded-[14px] overflow-hidden bg-white border border-slate-100">
+                                <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-contain">
                             </div>
                         </div>
                     @endforeach

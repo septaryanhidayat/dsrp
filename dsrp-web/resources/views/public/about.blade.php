@@ -17,9 +17,9 @@
         </div>
 
         <p class="text-[#1a5d1a] font-bold text-sm sm:text-base">{{ $aboutHeadline }}</p>
-        <p class="text-slate-600 leading-relaxed text-sm sm:text-base">
-            {{ $aboutDescription }}
-        </p>
+        <div class="dsrp-prose text-sm sm:text-base">
+            {!! \App\Support\RichText::renderRichContent($aboutDescription) !!}
+        </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div class="bg-[#f1f8e9]/70 rounded-2xl p-5 border border-[#dcedc8]">

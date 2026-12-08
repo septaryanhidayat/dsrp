@@ -61,7 +61,7 @@
             @if($log->status === 'failed')
                 <p class="text-sm text-red-600">{{ $log->error_message }}</p>
             @else
-                <div class="text-sm text-slate-700 whitespace-pre-line leading-relaxed">{{ $log->response_text }}</div>
+                <div class="dsrp-prose text-sm">{!! \App\Support\RichText::renderAiMarkdown($log->response_text) !!}</div>
             @endif
         </div>
     @empty

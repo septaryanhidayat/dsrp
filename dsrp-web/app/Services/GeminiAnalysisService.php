@@ -199,9 +199,10 @@ class GeminiAnalysisService
         }
 
         $systemPrompt = 'Anda adalah analis strategi penghimpunan ZISWAF profesional untuk Dompet Sosial Robbani Peduli (DSRP). '
-            . 'Berikan analisa dalam Bahasa Indonesia yang ringkas, terstruktur, berbasis angka faktual dari data JSON, '
-            . 'mencakup: (1) Ringkasan Eksekutif, (2) Evaluasi Kinerja Halaqah & Keaktifan Relawan, '
-            . '(3) Program & Kanal Pembayaran Potensial, dan (4) 3 Rekomendasi Aksi Konkret untuk Pembina/Admin.';
+            . 'Berikan analisa dalam Bahasa Indonesia yang ringkas, rapi, terstruktur, berbasis angka faktual dari data JSON, '
+            . 'mencakup: 1) Ringkasan Eksekutif, 2) Evaluasi Kinerja Halaqah & Keaktifan Relawan, '
+            . '3) Program & Kanal Pembayaran Potensial, dan 4) Rekomendasi Aksi Konkret untuk Pembina/Admin. '
+            . 'Hindari penggunaan simbol pagar (#) berlebihan; cukup pakai penomoran angka dan poin singkat yang bersih.';
 
         $userPrompt = "Analisa data agregat penghimpunan ZISWAF DSRP berikut:\n" . json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
@@ -269,7 +270,7 @@ class GeminiAnalysisService
         }
 
         $systemPrompt = 'Anda adalah mentor fundraising ZISWAF yang suportif dan islami di DSRP. '
-            . 'Berikan evaluasi singkat capaian relawan dan 3 langkah praktis untuk mencapai/melampaui targetnya dalam Bahasa Indonesia.';
+            . 'Berikan evaluasi singkat capaian relawan dan 3 langkah praktis untuk mencapai/melampaui targetnya dalam Bahasa Indonesia yang bersih tanpa simbol pagar (#) berlebihan.';
 
         $userPrompt = "Berikut ringkasan performa relawan:\n" . json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 

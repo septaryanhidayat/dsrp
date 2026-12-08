@@ -426,9 +426,9 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                           const SizedBox(height: 22),
-                          // Floating White DSRP Logo Emblem
+                          // Floating White DSRP Logo Emblem (full uncropped)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 12),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(20),
@@ -442,22 +442,33 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Image.asset(
                               'assets/images/dsrp_logo.png',
-                              height: 48,
+                              height: 52,
                               fit: BoxFit.contain,
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
                           const Text(
                             'Dompet Sosial Robbani Peduli',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 18,
+                              fontSize: 18.5,
                               fontWeight: FontWeight.w800,
                               letterSpacing: -0.2,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            alignment: WrapAlignment.center,
+                            children: [
+                              _HeroPillTag(icon: Icons.verified_user_rounded, text: 'Amanah'),
+                              _HeroPillTag(icon: Icons.bolt_rounded, text: 'Real-time'),
+                              _HeroPillTag(icon: Icons.auto_awesome_rounded, text: 'AI Terintegrasi'),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
                           Text(
                             'Portal Penghimpunan & Pelaporan Relawan ZISWAF',
                             textAlign: TextAlign.center,
@@ -763,6 +774,23 @@ class _LoginScreenState extends State<LoginScreen> {
               padding: const EdgeInsets.only(bottom: 24, left: 20, right: 20),
               child: Column(
                 children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: const Color(0xFFDCE8D8)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text('Mitra Sinergi:', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.black54)),
+                        const SizedBox(width: 8),
+                        Image.asset('assets/images/yakesma_logo.png', height: 22, fit: BoxFit.contain),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 10),
                   Text(
                     _currentApiUrl.isEmpty ? '' : 'Terhubung ke: $_currentApiUrl',
                     textAlign: TextAlign.center,
@@ -780,6 +808,35 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _HeroPillTag extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const _HeroPillTag({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3.5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 11.5, color: DsrpColors.orange),
+          const SizedBox(width: 4),
+          Text(
+            text,
+            style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }

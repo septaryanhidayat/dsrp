@@ -296,4 +296,31 @@ SQL;
         ])->assertRedirect();
         $this->get('/tentang-kami')->assertOk()->assertSee('Headline Diubah Admin');
     }
+
+    public function test_rich_text_formatting_and_ai_markdown_rendering(): void
+    {
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+
+        $this->actingAs($admin)->post(route('admin.master.articles.store'), [
+            'title' => 'Artikel Rich Format',
+            'category' => 'Edukasi',
+            'content' => '<p style="text-align: center;"><strong>Tebal</strong> <em>Miring</em> <u>Garis Bawah</u></p><script>alert(1)</script>',
+        ])->assertRedirect();
+
+        $article = Article::query()->where('title', 'Artikel Rich Format')->firstOrFail();
+        $this->assertStringNotContainsString('<script>', $article->content);
+        $this->assertStringContainsString('text-align: center;', $article->content);
+
+        $this->get(route('public.articles.show', $article))
+            ->assertOk()
+            ->assertSee('<strong>Tebal</strong>', false)
+            ->assertSee('<u>Garis Bawah</u>', false)
+            ->assertDontSee('<script>', false);
+
+        $renderedAi = \App\Support\RichText::renderAiMarkdown("## Ringkasan Eksekutif\n**Total:** Rp 1.000.000\n* Poin pertama");
+        $this->assertStringContainsString('<h2>Ringkasan Eksekutif</h2>', $renderedAi);
+        $this->assertStringContainsString('<strong>Total:</strong>', $renderedAi);
+        $this->assertStringNotContainsString('##', $renderedAi);
+        $this->assertStringNotContainsString('**', $renderedAi);
+    }
 }

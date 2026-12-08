@@ -38,8 +38,8 @@
             <div id="public-hero-track" class="flex transition-transform duration-500 ease-in-out">
                 @foreach($resolvedBanners as $b)
                     <div class="min-w-full md:min-w-[50%] md:px-2 box-border">
-                        <a href="{{ $b['url'] }}" class="block overflow-hidden rounded-xl aspect-[16/9] shadow-xs">
-                            <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover hover:scale-[1.02] transition duration-300">
+                        <a href="{{ $b['url'] }}" class="block overflow-hidden rounded-xl aspect-[1280/669] bg-white border border-[#e3ece0] shadow-xs">
+                            <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-contain hover:scale-[1.01] transition duration-300">
                         </a>
                     </div>
                 @endforeach
@@ -70,7 +70,7 @@
         <div class="grid grid-cols-4 md:grid-cols-8 gap-3 sm:gap-2 text-center">
             @foreach($categories as $cat)
                 <a href="{{ $cat['url'] }}" class="group flex flex-col items-center gap-2 p-1.5 rounded-xl hover:bg-[#f1f8e9] transition">
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-[12px] border-[1.75px] border-[#66c21a] bg-white p-1.5 flex items-center justify-center group-hover:scale-105 transition">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] border-[1.75px] border-[#66c21a] bg-white p-1 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
                         <img src="{{ asset($cat['icon']) }}" alt="{{ $cat['label'] }}" class="w-full h-full object-contain">
                     </div>
                     <span class="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">{{ $cat['label'] }}</span>
@@ -170,8 +170,8 @@
         <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3 sm:gap-4">
             @foreach($volunteersPreview as $vp)
                 <a href="{{ route('public.volunteers') }}" class="group text-center block">
-                    <div class="aspect-[440/710] rounded-xl overflow-hidden border border-[#dce8d8] bg-slate-50 shadow-xs group-hover:border-[#4caf50] group-hover:-translate-y-0.5 transition">
-                        <img src="{{ $vp['card_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy" class="w-full h-full object-cover">
+                    <div class="aspect-[440/710] rounded-xl overflow-hidden border border-[#dce8d8] bg-white shadow-xs group-hover:border-[#4caf50] group-hover:-translate-y-0.5 transition">
+                        <img src="{{ $vp['card_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy" class="w-full h-full object-contain">
                     </div>
                     <div class="mt-1.5 text-[11px] font-bold text-slate-700 truncate group-hover:text-[#1a5d1a]">{{ $vp['name'] }}</div>
                     <div class="text-[10px] font-bold text-[#4caf50] truncate">{{ $vp['formatted_code'] }}</div>
@@ -206,7 +206,7 @@
                             {{ $article->category }}
                         </span>
                         <h3 class="font-bold text-slate-800 text-sm sm:text-base mb-1.5 leading-snug">{{ $article->title }}</h3>
-                        <p class="text-xs text-slate-500 line-clamp-2">{{ $article->excerpt }}</p>
+                        <p class="text-xs text-slate-500 line-clamp-2">{{ \App\Support\RichText::plainSummary($article->excerpt ?: $article->content, 120) }}</p>
                     </div>
                     <p class="text-[11px] text-slate-400 mt-3 pt-2 border-t border-slate-100">
                         {{ optional($article->published_at)->format('d M Y') }}

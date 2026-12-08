@@ -70,10 +70,20 @@
                        class="rounded-xl border border-slate-300 bg-white px-3 py-2.5">
                 <input type="number" name="collected_amount" value="{{ old('collected_amount', $editCampaign?->collected_amount ?? 0) }}" min="0" placeholder="Terkumpul Awal (Rp)"
                        class="rounded-xl border border-slate-300 bg-white px-3 py-2.5">
-                <textarea name="summary" rows="2" placeholder="Ringkasan singkat campaign..."
-                          class="md:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2">{{ old('summary', $editCampaign?->summary) }}</textarea>
-                <textarea name="content" rows="3" placeholder="Narasi lengkap / detail penyaluran campaign (opsional)..."
-                          class="md:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2">{{ old('content', $editCampaign?->content) }}</textarea>
+                <div class="md:col-span-2">
+                    <x-rich-editor name="summary"
+                                   label="Ringkasan Singkat Campaign"
+                                   placeholder="Tulis ringkasan singkat campaign..."
+                                   minHeight="95px"
+                                   :value="old('summary', $editCampaign?->summary)" />
+                </div>
+                <div class="md:col-span-2">
+                    <x-rich-editor name="content"
+                                   label="Narasi Lengkap Campaign (Bold, Italic, Underline, Rata Kiri/Tengah/Kanan/Penuh, List)"
+                                   placeholder="Tulis detail lengkap program kebaikan, tujuan penyaluran, dan ajakan donasi..."
+                                   minHeight="170px"
+                                   :value="old('content', $editCampaign?->content)" />
+                </div>
 
                 <div class="flex flex-wrap items-center gap-4">
                     <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -201,8 +211,8 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             @foreach($banners as $b)
                 <div class="bg-white rounded-2xl border border-[#dce8d8] overflow-hidden shadow-xs flex flex-col justify-between">
-                    <div class="aspect-[16/9] bg-slate-100 overflow-hidden">
-                        <img src="{{ $b->image_url }}" alt="{{ $b->title }}" class="w-full h-full object-cover">
+                    <div class="aspect-[1280/669] bg-white overflow-hidden border-b border-slate-100">
+                        <img src="{{ $b->image_url }}" alt="{{ $b->title }}" class="w-full h-full object-contain">
                     </div>
                     <div class="p-4 space-y-2">
                         <div class="flex items-start justify-between gap-2">
@@ -253,6 +263,14 @@
                 <input type="number" name="default_price" value="{{ old('default_price', $editPackage?->default_price ?? 0) }}" min="0" placeholder="Nominal Default (Rp)" required class="rounded-xl border border-slate-300 bg-white px-3 py-2">
                 <input type="text" name="category" value="{{ old('category', $editPackage?->category ?? 'program') }}" placeholder="Kategori" required class="rounded-xl border border-slate-300 bg-white px-3 py-2">
                 <input type="number" name="sort_order" value="{{ old('sort_order', $editPackage?->sort_order ?? ($packages->count() + 1)) }}" min="0" placeholder="Urutan" class="rounded-xl border border-slate-300 bg-white px-3 py-2">
+
+                <div class="sm:col-span-2 lg:col-span-5">
+                    <x-rich-editor name="description"
+                                   label="Deskripsi / Ketentuan Kategori Donasi (Bold, Italic, Underline, Alignment &amp; List)"
+                                   placeholder="Tulis penjelasan atau ketentuan penyaluran untuk kategori donasi ini (opsional)..."
+                                   minHeight="110px"
+                                   :value="old('description', $editPackage?->description)" />
+                </div>
 
                 @if($editPackage)
                     <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -427,7 +445,14 @@
                     </select>
                 </div>
                 <input type="text" name="excerpt" value="{{ old('excerpt', $editArticle?->excerpt) }}" placeholder="Ringkasan pendek (opsional)" class="md:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2">
-                <textarea name="content" rows="4" placeholder="Isi lengkap artikel..." required class="md:col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2">{{ old('content', $editArticle?->content) }}</textarea>
+                <div class="md:col-span-2">
+                    <x-rich-editor name="content"
+                                   label="Isi Artikel &amp; Berita (Bold, Italic, Underline, Rata Kiri/Tengah/Kanan/Penuh, List)"
+                                   placeholder="Tulis isi artikel & kabar penyaluran lengkap di sini..."
+                                   minHeight="210px"
+                                   :required="true"
+                                   :value="old('content', $editArticle?->content)" />
+                </div>
                 <input type="file" name="cover_image" accept="image/*" class="text-xs bg-white border border-slate-300 rounded-xl p-2">
                 <div class="flex justify-end items-center">
                     <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#ff8a00] hover:bg-[#e67800] text-white font-bold text-xs cursor-pointer">
@@ -529,8 +554,8 @@
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             @foreach($volunteers as $v)
                 <div class="bg-white rounded-2xl border border-[#dce8d8] overflow-hidden shadow-xs flex flex-col justify-between">
-                    <div class="aspect-[440/710] bg-slate-50 overflow-hidden relative">
-                        <img src="{{ $v->card_image_url }}" alt="{{ $v->name }}" loading="lazy" class="w-full h-full object-cover">
+                    <div class="aspect-[440/710] bg-white overflow-hidden relative border-b border-slate-100">
+                        <img src="{{ $v->card_image_url }}" alt="{{ $v->name }}" loading="lazy" class="w-full h-full object-contain">
                         <span class="absolute top-2 left-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] font-bold">{{ $v->formattedCode() }}</span>
                     </div>
                     <div class="p-3 space-y-2">
@@ -579,8 +604,12 @@
                     <input type="text" name="about_headline" value="{{ old('about_headline', $aboutSettings['about_headline']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Deskripsi Profil Lembaga</label>
-                    <textarea name="about_description" rows="4" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">{{ old('about_description', $aboutSettings['about_description']) }}</textarea>
+                    <x-rich-editor name="about_description"
+                                   label="Deskripsi Profil Lembaga"
+                                   placeholder="Tulis profil Dompet Sosial Robbani Peduli..."
+                                   minHeight="140px"
+                                   :required="true"
+                                   :value="old('about_description', $aboutSettings['about_description'])" />
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Alamat Kantor / Sekretariat</label>

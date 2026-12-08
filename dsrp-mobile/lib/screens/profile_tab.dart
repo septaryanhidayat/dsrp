@@ -34,6 +34,8 @@ class _ProfileTabState extends State<ProfileTab> {
   final _passCtrl = TextEditingController();
   final _passConfirmCtrl = TextEditingController();
   bool _saving = false;
+  bool _obscurePass = true;
+  bool _obscureConfirm = true;
 
   @override
   void initState() {
@@ -230,265 +232,338 @@ class _ProfileTabState extends State<ProfileTab> {
     ctrl.dispose();
   }
 
+  InputDecoration _inputDec({
+    required String label,
+    required IconData icon,
+    String? hint,
+    Widget? suffix,
+  }) {
+    return InputDecoration(
+      labelText: label,
+      hintText: hint,
+      prefixIcon: Icon(icon, color: DsrpColors.forest, size: 19),
+      suffixIcon: suffix,
+      filled: true,
+      fillColor: const Color(0xFFF8FAF8),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: Color(0xFFDCE8D8)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: DsrpColors.green, width: 1.6),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final total = (widget.userStats['total_collected'] as num?) ?? 0;
-    final pct = widget.userStats['percentage'] ?? 0;
+    final pctNum = (widget.userStats['percentage'] as num?)?.toDouble() ?? 0.0;
     final rank = widget.userStats['rank'] ?? '-';
+    final target = widget.user.personalTarget > 0 ? widget.user.personalTarget : 2500000;
 
     return SafeArea(
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          // 1. Digital Volunteer ID Card Header
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              gradient: const LinearGradient(
+                colors: [Color(0xFF144D17), Color(0xFF1A5D1A), Color(0xFF4CAF50)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFDCE8D8)),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 16)],
+              boxShadow: [
+                BoxShadow(
+                  color: DsrpColors.forest.withValues(alpha: 0.24),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                ),
+              ],
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: DsrpColors.orange,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        widget.user.role.toUpperCase(),
+                        style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Image.asset('assets/images/dsrp_logo.png', height: 22, fit: BoxFit.contain),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Stack(
+                  alignment: Alignment.bottomRight,
+                  children: [
+                    Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        border: Border.all(color: Colors.white, width: 3),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: widget.user.profilePhotoUrl != null
+                          ? Image.network(
+                              widget.user.profilePhotoUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => _avatarFallback(),
+                            )
+                          : _avatarFallback(),
+                    ),
+                    Material(
+                      color: DsrpColors.orange,
+                      shape: const CircleBorder(),
+                      elevation: 3,
+                      child: InkWell(
+                        onTap: _saving ? null : _changePhoto,
+                        customBorder: const CircleBorder(),
+                        child: const Padding(
+                          padding: EdgeInsets.all(7),
+                          child: Icon(Icons.camera_alt_rounded, size: 15, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  widget.user.name,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  widget.user.email,
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontSize: 12),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (widget.user.volunteerCode != null && widget.user.volunteerCode!.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+                        child: Text(
+                          'ID ${widget.user.volunteerCode}',
+                          style: const TextStyle(color: DsrpColors.forest, fontSize: 11.5, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
+                      ),
+                      child: Text(
+                        widget.user.halaqahName ?? 'Relawan Umum',
+                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    if (widget.user.profilePhotoUrl != null)
+                      InkWell(
+                        onTap: _saving ? null : _deletePhoto,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: Colors.red.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.3)),
+                          ),
+                          child: const Text(
+                            'Hapus Foto',
+                            style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                // Progress Target inside Digital Card
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                  ),
                   child: Column(
                     children: [
-                      Container(
-                        width: 104,
-                        height: 104,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: DsrpColors.green, width: 4),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: widget.user.profilePhotoUrl != null
-                            ? Image.network(widget.user.profilePhotoUrl!, fit: BoxFit.cover)
-                            : Container(
-                                decoration: const BoxDecoration(gradient: DsrpColors.gradient),
-                                child: const Icon(Icons.person, size: 46, color: Colors.white),
-                              ),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          InkWell(
-                            onTap: _saving ? null : _changePhoto,
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                              decoration: BoxDecoration(
-                                color: DsrpColors.bgLight,
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: const Color(0xFFCDE6BE)),
-                              ),
-                              child: const Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.camera_alt, size: 15, color: DsrpColors.forest),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Ganti Foto',
-                                    style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: DsrpColors.forest),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (widget.user.profilePhotoUrl != null)
-                            InkWell(
-                              onTap: _saving ? null : _deletePhoto,
-                              borderRadius: BorderRadius.circular(20),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                                decoration: BoxDecoration(
-                                  color: Colors.red.shade50,
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.red.shade200),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.delete_outline, size: 15, color: Colors.red.shade700),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      'Hapus Foto',
-                                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Colors.red.shade700),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                          const Text('Progress Target', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+                          Text('${pctNum.toStringAsFixed(1)}%', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        alignment: WrapAlignment.center,
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: LinearProgressIndicator(
+                          minHeight: 8,
+                          value: (pctNum / 100).clamp(0.0, 1.0),
+                          backgroundColor: Colors.white.withValues(alpha: 0.24),
+                          color: DsrpColors.leafBright,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          if (widget.user.volunteerCode != null && widget.user.volunteerCode!.isNotEmpty)
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: DsrpColors.forest,
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Text(
-                                'ID ${widget.user.volunteerCode}',
-                                style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
-                              ),
-                            ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: DsrpColors.bgLight,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFC5E1A5)),
-                            ),
-                            child: Text(
-                              widget.user.halaqahName ?? 'Relawan Umum',
-                              style: const TextStyle(color: DsrpColors.forest, fontSize: 11.5, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFF8ED),
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: const Color(0xFFFFCC80)),
-                            ),
-                            child: Text(
-                              widget.user.role.toUpperCase(),
-                              style: const TextStyle(color: Color(0xFFE65100), fontSize: 11, fontWeight: FontWeight.w800),
-                            ),
-                          ),
+                          Text(DsrpFormat.rupiah(total), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
+                          Text('Target ${DsrpFormat.rupiah(target)}', style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 11)),
                         ],
                       ),
                     ],
                   ),
                 ),
+              ],
+            ),
+          ),
 
-                const SizedBox(height: 18),
+          const SizedBox(height: 14),
 
-                Row(
+          // 2. Three KPI Stat Tiles
+          Row(
+            children: [
+              Expanded(
+                child: _ProfileStatBox(
+                  icon: Icons.payments_rounded,
+                  label: 'TOTAL',
+                  value: DsrpFormat.rupiah(total),
+                  bg: const Color(0xFFF1F8E9),
+                  border: const Color(0xFFCDE6BE),
+                  accent: DsrpColors.forest,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ProfileStatBox(
+                  icon: Icons.track_changes_rounded,
+                  label: 'CAPAIAN',
+                  value: '${pctNum.toStringAsFixed(1)}%',
+                  bg: const Color(0xFFEEFAE6),
+                  border: const Color(0xFFA5D67A),
+                  accent: const Color(0xFF2E7D32),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _ProfileStatBox(
+                  icon: Icons.emoji_events_rounded,
+                  label: 'RANKING',
+                  value: '#$rank',
+                  bg: const Color(0xFFFFF8ED),
+                  border: const Color(0xFFFFCC80),
+                  accent: const Color(0xFFE65100),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // 3. Edit Profile Form Card
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: const Color(0xFFDCE8D8)),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 14)],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Row(
                   children: [
-                    Expanded(
-                      child: _ProfileStatBox(
-                        label: 'TOTAL',
-                        value: DsrpFormat.rupiah(total),
-                        bg: const Color(0xFFF1F8E9),
-                        border: const Color(0xFFCDE6BE),
-                        labelColor: DsrpColors.forest,
-                        valColor: DsrpColors.forest,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _ProfileStatBox(
-                        label: 'CAPAIAN',
-                        value: '$pct%',
-                        bg: const Color(0xFFEEFAE6),
-                        border: const Color(0xFFA5D67A),
-                        labelColor: const Color(0xFF2E7D32),
-                        valColor: DsrpColors.forest,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: _ProfileStatBox(
-                        label: 'RANKING',
-                        value: '#$rank',
-                        bg: const Color(0xFFFFF8ED),
-                        border: const Color(0xFFFFCC80),
-                        labelColor: const Color(0xFFE65100),
-                        valColor: const Color(0xFFE65100),
-                      ),
+                    Icon(Icons.manage_accounts_rounded, color: DsrpColors.forest, size: 20),
+                    SizedBox(width: 8),
+                    Text(
+                      'Ubah Data Akun Relawan',
+                      style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
                     ),
                   ],
                 ),
-
-                const Divider(height: 30, color: Color(0xFFF0F0F0)),
-
-                const Text('Nama Tampilan', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 14),
                 TextField(
                   controller: _nameCtrl,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: DsrpColors.green, width: 1.5),
-                    ),
-                  ),
+                  decoration: _inputDec(label: 'Nama Tampilan', icon: Icons.person_outline_rounded),
                 ),
-                const SizedBox(height: 14),
-
-                const Text('Email', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: DsrpColors.green, width: 1.5),
-                    ),
-                  ),
+                  decoration: _inputDec(label: 'Email Akun', icon: Icons.alternate_email_rounded),
                 ),
-                const SizedBox(height: 14),
-
-                const Text('No. HP / WhatsApp', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _phoneCtrl,
                   keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: DsrpColors.green, width: 1.5),
-                    ),
-                  ),
+                  decoration: _inputDec(label: 'Nomor HP / WhatsApp', icon: Icons.phone_outlined),
                 ),
-                const SizedBox(height: 14),
-
-                const Text('Password Baru (Opsional)', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 16),
+                const Text(
+                  'Keamanan Kata Sandi (Opsional)',
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: DsrpColors.orange),
+                ),
+                const SizedBox(height: 10),
                 TextField(
                   controller: _passCtrl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    hintText: 'Biarkan kosong jika tidak diubah',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: DsrpColors.green, width: 1.5),
+                  obscureText: _obscurePass,
+                  decoration: _inputDec(
+                    label: 'Password Baru',
+                    hint: 'Biarkan kosong jika tidak diubah',
+                    icon: Icons.lock_outline_rounded,
+                    suffix: IconButton(
+                      icon: Icon(_obscurePass ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 19),
+                      onPressed: () => setState(() => _obscurePass = !_obscurePass),
                     ),
                   ),
                 ),
-                const SizedBox(height: 14),
-
-                const Text('Ulangi Password', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: DsrpColors.forest)),
-                const SizedBox(height: 6),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _passConfirmCtrl,
-                  obscureText: true,
-                  decoration: InputDecoration(
-                    hintText: 'Konfirmasi password baru',
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: DsrpColors.green, width: 1.5),
+                  obscureText: _obscureConfirm,
+                  decoration: _inputDec(
+                    label: 'Ulangi Password Baru',
+                    hint: 'Konfirmasi password baru',
+                    icon: Icons.verified_user_outlined,
+                    suffix: IconButton(
+                      icon: Icon(_obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 19),
+                      onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 20),
+                const SizedBox(height: 18),
                 DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: DsrpColors.gradient,
@@ -513,9 +588,9 @@ class _ProfileTabState extends State<ProfileTab> {
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
 
-          // Menu & Pengaturan Aplikasi
+          // 4. App Quick Links & Server Config
           Container(
             decoration: BoxDecoration(
               color: Colors.white,
@@ -591,23 +666,35 @@ class _ProfileTabState extends State<ProfileTab> {
       ),
     );
   }
+
+  Widget _avatarFallback() {
+    return Container(
+      decoration: const BoxDecoration(gradient: DsrpColors.gradient),
+      child: Center(
+        child: Text(
+          widget.user.name.isNotEmpty ? widget.user.name[0].toUpperCase() : 'R',
+          style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800),
+        ),
+      ),
+    );
+  }
 }
 
 class _ProfileStatBox extends StatelessWidget {
+  final IconData icon;
   final String label;
   final String value;
   final Color bg;
   final Color border;
-  final Color labelColor;
-  final Color valColor;
+  final Color accent;
 
   const _ProfileStatBox({
+    required this.icon,
     required this.label,
     required this.value,
     required this.bg,
     required this.border,
-    required this.labelColor,
-    required this.valColor,
+    required this.accent,
   });
 
   @override
@@ -616,16 +703,18 @@ class _ProfileStatBox extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: border),
       ),
       child: Column(
         children: [
-          Text(label, style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: labelColor)),
+          Icon(icon, size: 17, color: accent),
           const SizedBox(height: 4),
+          Text(label, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: accent)),
+          const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: valColor)),
+            child: Text(value, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: accent)),
           ),
         ],
       ),

@@ -11,6 +11,7 @@ use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\VolunteerCard;
+use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -168,6 +169,7 @@ class MasterContentController extends Controller
             'name' => ['required', 'string', 'max:150', 'unique:donation_packages,name'],
             'default_price' => ['required', 'integer', 'min:0'],
             'category' => ['required', 'string', 'max:50'],
+            'description' => ['nullable', 'string'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
         ]);
 
@@ -176,6 +178,7 @@ class MasterContentController extends Controller
             'slug' => Str::slug($v['name']),
             'default_price' => $v['default_price'],
             'category' => $v['category'],
+            'description' => RichText::sanitizeHtml($v['description'] ?? '') ?: null,
             'is_active' => true,
             'sort_order' => $v['sort_order'] ?? (DonationPackage::query()->count() + 1),
         ]);
@@ -191,6 +194,7 @@ class MasterContentController extends Controller
             'name' => ['required', 'string', 'max:150', Rule::unique('donation_packages', 'name')->ignore($package->id)],
             'default_price' => ['required', 'integer', 'min:0'],
             'category' => ['required', 'string', 'max:50'],
+            'description' => ['nullable', 'string'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -200,6 +204,7 @@ class MasterContentController extends Controller
             'slug' => Str::slug($v['name']),
             'default_price' => $v['default_price'],
             'category' => $v['category'],
+            'description' => RichText::sanitizeHtml($v['description'] ?? '') ?: null,
             'sort_order' => $v['sort_order'] ?? $package->sort_order,
             'is_active' => $request->boolean('is_active'),
         ]);
@@ -316,12 +321,15 @@ class MasterContentController extends Controller
             ? $request->file('cover_image')->store('campaigns', 'public')
             : null;
 
+        $cleanSummary = RichText::sanitizeHtml($v['summary'] ?? '') ?: null;
+        $cleanContent = RichText::sanitizeHtml($v['content'] ?? $v['summary'] ?? '') ?: null;
+
         Campaign::query()->create([
             'title' => $v['title'],
             'slug' => Str::slug($v['title']) . '-' . Str::lower(Str::random(4)),
             'donation_package_id' => $v['donation_package_id'] ?? null,
-            'summary' => $v['summary'] ?? null,
-            'content' => $v['content'] ?? $v['summary'] ?? null,
+            'summary' => $cleanSummary ? RichText::plainSummary($cleanSummary, 300) : null,
+            'content' => $cleanContent,
             'cover_image' => $cover,
             'target_amount' => $v['target_amount'],
             'collected_amount' => $v['collected_amount'] ?? 0,
@@ -356,11 +364,14 @@ class MasterContentController extends Controller
             $cover = $request->file('cover_image')->store('campaigns', 'public');
         }
 
+        $cleanSummary = RichText::sanitizeHtml($v['summary'] ?? '') ?: null;
+        $cleanContent = RichText::sanitizeHtml($v['content'] ?? $v['summary'] ?? '') ?: null;
+
         $campaign->update([
             'title' => $v['title'],
             'donation_package_id' => $v['donation_package_id'] ?? null,
-            'summary' => $v['summary'] ?? null,
-            'content' => $v['content'] ?? $v['summary'] ?? null,
+            'summary' => $cleanSummary ? RichText::plainSummary($cleanSummary, 300) : null,
+            'content' => $cleanContent,
             'cover_image' => $cover,
             'target_amount' => $v['target_amount'],
             'collected_amount' => $v['collected_amount'] ?? $campaign->collected_amount,
@@ -409,12 +420,14 @@ class MasterContentController extends Controller
             ? $request->file('cover_image')->store('articles', 'public')
             : null;
 
+        $cleanContent = RichText::sanitizeHtml($v['content']);
+
         Article::query()->create([
             'title' => $v['title'],
             'slug' => Str::slug($v['title']) . '-' . Str::lower(Str::random(4)),
             'category' => $v['category'],
-            'excerpt' => ! empty($v['excerpt']) ? $v['excerpt'] : Str::limit(strip_tags($v['content']), 160),
-            'content' => $v['content'],
+            'excerpt' => ! empty($v['excerpt']) ? $v['excerpt'] : RichText::plainSummary($cleanContent, 160),
+            'content' => $cleanContent,
             'cover_image' => $cover,
             'status' => $v['status'] ?? 'published',
             'published_at' => now(),
@@ -443,11 +456,13 @@ class MasterContentController extends Controller
             $cover = $request->file('cover_image')->store('articles', 'public');
         }
 
+        $cleanContent = RichText::sanitizeHtml($v['content']);
+
         $article->update([
             'title' => $v['title'],
             'category' => $v['category'],
-            'excerpt' => ! empty($v['excerpt']) ? $v['excerpt'] : Str::limit(strip_tags($v['content']), 160),
-            'content' => $v['content'],
+            'excerpt' => ! empty($v['excerpt']) ? $v['excerpt'] : RichText::plainSummary($cleanContent, 160),
+            'content' => $cleanContent,
             'cover_image' => $cover,
             'status' => $v['status'],
             'published_at' => $article->published_at ?? now(),
@@ -585,6 +600,8 @@ class MasterContentController extends Controller
             'institution_whatsapp' => ['required', 'string', 'max:40'],
             'institution_bank_info' => ['required', 'string', 'max:255'],
         ]);
+
+        $v['about_description'] = RichText::sanitizeHtml($v['about_description']);
 
         foreach ($v as $key => $val) {
             Setting::setValue($key, $val, 'general', false);

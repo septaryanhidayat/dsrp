@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/formatted_ai_text.dart';
 import '../widgets/mobile_frame.dart';
 import 'faq_screen.dart';
 import 'zakat_screen.dart';
@@ -243,7 +244,6 @@ class _HomeTabState extends State<HomeTab> {
                 child: Column(
                   children: [
                     Container(
-                      height: 175,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(18),
@@ -257,35 +257,40 @@ class _HomeTabState extends State<HomeTab> {
                         ],
                       ),
                       clipBehavior: Clip.antiAlias,
-                      child: Stack(
-                        children: [
-                          PageView.builder(
-                            controller: _bannerCtrl,
-                            itemCount: _banners.length,
-                            onPageChanged: (idx) => setState(() => _bannerIndex = idx),
-                            itemBuilder: (_, idx) => Image.asset(_banners[idx], fit: BoxFit.cover),
-                          ),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: IconButton(
-                              onPressed: () {
-                                final prev = (_bannerIndex - 1 + _banners.length) % _banners.length;
-                                _bannerCtrl.animateToPage(prev, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                              },
-                              icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 28),
+                      child: AspectRatio(
+                        aspectRatio: 1280 / 669,
+                        child: Stack(
+                          children: [
+                            PageView.builder(
+                              controller: _bannerCtrl,
+                              itemCount: _banners.length,
+                              onPageChanged: (idx) => setState(() => _bannerIndex = idx),
+                              itemBuilder: (_, idx) => Image.asset(_banners[idx], fit: BoxFit.contain),
                             ),
-                          ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: IconButton(
-                              onPressed: () {
-                                final next = (_bannerIndex + 1) % _banners.length;
-                                _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-                              },
-                              icon: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 28),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: IconButton(
+                                style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.25)),
+                                onPressed: () {
+                                  final prev = (_bannerIndex - 1 + _banners.length) % _banners.length;
+                                  _bannerCtrl.animateToPage(prev, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                                },
+                                icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 24),
+                              ),
                             ),
-                          ),
-                        ],
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: IconButton(
+                                style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.25)),
+                                onPressed: () {
+                                  final next = (_bannerIndex + 1) % _banners.length;
+                                  _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+                                },
+                                icon: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 24),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -324,16 +329,16 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               )
             else ...[
-              // 3. Complete 4x2 Quick Menu Grid (All portal & utility menus exposed)
+              // 3. Complete 4x2 Quick Menu Grid (uncropped tile height & icons)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: GridView.count(
                   crossAxisCount: 4,
                   mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
+                  crossAxisSpacing: 8,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  childAspectRatio: 0.86,
+                  childAspectRatio: 0.78,
                   children: [
                     _MenuTile(icon: Icons.send_rounded, label: 'Input Data', onTap: widget.onQuickInput),
                     _MenuTile(icon: Icons.history_rounded, label: 'Riwayat', onTap: widget.onViewHistory),
@@ -467,8 +472,11 @@ class _HomeTabState extends State<HomeTab> {
                             const Divider(),
                             if (_aiModel != null)
                               Text('Model: $_aiModel', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
-                            const SizedBox(height: 4),
-                            Text(_aiCoachingText!, style: const TextStyle(fontSize: 12.5, height: 1.45)),
+                            const SizedBox(height: 6),
+                            FormattedAiText(
+                              text: _aiCoachingText!,
+                              baseStyle: const TextStyle(fontSize: 12.5, height: 1.48, color: Color(0xFF1E293B)),
+                            ),
                           ],
                         ],
                       ),
@@ -504,9 +512,16 @@ class _HomeTabState extends State<HomeTab> {
                             ),
                             child: Row(
                               children: [
-                                ClipRRect(
-                                  borderRadius: BorderRadius.circular(12),
-                                  child: Image.asset(n.asset, width: 78, height: 78, fit: BoxFit.cover),
+                                Container(
+                                  width: 68,
+                                  height: 85,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border.all(color: const Color(0xFFDCE8D8)),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: Image.asset(n.asset, fit: BoxFit.contain),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -546,7 +561,7 @@ class _MenuTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
@@ -557,21 +572,24 @@ class _MenuTile extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: DsrpColors.bgLight,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: DsrpColors.leafBright, width: 1.5),
               ),
-              child: Icon(icon, color: DsrpColors.forest, size: 21),
+              child: Icon(icon, color: DsrpColors.forest, size: 20),
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF444444)),
+            const SizedBox(height: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF334155)),
+              ),
             ),
           ],
         ),

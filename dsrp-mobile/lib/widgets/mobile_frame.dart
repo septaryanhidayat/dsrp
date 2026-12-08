@@ -106,7 +106,14 @@ class DsrpPortalHeader extends StatelessWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: user.profilePhotoUrl != null
-                    ? Image.network(user.profilePhotoUrl!, fit: BoxFit.cover)
+                    ? Image.network(
+                        user.profilePhotoUrl!,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: Image.asset('assets/images/dsrp_logo.png', fit: BoxFit.contain),
+                        ),
+                      )
                     : Padding(
                         padding: const EdgeInsets.all(6),
                         child: Image.asset('assets/images/dsrp_logo.png', fit: BoxFit.contain),

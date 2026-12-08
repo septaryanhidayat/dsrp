@@ -68,7 +68,7 @@
                     <span class="text-[11px] text-slate-500">Model: {{ session('ai_model') }}</span>
                 </div>
             </div>
-            <div class="text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed">{{ session('ai_insight') }}</div>
+            <div class="dsrp-prose text-xs sm:text-sm text-slate-800">{!! \App\Support\RichText::renderAiMarkdown(session('ai_insight')) !!}</div>
         </div>
     @endif
 

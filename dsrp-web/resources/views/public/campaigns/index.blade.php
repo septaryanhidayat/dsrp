@@ -40,7 +40,7 @@
                     </a>
                     <div class="p-3 sm:p-4">
                         <h2 class="font-bold text-slate-900 text-xs sm:text-base mb-1.5 line-clamp-2 min-h-[2.25rem]">{{ $c->title }}</h2>
-                        <p class="hidden sm:block text-xs text-slate-500 line-clamp-2 mb-3">{{ $c->summary }}</p>
+                        <p class="hidden sm:block text-xs text-slate-500 line-clamp-2 mb-3">{{ \App\Support\RichText::plainSummary($c->summary ?: $c->content, 110) }}</p>
                         <div class="w-full h-1.5 sm:h-2 bg-[#eef5ec] rounded-full overflow-hidden mb-1.5">
                             <div class="h-full bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] rounded-full" style="width: {{ $c->progressPercentage() }}%"></div>
                         </div>

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/formatted_ai_text.dart';
 import '../widgets/mobile_frame.dart';
 
 class PembinaTab extends StatefulWidget {
@@ -115,7 +116,10 @@ class _PembinaTabState extends State<PembinaTab> {
                                 ),
                                 if (_aiText != null) ...[
                                   const Divider(),
-                                  Text(_aiText!, style: const TextStyle(fontSize: 12, height: 1.45)),
+                                  FormattedAiText(
+                                    text: _aiText!,
+                                    baseStyle: const TextStyle(fontSize: 12.5, height: 1.48, color: Color(0xFF1E293B)),
+                                  ),
                                 ],
                               ],
                             ),

@@ -26,9 +26,18 @@
             </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-6 text-sm text-slate-700 leading-relaxed whitespace-pre-line">
-            {{ $campaign->content }}
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 dsrp-prose text-sm sm:text-base">
+            {!! \App\Support\RichText::renderRichContent($campaign->content ?: $campaign->summary) !!}
         </div>
+
+        @if($campaign->donationPackage && !empty($campaign->donationPackage->description))
+            <div class="bg-[#f8faf7] rounded-2xl border border-[#dce8d8] p-5">
+                <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#144d17] mb-2">Keterangan Kategori: {{ $campaign->donationPackage->name }}</h3>
+                <div class="dsrp-prose text-xs sm:text-sm">
+                    {!! \App\Support\RichText::renderRichContent($campaign->donationPackage->description) !!}
+                </div>
+            </div>
+        @endif
     </div>
 
     <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 h-fit sticky top-20">

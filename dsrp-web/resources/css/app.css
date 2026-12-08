@@ -11,3 +11,83 @@
     --color-dsrp-green-dark: #007530;
     --color-dsrp-orange: #f7941d;
 }
+
+/* Rich text & formatted AI prose styling (restores elements reset by Tailwind Preflight) */
+.dsrp-prose {
+    color: #334155;
+    line-height: 1.72;
+    word-break: break-word;
+}
+.dsrp-prose p {
+    margin-bottom: 0.75rem;
+}
+.dsrp-prose p:last-child {
+    margin-bottom: 0;
+}
+.dsrp-prose h1,
+.dsrp-prose h2,
+.dsrp-prose h3,
+.dsrp-prose h4 {
+    color: #144d17;
+    font-weight: 800;
+    margin-top: 1.1rem;
+    margin-bottom: 0.45rem;
+    line-height: 1.3;
+}
+.dsrp-prose h1 { font-size: 1.25rem; }
+.dsrp-prose h2 { font-size: 1.1rem; }
+.dsrp-prose h3 { font-size: 1rem; }
+.dsrp-prose h4 { font-size: 0.94rem; }
+.dsrp-prose h1:first-child,
+.dsrp-prose h2:first-child,
+.dsrp-prose h3:first-child {
+    margin-top: 0;
+}
+.dsrp-prose b,
+.dsrp-prose strong {
+    font-weight: 800;
+    color: #0f172a;
+}
+.dsrp-prose i,
+.dsrp-prose em {
+    font-style: italic;
+}
+.dsrp-prose u {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+.dsrp-prose s {
+    text-decoration: line-through;
+}
+.dsrp-prose ul {
+    list-style-type: disc;
+    padding-left: 1.35rem;
+    margin-bottom: 0.85rem;
+}
+.dsrp-prose ol {
+    list-style-type: decimal;
+    padding-left: 1.35rem;
+    margin-bottom: 0.85rem;
+}
+.dsrp-prose li {
+    margin-bottom: 0.3rem;
+}
+.dsrp-prose blockquote {
+    border-left: 4px solid #4caf50;
+    background: #f1f8e9;
+    padding: 0.65rem 0.9rem;
+    border-radius: 0 0.75rem 0.75rem 0;
+    margin: 0.75rem 0;
+    color: #144d17;
+    font-style: italic;
+}
+
+/* Rich-editor contenteditable surface */
+.dsrp-editor-surface:empty::before {
+    content: attr(data-placeholder);
+    color: #94a3b8;
+    pointer-events: none;
+}
+.dsrp-editor-surface:focus {
+    outline: none;
+}
