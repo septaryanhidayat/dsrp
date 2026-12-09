@@ -164,7 +164,7 @@ jobs:
 
           if [ -n "$SHOREBIRD_TOKEN" ] && [ "$HAS_REAL_APP_ID" = true ]; then
             if [ "$SHOREBIRD_MODE" = "release" ]; then
-              shorebird release android --artifact apk --flutter-version=3.44.8 --dart-define=API_BASE_URL="$API_BASE_URL" --json
+              shorebird release android --artifact apk --flutter-version=3.44.8 --dart-define=API_BASE_URL="$API_BASE_URL" --json -- --no-tree-shake-icons
               cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
             elif [ "$SHOREBIRD_MODE" = "patch" ]; then
               shorebird patch android --release-version="$APP_VERSION" --track=stable --dart-define=API_BASE_URL="$API_BASE_URL" --json
@@ -175,7 +175,7 @@ jobs:
                 shorebird patch android --release-version="$APP_VERSION" --track=stable --dart-define=API_BASE_URL="$API_BASE_URL" --json
               else
                 echo "No Shorebird base release found for $APP_VERSION yet — creating base release APK..."
-                shorebird release android --artifact apk --flutter-version=3.44.8 --dart-define=API_BASE_URL="$API_BASE_URL" --json
+                shorebird release android --artifact apk --flutter-version=3.44.8 --dart-define=API_BASE_URL="$API_BASE_URL" --json -- --no-tree-shake-icons
                 cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
               fi
             fi

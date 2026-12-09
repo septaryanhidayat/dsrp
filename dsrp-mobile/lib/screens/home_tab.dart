@@ -403,20 +403,20 @@ class _HomeTabState extends State<HomeTab> {
                     childAspectRatio: widget.onViewPembina != null ? 1.12 : 0.88,
                     children: [
                       _MenuTile(
-                        primaryIcon: Icons.description_rounded,
-                        accentIcon: Icons.check_rounded,
+                        primaryIcon: Icons.send_rounded,
+                        accentIcon: Icons.check_circle_rounded,
                         label: 'Input Donasi',
                         onTap: widget.onQuickInput,
                       ),
                       _MenuTile(
                         primaryIcon: Icons.history_rounded,
-                        accentIcon: Icons.schedule_rounded,
+                        accentIcon: Icons.receipt_long,
                         label: 'Riwayat',
                         onTap: widget.onViewHistory,
                       ),
                       _MenuTile(
                         primaryIcon: Icons.emoji_events_rounded,
-                        accentIcon: Icons.star_rounded,
+                        accentIcon: Icons.trending_up_rounded,
                         swapColors: true,
                         label: 'Peringkat',
                         onTap: widget.onViewRanking,
@@ -424,34 +424,34 @@ class _HomeTabState extends State<HomeTab> {
                       if (widget.onViewPembina != null)
                         _MenuTile(
                           primaryIcon: Icons.groups_rounded,
-                          accentIcon: Icons.shield_rounded,
+                          accentIcon: Icons.verified_user_rounded,
                           swapColors: true,
                           label: 'Kelompok',
                           onTap: widget.onViewPembina!,
                         ),
                       _MenuTile(
-                        primaryIcon: Icons.badge_rounded,
-                        accentIcon: Icons.person_rounded,
+                        primaryIcon: Icons.account_circle_rounded,
+                        accentIcon: Icons.manage_accounts_rounded,
                         label: 'Profil Saya',
                         onTap: widget.onViewProfile,
                       ),
                       _MenuTile(
                         primaryIcon: Icons.calculate_rounded,
-                        accentIcon: Icons.auto_awesome_rounded,
+                        accentIcon: Icons.payments_rounded,
                         label: 'Hitung Zakat',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ZakatScreen()),
                         ),
                       ),
                       _MenuTile(
-                        primaryIcon: Icons.verified_rounded,
-                        accentIcon: Icons.people_rounded,
+                        primaryIcon: Icons.badge_rounded,
+                        accentIcon: Icons.verified_user_rounded,
                         label: 'Relawan',
                         onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
                       ),
                       _MenuTile(
                         primaryIcon: Icons.info_rounded,
-                        accentIcon: Icons.campaign_rounded,
+                        accentIcon: Icons.auto_awesome_rounded,
                         label: 'Info',
                         onTap: () => _showFlyerDialog(
                           title: 'DSRP App v2.0.2',
@@ -461,8 +461,8 @@ class _HomeTabState extends State<HomeTab> {
                         ),
                       ),
                       _MenuTile(
-                        primaryIcon: Icons.forum_rounded,
-                        accentIcon: Icons.question_mark_rounded,
+                        primaryIcon: Icons.help_rounded,
+                        accentIcon: Icons.public_rounded,
                         label: 'Panduan FAQ',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const FaqScreen()),
@@ -587,7 +587,7 @@ class _HomeTabState extends State<HomeTab> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           onPressed: widget.onQuickInput,
-                          icon: const Icon(Icons.add_rounded, size: 17),
+                          icon: const Icon(Icons.add_circle_outline, size: 17),
                           label: const Text('Input Donasi', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
                         ),
                       ),
