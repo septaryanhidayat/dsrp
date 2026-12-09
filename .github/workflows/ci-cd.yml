@@ -133,6 +133,10 @@ jobs:
         with:
           cache: true
 
+      - name: Ensure Android SDK Licenses Accepted (for Shorebird AAB/APK)
+        if: ${{ secrets.SHOREBIRD_TOKEN != '' }}
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+
       - name: Build Android Base APK or Push Shorebird OTA Patch + Web PWA
         working-directory: dsrp-mobile
         env:
@@ -159,16 +163,18 @@ jobs:
 
           if [ -n "$SHOREBIRD_TOKEN" ] && [ "$HAS_REAL_APP_ID" = true ]; then
             if [ "$SHOREBIRD_MODE" = "release" ]; then
-              shorebird release android --artifact apk --dart-define=API_BASE_URL="$API_BASE_URL"
+              shorebird release android --artifact apk --flutter-version=3.44.8 --dart-define=API_BASE_URL="$API_BASE_URL" --json
               cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
             elif [ "$SHOREBIRD_MODE" = "patch" ]; then
-              shorebird patch android --release-version="$APP_VERSION" --dart-define=API_BASE_URL="$API_BASE_URL"
+              shorebird patch android --release-version="$APP_VERSION" --track=stable --dart-define=API_BASE_URL="$API_BASE_URL" --json
             else
-              if shorebird patch android --release-version="$APP_VERSION" --dart-define=API_BASE_URL="$API_BASE_URL"; then
-                echo "Shorebird OTA patch published for $APP_VERSION (no new APK required)."
+              RELEASES_JSON=$(shorebird releases list --platform=android --json || echo "{}")
+              if echo "$RELEASES_JSON" | grep -Fq "\"$APP_VERSION\""; then
+                echo "Found existing Shorebird release $APP_VERSION — publishing OTA patch..."
+                shorebird patch android --release-version="$APP_VERSION" --track=stable --dart-define=API_BASE_URL="$API_BASE_URL" --json
               else
                 echo "No Shorebird base release found for $APP_VERSION yet — creating base release APK..."
-                shorebird release android --artifact apk --dart-define=API_BASE_URL="$API_BASE_URL"
+                shorebird release android --artifact apk --flutter-version=3.44.8 --dart-define=API_BASE_URL="$API_BASE_URL" --json
                 cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
               fi
             fi
