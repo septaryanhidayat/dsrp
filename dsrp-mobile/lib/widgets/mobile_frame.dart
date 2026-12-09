@@ -194,7 +194,7 @@ class DsrpPortalHeader extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              _StatCol(label: 'CAPAIAN', value: DsrpFormat.rupiah(total)),
+              _StatCol(label: 'CAPAIAN SAYA', value: DsrpFormat.rupiah(total)),
               const SizedBox(width: 8),
               _StatCol(label: 'TARGET', value: '$pct%'),
               const SizedBox(width: 8),

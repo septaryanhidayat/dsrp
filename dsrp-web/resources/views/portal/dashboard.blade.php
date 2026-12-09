@@ -87,82 +87,82 @@
         </div>
     </div>
 
-    {{-- 2. Quick Menu Card (All portal & utility menus exposed uniformly) --}}
+    {{-- 2. Quick Menu Card (Dual-tone Hijau + Oranye matching DSRP Main Website) --}}
+    @php
+        $canMonitor = auth()->user()->isAdmin() || auth()->user()->isPembina();
+        $quickMenus = [
+            [
+                'label' => 'Input Donasi',
+                'href' => route('portal.donations.create'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><rect x="4" y="6" width="22" height="24" rx="5" fill="#e8f5e9" stroke="#1a5d1a" stroke-width="2"/><path d="M9 13h12M9 18h8" stroke="#4caf50" stroke-width="2.2" stroke-linecap="round"/><circle cx="26" cy="24" r="7" fill="#ff8a00"/><path d="M23.2 24l1.9 2 3.4-3.6" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            ],
+            [
+                'label' => 'Riwayat',
+                'href' => route('portal.history'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><circle cx="18" cy="18" r="11.5" fill="#f1f8e9" stroke="#1a5d1a" stroke-width="2"/><path d="M18 11.5v7l4.5 2.5" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M7.5 13L5.5 17l4.5.8" stroke="#4caf50" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+            ],
+            [
+                'label' => 'Peringkat',
+                'href' => route('portal.ranking'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><path d="M11 8h14v7a7 7 0 0 1-14 0V8z" fill="#ff8a00" stroke="#e65100" stroke-width="1.8"/><path d="M11 11H7.5a2.5 2.5 0 0 0 0 5H11M25 11h3.5a2.5 2.5 0 0 1 0 5H25" stroke="#1a5d1a" stroke-width="2" stroke-linecap="round"/><path d="M18 22v5m-5 2.5h10" stroke="#1a5d1a" stroke-width="2.2" stroke-linecap="round"/><circle cx="18" cy="13.5" r="2.2" fill="#fff8e1"/></svg>',
+            ],
+        ];
+        if ($canMonitor) {
+            $quickMenus[] = [
+                'label' => 'Kelompok',
+                'href' => route('portal.pembina'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><circle cx="18" cy="12" r="4.5" fill="#ff8a00" stroke="#e65100" stroke-width="1.6"/><path d="M10.5 27.5c0-4.2 3.4-7 7.5-7s7.5 2.8 7.5 7" fill="#fff3e0" stroke="#ff8a00" stroke-width="2" stroke-linecap="round"/><circle cx="9.5" cy="15" r="3" fill="#4caf50"/><circle cx="26.5" cy="15" r="3" fill="#4caf50"/><path d="M5 26c.4-3 2.5-5 5-5.3M31 26c-.4-3-2.5-5-5-5.3" stroke="#1a5d1a" stroke-width="2" stroke-linecap="round"/></svg>',
+            ];
+        }
+        $quickMenus = array_merge($quickMenus, [
+            [
+                'label' => 'Profil Saya',
+                'href' => route('portal.profile'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><rect x="5" y="7" width="26" height="22" rx="5" fill="#f1f8e9" stroke="#1a5d1a" stroke-width="2"/><circle cx="13.5" cy="16" r="3.5" fill="#ff8a00"/><path d="M8.5 24.5c.8-2.8 2.8-4 5-4s4.2 1.2 5 4" stroke="#1a5d1a" stroke-width="2" stroke-linecap="round"/><path d="M21.5 14h6m-6 4.5h4.5" stroke="#4caf50" stroke-width="2.2" stroke-linecap="round"/></svg>',
+            ],
+            [
+                'label' => 'Hitung Zakat',
+                'href' => route('public.zakat'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><rect x="7" y="5" width="22" height="26" rx="4.5" fill="#e8f5e9" stroke="#1a5d1a" stroke-width="2"/><rect x="11" y="9" width="14" height="5.5" rx="1.5" fill="#ff8a00"/><circle cx="12.5" cy="19.5" r="1.6" fill="#1a5d1a"/><circle cx="18" cy="19.5" r="1.6" fill="#1a5d1a"/><circle cx="23.5" cy="19.5" r="1.6" fill="#ff8a00"/><circle cx="12.5" cy="25" r="1.6" fill="#4caf50"/><circle cx="18" cy="25" r="1.6" fill="#4caf50"/><circle cx="23.5" cy="25" r="1.6" fill="#ff8a00"/></svg>',
+            ],
+            [
+                'label' => 'Relawan',
+                'href' => route('public.volunteers'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><path d="M18 5l3.5 2.5L26 7l1 4.2 3 3-2 4 .5 4.3-4.2 1.5L21 28l-3-2-3 2-3.3-4L7.5 22.5 8 18.2l-2-4 3-3L10 7l4.5.5L18 5z" fill="#f1f8e9" stroke="#4caf50" stroke-width="1.8"/><circle cx="18" cy="15" r="3.3" fill="#ff8a00"/><path d="M12.5 23.5c1-2.5 3-3.8 5.5-3.8s4.5 1.3 5.5 3.8" stroke="#1a5d1a" stroke-width="2" stroke-linecap="round"/></svg>',
+            ],
+            [
+                'label' => 'Info',
+                'onclick' => 'showAppInfo()',
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><circle cx="18" cy="18" r="12" fill="#e8f5e9" stroke="#1a5d1a" stroke-width="2"/><circle cx="18" cy="12" r="2" fill="#ff8a00"/><path d="M18 16.5v8.5" stroke="#1a5d1a" stroke-width="2.6" stroke-linecap="round"/><circle cx="27.5" cy="9.5" r="3" fill="#ff8a00"/></svg>',
+            ],
+            [
+                'label' => 'Panduan FAQ',
+                'href' => route('portal.faq'),
+                'svg' => '<svg viewBox="0 0 36 36" class="w-8 h-8" fill="none"><path d="M7 9a4 4 0 0 1 4-4h14a4 4 0 0 1 4 4v12a4 4 0 0 1-4 4H15l-6 5v-5H11a4 4 0 0 1-4-4V9z" fill="#f1f8e9" stroke="#1a5d1a" stroke-width="2" stroke-linejoin="round"/><path d="M15.2 12.2a2.9 2.9 0 0 1 5.6 1c0 1.8-2.8 2.2-2.8 4" stroke="#ff8a00" stroke-width="2.4" stroke-linecap="round"/><circle cx="18" cy="20.6" r="1.5" fill="#ff8a00"/></svg>',
+            ],
+        ]);
+    @endphp
     <section class="bg-white rounded-[20px] p-4 sm:p-5 border border-[#dce8d8] shadow-[0_6px_22px_rgba(26,93,26,0.05)]">
-        <div class="grid grid-cols-3 sm:grid-cols-4 {{ (auth()->user()->isAdmin() || auth()->user()->isPembina()) ? 'lg:grid-cols-8' : 'lg:grid-cols-7' }} gap-2.5 sm:gap-3">
-            <a href="{{ route('portal.donations.create') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-paper-plane"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Input Donasi</span>
-            </a>
-
-            <a href="{{ route('portal.history') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-history"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Riwayat</span>
-            </a>
-
-            <a href="{{ route('portal.ranking') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-trophy"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Peringkat</span>
-            </a>
-
-            @if(auth()->user()->isAdmin() || auth()->user()->isPembina())
-                <a href="{{ route('portal.pembina') }}"
-                   class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                    <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#fff8ed] border-2 border-[#ff9800] flex items-center justify-center text-[#e65100] text-lg group-hover:scale-105 transition">
-                        <i class="fas fa-users-viewfinder"></i>
-                    </div>
-                    <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Kelompok</span>
-                </a>
-            @endif
-
-            <a href="{{ route('portal.profile') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-user-circle"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Profil Saya</span>
-            </a>
-
-            <a href="{{ route('public.zakat') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-calculator"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Hitung Zakat</span>
-            </a>
-
-            <a href="{{ route('public.volunteers') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-id-card"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Relawan</span>
-            </a>
-
-            <button type="button" onclick="showAppInfo()"
-                    class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block w-full cursor-pointer">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-info-circle"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Info</span>
-            </button>
-
-            <a href="{{ route('portal.faq') }}"
-               class="group p-2.5 rounded-2xl hover:bg-[#f8faf7] text-center transition block lg:hidden">
-                <div class="w-12 h-12 sm:w-13 sm:h-13 mx-auto mb-1.5 rounded-2xl bg-[#f1f8e9] border-2 border-[#7ed321] flex items-center justify-center text-[#1a5d1a] text-lg group-hover:scale-105 transition">
-                    <i class="fas fa-question-circle"></i>
-                </div>
-                <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a]">Panduan FAQ</span>
-            </a>
+        <div class="grid {{ $canMonitor ? 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-9' : 'grid-cols-4 lg:grid-cols-8' }} gap-2.5 sm:gap-3">
+            @foreach($quickMenus as $qm)
+                @if(!empty($qm['onclick']))
+                    <button type="button" onclick="{{ $qm['onclick'] }}"
+                            class="group p-2 rounded-2xl hover:bg-[#f8faf7] text-center transition block w-full cursor-pointer">
+                        <div class="w-13 h-13 mx-auto mb-1.5 rounded-2xl bg-gradient-to-br from-[#fffdf7] via-[#f4fbe9] to-[#e8f5e9] border-2 border-[#7ed321] shadow-[0_3px_10px_rgba(26,93,26,0.08)] flex items-center justify-center group-hover:scale-105 group-hover:border-[#ff8a00] transition">
+                            {!! $qm['svg'] !!}
+                        </div>
+                        <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a] block truncate">{{ $qm['label'] }}</span>
+                    </button>
+                @else
+                    <a href="{{ $qm['href'] }}"
+                       class="group p-2 rounded-2xl hover:bg-[#f8faf7] text-center transition block">
+                        <div class="w-13 h-13 mx-auto mb-1.5 rounded-2xl bg-gradient-to-br from-[#fffdf7] via-[#f4fbe9] to-[#e8f5e9] border-2 border-[#7ed321] shadow-[0_3px_10px_rgba(26,93,26,0.08)] flex items-center justify-center group-hover:scale-105 group-hover:border-[#ff8a00] transition">
+                            {!! $qm['svg'] !!}
+                        </div>
+                        <span class="text-xs font-bold text-slate-700 group-hover:text-[#1a5d1a] block truncate">{{ $qm['label'] }}</span>
+                    </a>
+                @endif
+            @endforeach
         </div>
     </section>
 

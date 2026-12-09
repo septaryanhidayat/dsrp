@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/dsrp_dual_tone_icon.dart';
 import '../widgets/formatted_ai_text.dart';
 import '../widgets/mobile_frame.dart';
 import '../widgets/update_patch_banner.dart';
@@ -220,8 +221,12 @@ class _HomeTabState extends State<HomeTab> {
     final gStats = _dashboard?['global_stats'] as Map<String, dynamic>? ?? {};
     final gTotal = (gStats['total_collected'] as num?) ?? 0;
     final gTarget = (gStats['target'] as num?) ?? 150000000;
-    final gTargetJt = gTarget > 0 ? (gTarget / 1000000).round() : 0;
     final gPct = ((gStats['percentage'] as num?)?.toDouble() ?? 0).clamp(0.0, 100.0);
+    final uTotal = (uStats['total_collected'] as num?) ?? 0;
+    final uTx = (uStats['transaction_count'] as num?) ?? 0;
+    final uPct = uStats['percentage'] ?? 0;
+    final recentDonations = (_dashboard?['recent_donations'] as List<dynamic>? ?? []);
+    final topLeaderboard = (_dashboard?['top_leaderboard'] as List<dynamic>? ?? []);
 
     return SafeArea(
       top: false,
@@ -242,7 +247,32 @@ class _HomeTabState extends State<HomeTab> {
             // 1b. Game-Style In-App Patch Download / Restart Banner (when active)
             const AppUpdateFloatingBanner(),
 
-            const SizedBox(height: 14),
+            // 1c. Horizontal Sub-Navigation Pill Strip (matching Web Portal)
+            Container(
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFFDCE8D8)),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _SubNavPill(icon: Icons.home_rounded, label: 'Beranda', active: true, onTap: _loadData),
+                    _SubNavPill(icon: Icons.send_rounded, label: 'Input Donasi', onTap: widget.onQuickInput),
+                    _SubNavPill(icon: Icons.history_rounded, label: 'Riwayat', onTap: widget.onViewHistory),
+                    _SubNavPill(icon: Icons.emoji_events_rounded, label: 'Peringkat', onTap: widget.onViewRanking),
+                    if (widget.onViewPembina != null)
+                      _SubNavPill(icon: Icons.groups_rounded, label: 'Kelompok', onTap: widget.onViewPembina!),
+                    _SubNavPill(icon: Icons.account_circle_rounded, label: 'Profil', onTap: widget.onViewProfile),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 12),
 
             // 2. White-Framed Banner Carousel Slider with Chevrons & Dots
             Padding(
@@ -347,7 +377,7 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               )
             else ...[
-              // 3. Unified White Quick-Menu Card (4x2 Grid matching Web Portal)
+              // 3. Unified White Quick-Menu Card (Dual-Tone Green + Orange icons matching Main Web)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Container(
@@ -355,44 +385,73 @@ class _HomeTabState extends State<HomeTab> {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE6EFE3)),
+                    border: Border.all(color: const Color(0xFFDCE8D8)),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 14,
+                        color: DsrpColors.primaryDark.withValues(alpha: 0.05),
+                        blurRadius: 16,
                         offset: const Offset(0, 4),
                       ),
                     ],
                   ),
                   child: GridView.count(
-                    crossAxisCount: 4,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 4,
+                    crossAxisCount: widget.onViewPembina != null ? 3 : 4,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 6,
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: 0.90,
+                    childAspectRatio: widget.onViewPembina != null ? 1.12 : 0.88,
                     children: [
-                      _MenuTile(icon: Icons.send_rounded, label: 'Input Data', onTap: widget.onQuickInput),
-                      _MenuTile(icon: Icons.history_rounded, label: 'Riwayat', onTap: widget.onViewHistory),
-                      _MenuTile(icon: Icons.trending_up_rounded, label: 'Ranking', onTap: widget.onViewRanking),
-                      if (widget.onViewPembina != null)
-                        _MenuTile(icon: Icons.groups_rounded, label: 'Kelompok', onTap: widget.onViewPembina!)
-                      else
-                        _MenuTile(icon: Icons.account_circle_rounded, label: 'Profil', onTap: widget.onViewProfile),
                       _MenuTile(
-                        icon: Icons.calculate_rounded,
-                        label: 'Zakat',
+                        primaryIcon: Icons.description_rounded,
+                        accentIcon: Icons.check_rounded,
+                        label: 'Input Donasi',
+                        onTap: widget.onQuickInput,
+                      ),
+                      _MenuTile(
+                        primaryIcon: Icons.history_rounded,
+                        accentIcon: Icons.schedule_rounded,
+                        label: 'Riwayat',
+                        onTap: widget.onViewHistory,
+                      ),
+                      _MenuTile(
+                        primaryIcon: Icons.emoji_events_rounded,
+                        accentIcon: Icons.star_rounded,
+                        swapColors: true,
+                        label: 'Peringkat',
+                        onTap: widget.onViewRanking,
+                      ),
+                      if (widget.onViewPembina != null)
+                        _MenuTile(
+                          primaryIcon: Icons.groups_rounded,
+                          accentIcon: Icons.shield_rounded,
+                          swapColors: true,
+                          label: 'Kelompok',
+                          onTap: widget.onViewPembina!,
+                        ),
+                      _MenuTile(
+                        primaryIcon: Icons.badge_rounded,
+                        accentIcon: Icons.person_rounded,
+                        label: 'Profil Saya',
+                        onTap: widget.onViewProfile,
+                      ),
+                      _MenuTile(
+                        primaryIcon: Icons.calculate_rounded,
+                        accentIcon: Icons.auto_awesome_rounded,
+                        label: 'Hitung Zakat',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const ZakatScreen()),
                         ),
                       ),
                       _MenuTile(
-                        icon: Icons.badge_rounded,
+                        primaryIcon: Icons.verified_rounded,
+                        accentIcon: Icons.people_rounded,
                         label: 'Relawan',
                         onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
                       ),
                       _MenuTile(
-                        icon: Icons.info_rounded,
+                        primaryIcon: Icons.info_rounded,
+                        accentIcon: Icons.campaign_rounded,
                         label: 'Info',
                         onTap: () => _showFlyerDialog(
                           title: 'DSRP App v2.0.2',
@@ -402,8 +461,9 @@ class _HomeTabState extends State<HomeTab> {
                         ),
                       ),
                       _MenuTile(
-                        icon: Icons.help_rounded,
-                        label: 'FAQ',
+                        primaryIcon: Icons.forum_rounded,
+                        accentIcon: Icons.question_mark_rounded,
+                        label: 'Panduan FAQ',
                         onTap: () => Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => const FaqScreen()),
                         ),
@@ -413,60 +473,123 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ),
 
-              const SizedBox(height: 18),
+              const SizedBox(height: 16),
 
-              // 4. Global Progress Card matching 2. Home User (Mobile).png
+              // 4. Progress Global DSRP Card (Matching Web Portal 1:1)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFF0F4F0)),
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 14)],
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFDCE8D8)),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 12)],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'PENGHIMPUNAN BERSAMA',
+                                  style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: DsrpColors.green, letterSpacing: 0.5),
+                                ),
+                                Text(
+                                  'Progress Global DSRP',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                            decoration: BoxDecoration(
+                              color: DsrpColors.bgLight,
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFFA5D67A)),
+                            ),
+                            child: Text(
+                              '${gStats['percentage'] ?? 0}% Tercapai',
+                              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        alignment: WrapAlignment.spaceBetween,
                         children: [
                           Text(
                             DsrpFormat.rupiah(gTotal),
-                            style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
+                            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark),
                           ),
-                          const SizedBox(width: 6),
                           Text(
-                            '/ $gTargetJt Jt',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
+                            'Target ${DsrpFormat.rupiah(gTarget)}',
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: Colors.grey.shade600),
                           ),
                         ],
                       ),
                       const SizedBox(height: 12),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: LinearProgressIndicator(
-                          minHeight: 14,
-                          value: (gPct / 100).clamp(0.0, 1.0),
-                          backgroundColor: Colors.grey.shade200,
-                          color: DsrpColors.green,
+                        child: Container(
+                          height: 12,
+                          color: const Color(0xFFEEF5EC),
+                          child: FractionallySizedBox(
+                            alignment: Alignment.centerLeft,
+                            widthFactor: (gPct / 100).clamp(0.0, 1.0),
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                gradient: LinearGradient(
+                                  colors: [DsrpColors.primaryDark, DsrpColors.green, DsrpColors.leafBright],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Divider(height: 1, color: Color(0xFFF1F5F9)),
+                      const SizedBox(height: 10),
+                      Text.rich(
+                        TextSpan(
+                          text: 'Capaian Pribadi: ',
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                          children: [
+                            TextSpan(
+                              text: DsrpFormat.rupiah(uTotal),
+                              style: const TextStyle(fontWeight: FontWeight.w800, color: DsrpColors.primaryDark),
+                            ),
+                            TextSpan(text: ' ($uTx transaksi • $uPct%)'),
+                          ],
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'PENCAPAIAN GLOBAL',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.grey.shade500),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(colors: [DsrpColors.primaryDark, DsrpColors.green]),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.transparent,
+                            shadowColor: Colors.transparent,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          Text(
-                            '${gStats['percentage'] ?? 0}%',
-                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
-                          ),
-                        ],
+                          onPressed: widget.onQuickInput,
+                          icon: const Icon(Icons.add_rounded, size: 17),
+                          label: const Text('Input Donasi', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800)),
+                        ),
                       ),
                     ],
                   ),
@@ -521,15 +644,100 @@ class _HomeTabState extends State<HomeTab> {
 
               const SizedBox(height: 16),
 
-              // 4b. Top 5 Relawan Preview Card (Matching Web Portal Dashboard)
-              if ((_dashboard?['top_leaderboard'] as List<dynamic>? ?? []).isNotEmpty) ...[
+              // 4b. Setoran Terbaru Saya (Order matches Web Portal Dashboard)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFDCE8D8)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text('Setoran Terbaru Saya', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark)),
+                          TextButton(
+                            onPressed: widget.onViewHistory,
+                            child: const Text('Lihat Semua →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: DsrpColors.green)),
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 12, color: Color(0xFFF1F5F9)),
+                      if (recentDonations.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Center(
+                            child: Text('Belum ada transaksi pribadi tercatat.', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                          ),
+                        )
+                      else
+                        ...recentDonations.take(5).map((raw) {
+                          final rd = Map<String, dynamic>.from(raw as Map);
+                          final status = rd['verification_status']?.toString() ?? 'verified';
+                          final isPending = status == 'pending';
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 7),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(rd['donor_name']?.toString() ?? '-', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                                      Text('${(rd['donation_date']?.toString() ?? '-').split('T').first} • ${rd['payment_channel_name'] ?? ''}', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                    ],
+                                  ),
+                                ),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      DsrpFormat.rupiah((rd['total_amount'] as num?) ?? 0),
+                                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                      decoration: BoxDecoration(
+                                        color: isPending ? const Color(0xFFFFF3E0) : DsrpColors.bgLight,
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Text(
+                                        isPending ? 'Pending' : 'Verified',
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: isPending ? const Color(0xFFE65100) : DsrpColors.primaryDark,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                    ],
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // 4c. Top 5 Relawan DSRP (Matching Web Portal Dashboard)
+              if (topLeaderboard.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Container(
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: const Color(0xFFDCE8D8)),
                     ),
                     child: Column(
@@ -542,29 +750,31 @@ class _HomeTabState extends State<HomeTab> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('PERINGKAT REALTIME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: DsrpColors.orange)),
-                                Text('Top 5 Relawan DSRP', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest)),
+                                Text('Top 5 Relawan DSRP', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark)),
                               ],
                             ),
                             TextButton(
                               onPressed: widget.onViewRanking,
-                              child: const Text('Lengkap →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                              child: const Text('Lengkap →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: DsrpColors.green)),
                             ),
                           ],
                         ),
-                        const Divider(height: 14),
-                        ...(_dashboard!['top_leaderboard'] as List<dynamic>).take(5).map((raw) {
+                        const Divider(height: 12, color: Color(0xFFF1F5F9)),
+                        ...topLeaderboard.take(5).map((raw) {
                           final row = Map<String, dynamic>.from(raw as Map);
                           final rank = row['rank'] ?? '-';
                           final name = row['name']?.toString() ?? '';
                           final halaqah = row['halaqah_name']?.toString() ?? 'Umum';
+                          final txCount = row['transaction_count'] ?? 0;
                           final amount = (row['total_collected'] as num?) ?? 0;
+                          final pct = row['percentage'] ?? 0;
                           final photo = row['profile_photo_url']?.toString();
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 6),
                             child: Row(
                               children: [
                                 SizedBox(
-                                  width: 24,
+                                  width: 26,
                                   child: Text(
                                     '#$rank',
                                     style: TextStyle(
@@ -574,85 +784,52 @@ class _HomeTabState extends State<HomeTab> {
                                     ),
                                   ),
                                 ),
-                                CircleAvatar(
-                                  radius: 17,
-                                  backgroundColor: DsrpColors.bgLight,
-                                  backgroundImage: (photo != null && photo.isNotEmpty) ? NetworkImage(photo) : null,
-                                  child: (photo == null || photo.isEmpty)
-                                      ? Text(
-                                          name.isNotEmpty ? name[0].toUpperCase() : 'R',
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: DsrpColors.bgLight,
+                                    border: Border.all(color: DsrpColors.leafBright, width: 1.3),
+                                  ),
+                                  clipBehavior: Clip.antiAlias,
+                                  child: (photo != null && photo.isNotEmpty)
+                                      ? Image.network(
+                                          photo,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => Center(
+                                            child: Text(
+                                              name.isNotEmpty ? name[0].toUpperCase() : 'R',
+                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                            ),
+                                          ),
                                         )
-                                      : null,
+                                      : Center(
+                                          child: Text(
+                                            name.isNotEmpty ? name[0].toUpperCase() : 'R',
+                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                          ),
+                                        ),
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                                      Text(halaqah, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
+                                      Text('$halaqah • ${txCount}x', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
                                     ],
                                   ),
                                 ),
-                                Text(
-                                  DsrpFormat.rupiah(amount),
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
-                                ),
-                              ],
-                            ),
-                          );
-                        }),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-              ],
-
-              // 4c. Setoran Terbaru Saya (Matching Web Portal Dashboard)
-              if ((_dashboard?['recent_donations'] as List<dynamic>? ?? []).isNotEmpty) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFDCE8D8)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('Setoran Terbaru Saya', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest)),
-                            TextButton(
-                              onPressed: widget.onViewHistory,
-                              child: const Text('Riwayat →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                            ),
-                          ],
-                        ),
-                        const Divider(height: 14),
-                        ...(_dashboard!['recent_donations'] as List<dynamic>).take(4).map((raw) {
-                          final rd = Map<String, dynamic>.from(raw as Map);
-                          return Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(rd['donor_name']?.toString() ?? '-', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                                      Text('${rd['donation_date'] ?? '-'} • ${rd['payment_channel_name'] ?? ''}', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
-                                    ],
-                                  ),
-                                ),
-                                Text(
-                                  DsrpFormat.rupiah((rd['total_amount'] as num?) ?? 0),
-                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      DsrpFormat.rupiah(amount),
+                                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark),
+                                    ),
+                                    Text('$pct%', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: DsrpColors.green)),
+                                  ],
                                 ),
                               ],
                             ),
@@ -671,11 +848,20 @@ class _HomeTabState extends State<HomeTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Informasi Terkini',
-                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF1F2937)),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Informasi Terkini',
+                          style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF1F2937)),
+                        ),
+                        TextButton(
+                          onPressed: () => launchUrl(Uri.parse('https://dsrp.or.id/program'), mode: LaunchMode.externalApplication),
+                          child: const Text('Semua Program →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: DsrpColors.green)),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     for (var i = 0; i < _infoCards.length; i += 2) ...[
                       if (i > 0) const SizedBox(height: 12),
                       IntrinsicHeight(
@@ -817,15 +1003,15 @@ class _NewsPosterCard extends StatelessWidget {
                     const Row(
                       children: [
                         Text(
-                          'Info Detail',
+                          'Lihat Flyer',
                           style: TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
-                            color: DsrpColors.orange,
+                            color: DsrpColors.green,
                           ),
                         ),
                         SizedBox(width: 3),
-                        Icon(Icons.arrow_forward_rounded, size: 12, color: DsrpColors.orange),
+                        Icon(Icons.arrow_forward_rounded, size: 12, color: DsrpColors.green),
                       ],
                     ),
                   ],
@@ -839,11 +1025,67 @@ class _NewsPosterCard extends StatelessWidget {
   }
 }
 
-class _MenuTile extends StatelessWidget {
+class _SubNavPill extends StatelessWidget {
   final IconData icon;
   final String label;
+  final bool active;
   final VoidCallback onTap;
-  const _MenuTile({required this.icon, required this.label, required this.onTap});
+
+  const _SubNavPill({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? DsrpColors.primaryDark : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 15, color: active ? DsrpColors.leafBright : DsrpColors.green),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: active ? Colors.white : const Color(0xFF475569),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MenuTile extends StatelessWidget {
+  final IconData primaryIcon;
+  final IconData accentIcon;
+  final bool swapColors;
+  final String label;
+  final VoidCallback onTap;
+
+  const _MenuTile({
+    required this.primaryIcon,
+    required this.accentIcon,
+    this.swapColors = false,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -851,19 +1093,14 @@ class _MenuTile extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+        padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 2),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: DsrpColors.bgLight,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: DsrpColors.leafBright, width: 1.5),
-              ),
-              child: Icon(icon, color: DsrpColors.forest, size: 21),
+            DsrpDualToneIcon(
+              primaryIcon: primaryIcon,
+              accentIcon: accentIcon,
+              swapColors: swapColors,
             ),
             const SizedBox(height: 6),
             Flexible(
