@@ -111,6 +111,8 @@ jobs:
   build-android-apk:
     name: Build & Publish Android APK / Shorebird OTA
     runs-on: ubuntu-latest
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
     steps:
       - uses: actions/checkout@v4
 
@@ -128,13 +130,13 @@ jobs:
           cache: true
 
       - name: Setup Shorebird CLI (when SHOREBIRD_TOKEN is configured)
-        if: ${{ secrets.SHOREBIRD_TOKEN != '' }}
+        if: env.SHOREBIRD_TOKEN != ''
         uses: shorebirdtech/setup-shorebird@v1
         with:
           cache: true
 
       - name: Ensure Android SDK Licenses Accepted (for Shorebird AAB/APK)
-        if: ${{ secrets.SHOREBIRD_TOKEN != '' }}
+        if: env.SHOREBIRD_TOKEN != ''
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Build Android Base APK or Push Shorebird OTA Patch + Web PWA
@@ -142,9 +144,8 @@ jobs:
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
           WEB_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
-          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
           SHOREBIRD_APP_ID: ${{ vars.SHOREBIRD_APP_ID }}
-          SHOREBIRD_MODE: ${{ inputs.shorebird_mode || 'auto' }}
+          SHOREBIRD_MODE: ${{ github.event.inputs.shorebird_mode || 'auto' }}
         run: |
           mkdir -p ../release-assets
           flutter pub get
@@ -188,11 +189,11 @@ jobs:
           (cd build/web && zip -r ../../../release-assets/dsrp-web-pwa.zip .)
 
       - name: Upload APK Workflow Artifact (if generated)
-        if: ${{ hashFiles('release-assets/dsrp-relawan.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: dsrp-relawan-apk
           path: release-assets/dsrp-relawan.apk
+          if-no-files-found: ignore
 
       - name: Publish Release Assets to GitHub Releases
         uses: softprops/action-gh-release@v2
