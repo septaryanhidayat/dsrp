@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
+import '../services/app_updater_service.dart';
 import '../widgets/mobile_frame.dart';
+import '../widgets/update_patch_banner.dart';
 import 'donate_tab.dart';
 import 'faq_screen.dart';
 import 'history_tab.dart';
@@ -33,6 +35,12 @@ class _MainShellState extends State<MainShell> {
   int _refreshNonce = 0;
   Map<String, dynamic> _userStats = {};
   DonationModel? _editingDonation;
+
+  @override
+  void initState() {
+    super.initState();
+    AppUpdaterService.instance.checkForUpdates(interactive: false);
+  }
 
   void _navigateTo(int idx) {
     setState(() => _currentIndex = idx);
@@ -166,6 +174,14 @@ class _MainShellState extends State<MainShell> {
                       onTap: () {
                         Navigator.pop(ctx);
                         launchUrl(Uri.parse('https://dsrp.or.id'), mode: LaunchMode.externalApplication);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.system_update_alt_rounded,
+                      label: 'Pembaruan Aplikasi (OTA)',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        showAppUpdaterDialog(context);
                       },
                     ),
                   ],

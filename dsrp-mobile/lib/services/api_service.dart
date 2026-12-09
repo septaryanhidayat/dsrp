@@ -218,6 +218,19 @@ class ApiService {
     }
   }
 
+  Future<AppMetaInfo> getAppMeta() async {
+    try {
+      final dio = await _client();
+      final res = await dio.get('/app-meta');
+      if (res.data is Map) {
+        return AppMetaInfo.fromJson(Map<String, dynamic>.from(res.data as Map));
+      }
+      throw ApiException('Format metadata aplikasi tidak valid.');
+    } catch (e) {
+      throw ApiException(_extractError(e));
+    }
+  }
+
   Future<Map<String, dynamic>> getMasterData() async {
     try {
       final dio = await _client();
@@ -237,6 +250,23 @@ class ApiService {
         'banners': raw['banners'] is List
             ? List<String>.from((raw['banners'] as List).map((e) => e.toString()))
             : <String>[],
+        'info_cards': raw['info_cards'] is List
+            ? (raw['info_cards'] as List<dynamic>)
+                .whereType<Map>()
+                .map((e) => InfoCardItem.fromJson(Map<String, dynamic>.from(e)))
+                .where((e) => e.title.isNotEmpty)
+                .toList()
+            : <InfoCardItem>[],
+        'faqs': raw['faqs'] is List
+            ? (raw['faqs'] as List<dynamic>)
+                .whereType<Map>()
+                .map((e) => FaqItem.fromJson(Map<String, dynamic>.from(e)))
+                .where((e) => e.question.isNotEmpty)
+                .toList()
+            : <FaqItem>[],
+        'app_meta': raw['app_meta'] is Map
+            ? AppMetaInfo.fromJson(Map<String, dynamic>.from(raw['app_meta'] as Map))
+            : null,
       };
     } catch (e) {
       throw ApiException(_extractError(e));

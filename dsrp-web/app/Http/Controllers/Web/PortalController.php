@@ -189,7 +189,9 @@ class PortalController extends Controller
 
     public function faq(): View
     {
-        return view('portal.faq');
+        return view('portal.faq', [
+            'faqs' => $this->donationService->getFaqs(),
+        ]);
     }
 
     public function invoicePdf(Request $request, Donation $donation): Response

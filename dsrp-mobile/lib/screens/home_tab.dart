@@ -6,6 +6,7 @@ import '../services/api_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/formatted_ai_text.dart';
 import '../widgets/mobile_frame.dart';
+import '../widgets/update_patch_banner.dart';
 import 'faq_screen.dart';
 import 'zakat_screen.dart';
 
@@ -57,34 +58,39 @@ class _HomeTabState extends State<HomeTab> {
     'assets/images/banners/banner_ifthar.webp',
   ];
 
-  static const _newsItems = [
-    (
+  static const List<InfoCardItem> _defaultInfoCards = [
+    InfoCardItem(
       title: 'Mari Berbagi untuk Sesama',
       subtitle: 'Bantu penuhi kebutuhan pangan pokok mereka...',
       detail: 'Uluran tangan Anda melalui paket Sembako Bahagia (Rp 100.000) sangat berarti bagi keluarga pra-sejahtera.',
-      asset: 'assets/images/programs/sembako_bahagia.jpg',
+      imageUrl: 'assets/images/programs/sembako_bahagia.jpg',
+      fallbackAsset: 'assets/images/programs/sembako_bahagia.jpg',
     ),
-    (
+    InfoCardItem(
       title: 'Tunaikan Fidyah bagi Sesama',
       subtitle: 'Sempurnakan kewajiban dengan memberi makan fakir...',
       detail: 'Bayar fidyah Anda dengan mudah dan amanah sebesar Rp 45.000 per hari.',
-      asset: 'assets/images/programs/fidyah.jpg',
+      imageUrl: 'assets/images/programs/fidyah.jpg',
+      fallbackAsset: 'assets/images/programs/fidyah.jpg',
     ),
-    (
+    InfoCardItem(
       title: 'Zakat Fitrah untuk Sesama',
       subtitle: 'Sucikan hati dengan berbagi di hari yang fitri...',
       detail: 'Salurkan zakat fitrah sebesar Rp 37.500 agar para mustahik ikut berbahagia di hari raya.',
-      asset: 'assets/images/programs/zakat_fitrah.jpg',
+      imageUrl: 'assets/images/programs/zakat_fitrah.jpg',
+      fallbackAsset: 'assets/images/programs/zakat_fitrah.jpg',
     ),
-    (
+    InfoCardItem(
       title: 'Berbagi Buka untuk Sesama',
       subtitle: 'Sedekah hidangan berbuka bagi pejuang nafkah...',
       detail: 'Indahnya berbagi paket Ifthar & Sahur Berkah mulai Rp 35.000 per porsi.',
-      asset: 'assets/images/programs/ifthar_sahur.jpg',
+      imageUrl: 'assets/images/programs/ifthar_sahur.jpg',
+      fallbackAsset: 'assets/images/programs/ifthar_sahur.jpg',
     ),
   ];
 
   List<String> _bannerUrls = [];
+  List<InfoCardItem> _infoCards = _defaultInfoCards;
 
   @override
   void initState() {
@@ -124,10 +130,14 @@ class _HomeTabState extends State<HomeTab> {
       final dash = results[0] as Map<String, dynamic>;
       final master = results[2] as Map<String, dynamic>;
       final remoteBanners = (master['banners'] as List<String>?) ?? [];
+      final remoteCards = (master['info_cards'] as List<InfoCardItem>?) ?? [];
       setState(() {
         _dashboard = dash;
         _aiEnabled = results[1] as bool;
         _bannerUrls = remoteBanners;
+        if (remoteCards.isNotEmpty) {
+          _infoCards = remoteCards;
+        }
       });
       final uStats = dash['user_stats'] as Map<String, dynamic>? ?? {};
       widget.onUserStatsLoaded?.call(uStats);
@@ -156,36 +166,49 @@ class _HomeTabState extends State<HomeTab> {
     }
   }
 
-  void _showFlyerDialog({required String title, required String detail, required String asset}) {
+  void _showFlyerDialog({
+    required String title,
+    required String detail,
+    required String imageUrl,
+    String fallbackAsset = 'assets/images/programs/info_grafis.png',
+  }) {
     showDialog<void>(
       context: context,
       builder: (ctx) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         clipBehavior: Clip.antiAlias,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(asset, fit: BoxFit.contain, width: double.infinity),
-            Padding(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                children: [
-                  Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 8),
-                  Text(detail, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.black54)),
-                  const SizedBox(height: 16),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(backgroundColor: DsrpColors.greenDark),
-                      onPressed: () => Navigator.pop(ctx),
-                      child: const Text('Tutup'),
-                    ),
-                  ),
-                ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 360),
+                child: _DynamicPosterImage(
+                  imageUrl: imageUrl,
+                  fallbackAsset: fallbackAsset,
+                ),
               ),
-            ),
-          ],
+              Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  children: [
+                    Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 8),
+                    Text(detail, textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(
+                        style: FilledButton.styleFrom(backgroundColor: DsrpColors.greenDark),
+                        onPressed: () => Navigator.pop(ctx),
+                        child: const Text('Tutup'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -215,6 +238,9 @@ class _HomeTabState extends State<HomeTab> {
               onPembinaTap: widget.onViewPembina,
               onLogoutTap: widget.onLogout,
             ),
+
+            // 1b. Game-Style In-App Patch Download / Restart Banner (when active)
+            const AppUpdateFloatingBanner(),
 
             const SizedBox(height: 14),
 
@@ -369,9 +395,10 @@ class _HomeTabState extends State<HomeTab> {
                         icon: Icons.info_rounded,
                         label: 'Info',
                         onTap: () => _showFlyerDialog(
-                          title: 'DSRP App v2.0',
-                          detail: 'Aplikasi Pelaporan & Penghimpunan ZISWAF Dompet Sosial Robbani Peduli.',
-                          asset: 'assets/images/programs/info_grafis.png',
+                          title: 'DSRP App v2.0.2',
+                          detail: 'Aplikasi Pelaporan & Penghimpunan ZISWAF Dompet Sosial Robbani Peduli dengan pembaruan fitur otomatis (OTA).',
+                          imageUrl: 'assets/images/programs/info_grafis.png',
+                          fallbackAsset: 'assets/images/programs/info_grafis.png',
                         ),
                       ),
                       _MenuTile(
@@ -649,7 +676,7 @@ class _HomeTabState extends State<HomeTab> {
                       style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF1F2937)),
                     ),
                     const SizedBox(height: 12),
-                    for (var i = 0; i < _newsItems.length; i += 2) ...[
+                    for (var i = 0; i < _infoCards.length; i += 2) ...[
                       if (i > 0) const SizedBox(height: 12),
                       IntrinsicHeight(
                         child: Row(
@@ -657,23 +684,25 @@ class _HomeTabState extends State<HomeTab> {
                           children: [
                             Expanded(
                               child: _NewsPosterCard(
-                                item: _newsItems[i],
+                                item: _infoCards[i],
                                 onTap: () => _showFlyerDialog(
-                                  title: _newsItems[i].title,
-                                  detail: _newsItems[i].detail,
-                                  asset: _newsItems[i].asset,
+                                  title: _infoCards[i].title,
+                                  detail: _infoCards[i].detail,
+                                  imageUrl: _infoCards[i].imageUrl,
+                                  fallbackAsset: _infoCards[i].fallbackAsset,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 12),
-                            if (i + 1 < _newsItems.length)
+                            if (i + 1 < _infoCards.length)
                               Expanded(
                                 child: _NewsPosterCard(
-                                  item: _newsItems[i + 1],
+                                  item: _infoCards[i + 1],
                                   onTap: () => _showFlyerDialog(
-                                    title: _newsItems[i + 1].title,
-                                    detail: _newsItems[i + 1].detail,
-                                    asset: _newsItems[i + 1].asset,
+                                    title: _infoCards[i + 1].title,
+                                    detail: _infoCards[i + 1].detail,
+                                    imageUrl: _infoCards[i + 1].imageUrl,
+                                    fallbackAsset: _infoCards[i + 1].fallbackAsset,
                                   ),
                                 ),
                               )
@@ -694,8 +723,32 @@ class _HomeTabState extends State<HomeTab> {
   }
 }
 
+class _DynamicPosterImage extends StatelessWidget {
+  final String imageUrl;
+  final String fallbackAsset;
+  const _DynamicPosterImage({required this.imageUrl, required this.fallbackAsset});
+
+  @override
+  Widget build(BuildContext context) {
+    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+      return Image.network(
+        imageUrl,
+        fit: BoxFit.contain,
+        width: double.infinity,
+        errorBuilder: (_, _, _) => Image.asset(fallbackAsset, fit: BoxFit.contain, width: double.infinity),
+      );
+    }
+    return Image.asset(
+      imageUrl,
+      fit: BoxFit.contain,
+      width: double.infinity,
+      errorBuilder: (_, _, _) => Image.asset(fallbackAsset, fit: BoxFit.contain, width: double.infinity),
+    );
+  }
+}
+
 class _NewsPosterCard extends StatelessWidget {
-  final ({String title, String subtitle, String detail, String asset}) item;
+  final InfoCardItem item;
   final VoidCallback onTap;
   const _NewsPosterCard({required this.item, required this.onTap});
 
@@ -728,7 +781,10 @@ class _NewsPosterCard extends StatelessWidget {
                 aspectRatio: 4 / 5,
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(item.asset, fit: BoxFit.contain),
+                  child: _DynamicPosterImage(
+                    imageUrl: item.imageUrl,
+                    fallbackAsset: item.fallbackAsset,
+                  ),
                 ),
               ),
             ),

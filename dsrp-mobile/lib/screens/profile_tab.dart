@@ -4,8 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
+import '../services/app_updater_service.dart';
 import '../utils/formatters.dart';
 import '../widgets/mobile_frame.dart';
+import '../widgets/update_patch_banner.dart';
 import 'faq_screen.dart';
 import 'zakat_screen.dart';
 
@@ -643,6 +645,25 @@ class _ProfileTabState extends State<ProfileTab> {
                   title: const Text('Pengaturan Server API', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _showServerConfigDialog,
+                ),
+                const Divider(height: 1),
+                ValueListenableBuilder<AppUpdateState>(
+                  valueListenable: AppUpdaterService.instance.state,
+                  builder: (context, s, _) {
+                    final patchDesc = s.currentPatchNumber != null
+                        ? 'v${AppUpdaterService.appVersion} • Patch #${s.currentPatchNumber}'
+                        : 'v${AppUpdaterService.appVersion} • Cek patch fitur otomatis';
+                    return ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: DsrpColors.bgLight,
+                        child: Icon(Icons.system_update_alt_rounded, color: DsrpColors.forest, size: 20),
+                      ),
+                      title: const Text('Cek Pembaruan Aplikasi (OTA)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      subtitle: Text(patchDesc, style: const TextStyle(fontSize: 12)),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => showAppUpdaterDialog(context),
+                    );
+                  },
                 ),
               ],
             ),

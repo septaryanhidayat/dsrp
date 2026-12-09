@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import '../config/app_config.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
+import '../services/app_updater_service.dart';
 import '../widgets/mobile_frame.dart';
+import '../widgets/update_patch_banner.dart';
 
 class LoginScreen extends StatefulWidget {
   final ValueChanged<UserModel> onLoggedIn;
@@ -369,27 +371,38 @@ class _LoginScreenState extends State<LoginScreen> {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.circle, size: 8, color: DsrpColors.orange),
-                                    SizedBox(width: 6),
-                                    Text(
-                                      'DSRP Mobile v2.0.1',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ],
+                              InkWell(
+                                onTap: () => showAppUpdaterDialog(context),
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.14),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
+                                  ),
+                                  child: ValueListenableBuilder<AppUpdateState>(
+                                    valueListenable: AppUpdaterService.instance.state,
+                                    builder: (context, s, _) {
+                                      final patchSuffix =
+                                          s.currentPatchNumber != null ? ' • P${s.currentPatchNumber}' : '';
+                                      return Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(Icons.circle, size: 8, color: DsrpColors.orange),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            'DSRP Mobile v${AppUpdaterService.appVersion}$patchSuffix',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
+                                  ),
                                 ),
                               ),
                               InkWell(

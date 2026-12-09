@@ -250,3 +250,64 @@ class HalaqahGroup {
             .toList(),
       );
 }
+
+class InfoCardItem {
+  final String title;
+  final String subtitle;
+  final String detail;
+  final String imageUrl;
+  final String fallbackAsset;
+
+  const InfoCardItem({
+    required this.title,
+    required this.subtitle,
+    required this.detail,
+    required this.imageUrl,
+    this.fallbackAsset = 'assets/images/programs/info_grafis.png',
+  });
+
+  factory InfoCardItem.fromJson(Map<String, dynamic> json) {
+    final title = json['title']?.toString() ?? '';
+    final subtitle = json['subtitle']?.toString() ?? '';
+    return InfoCardItem(
+      title: title,
+      subtitle: subtitle,
+      detail: json['detail']?.toString() ?? subtitle,
+      imageUrl: json['image_url']?.toString() ?? 'assets/images/programs/info_grafis.png',
+    );
+  }
+}
+
+class FaqItem {
+  final String question;
+  final String answer;
+
+  const FaqItem({required this.question, required this.answer});
+
+  factory FaqItem.fromJson(Map<String, dynamic> json) => FaqItem(
+        question: json['q']?.toString() ?? json['question']?.toString() ?? '',
+        answer: json['a']?.toString() ?? json['answer']?.toString() ?? '',
+      );
+}
+
+class AppMetaInfo {
+  final String latestVersion;
+  final String minVersion;
+  final String apkDownloadUrl;
+  final String releaseNotes;
+
+  const AppMetaInfo({
+    required this.latestVersion,
+    required this.minVersion,
+    required this.apkDownloadUrl,
+    required this.releaseNotes,
+  });
+
+  factory AppMetaInfo.fromJson(Map<String, dynamic> json) => AppMetaInfo(
+        latestVersion: json['latest_version']?.toString() ?? '2.0.2',
+        minVersion: json['min_version']?.toString() ?? '2.0.0',
+        apkDownloadUrl: json['apk_download_url']?.toString() ??
+            'https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk',
+        releaseNotes: json['release_notes']?.toString() ?? '',
+      );
+}

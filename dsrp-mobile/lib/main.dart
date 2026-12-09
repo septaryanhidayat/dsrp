@@ -3,10 +3,12 @@ import 'models/dsrp_models.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'services/api_service.dart';
+import 'services/app_updater_service.dart';
 import 'widgets/mobile_frame.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  AppUpdaterService.instance.initialize();
   runApp(const DsrpApp());
 }
 

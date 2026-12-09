@@ -444,4 +444,55 @@ class DonationService
 
         return $rows;
     }
+
+    /**
+     * Single source of truth for Portal Web & Mobile FAQ entries.
+     *
+     * @return array<int, array{q: string, a: string}>
+     */
+    public function getFaqs(): array
+    {
+        $rawJson = Setting::getValue('portal_faqs_json');
+        if (is_string($rawJson) && trim($rawJson) !== '') {
+            $decoded = json_decode($rawJson, true);
+            if (is_array($decoded)) {
+                $valid = array_values(array_filter(
+                    $decoded,
+                    static fn ($item) => is_array($item) && ! empty($item['q']) && ! empty($item['a'])
+                ));
+                if ($valid !== []) {
+                    return array_map(
+                        static fn (array $item) => [
+                            'q' => (string) $item['q'],
+                            'a' => (string) $item['a'],
+                        ],
+                        $valid
+                    );
+                }
+            }
+        }
+
+        return [
+            [
+                'q' => 'Bagaimana cara input donasi bebas?',
+                'a' => 'Pilih paket "Infaq / Shodaqoh" atau "Zakat Maal" pada pilihan jenis donasi, lalu ketikkan nominal donasi pada kolom Nominal.',
+            ],
+            [
+                'q' => 'Apakah bukti transfer wajib diunggah?',
+                'a' => 'Ya, bukti transfer sangat dianjurkan/wajib diunggah untuk verifikasi admin, kecuali transaksi yang ditandai sebagai Pending.',
+            ],
+            [
+                'q' => 'Bagaimana jika saya salah input data?',
+                'a' => 'Buka menu Riwayat, klik tombol Edit pada kartu transaksi yang ingin diperbaiki, ubah rinciannya, lalu simpan kembali.',
+            ],
+            [
+                'q' => 'Kapan target global diperbarui?',
+                'a' => 'Setiap kali relawan menyimpan laporan baru atau admin memverifikasi transaksi, capaian pribadi, ranking, dan target global langsung diperbarui secara real-time.',
+            ],
+            [
+                'q' => 'Bagaimana cara mengunduh Tanda Terima (Invoice)?',
+                'a' => 'Masuk ke menu Riwayat lalu klik tombol Invoice pada kartu transaksi untuk langsung mengunduh PDF Tanda Terima resmi.',
+            ],
+        ];
+    }
 }

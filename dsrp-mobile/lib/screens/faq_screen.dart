@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../models/dsrp_models.dart';
+import '../services/api_service.dart';
 import '../widgets/mobile_frame.dart';
 
 class FaqScreen extends StatefulWidget {
@@ -9,26 +11,45 @@ class FaqScreen extends StatefulWidget {
 }
 
 class _FaqScreenState extends State<FaqScreen> {
-  final _faqs = const [
-    (
-      q: 'Bagaimana cara input donasi bebas?',
-      a: 'Pilih paket "Infaq / Shodaqoh" atau "Zakat Maal" pada pilihan jenis donasi, lalu isi nominal pada kolom Nominal.',
+  static const List<FaqItem> _defaultFaqs = [
+    FaqItem(
+      question: 'Bagaimana cara input donasi bebas?',
+      answer: 'Pilih paket "Infaq / Shodaqoh" atau "Zakat Maal" pada pilihan jenis donasi, lalu isi nominal pada kolom Nominal.',
     ),
-    (
-      q: 'Apakah bukti transfer wajib diunggah?',
-      a: 'Ya, bukti transfer sangat dianjurkan/wajib diunggah untuk verifikasi admin, kecuali metode pembayaran Pending.',
+    FaqItem(
+      question: 'Apakah bukti transfer wajib diunggah?',
+      answer: 'Ya, bukti transfer sangat dianjurkan/wajib diunggah untuk verifikasi admin, kecuali metode pembayaran Pending.',
     ),
-    (
-      q: 'Bagaimana jika saya salah input data?',
-      a: 'Buka menu Riwayat, ketuk tombol Edit pada kartu transaksi yang ingin diperbaiki, lalu simpan kembali.',
+    FaqItem(
+      question: 'Bagaimana jika saya salah input data?',
+      answer: 'Buka menu Riwayat, ketuk tombol Edit pada kartu transaksi yang ingin diperbaiki, lalu simpan kembali.',
     ),
-    (
-      q: 'Kapan target global diperbarui?',
-      a: 'Setiap kali relawan menyimpan laporan baru, target global dan peringkat relawan langsung diperbarui secara real-time.',
+    FaqItem(
+      question: 'Kapan target global diperbarui?',
+      answer: 'Setiap kali relawan menyimpan laporan baru, target global dan peringkat relawan langsung diperbarui secara real-time.',
     ),
   ];
 
+  List<FaqItem> _faqs = _defaultFaqs;
   int? _openIdx = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncFaqs();
+  }
+
+  Future<void> _syncFaqs() async {
+    try {
+      final master = await ApiService.instance.getMasterData();
+      final remoteFaqs = (master['faqs'] as List<FaqItem>?) ?? [];
+      if (mounted && remoteFaqs.isNotEmpty) {
+        setState(() => _faqs = remoteFaqs);
+      }
+    } catch (_) {
+      // Keep default offline FAQs when unreachable
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +100,7 @@ class _FaqScreenState extends State<FaqScreen> {
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                             color: isOpen ? DsrpColors.green : const Color(0xFFF9F9F9),
                             child: Text(
-                              item.q,
+                              item.question,
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
                                 fontSize: 14.5,
@@ -92,7 +113,7 @@ class _FaqScreenState extends State<FaqScreen> {
                           Padding(
                             padding: const EdgeInsets.all(16),
                             child: Text(
-                              item.a,
+                              item.answer,
                               style: const TextStyle(fontSize: 13.5, color: Color(0xFF555555), height: 1.5),
                             ),
                           ),

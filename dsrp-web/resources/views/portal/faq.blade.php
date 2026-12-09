@@ -4,13 +4,7 @@
 
 @section('content')
 @php
-    $faqs = [
-        ['q' => 'Bagaimana cara input donasi bebas?', 'a' => 'Pilih paket "Infaq / Shodaqoh" atau "Zakat Maal" pada pilihan jenis donasi, lalu ketikkan nominal donasi pada kolom Nominal.'],
-        ['q' => 'Apakah bukti transfer wajib diunggah?', 'a' => 'Ya, bukti transfer sangat dianjurkan/wajib diunggah untuk verifikasi admin, kecuali transaksi yang ditandai sebagai Pending.'],
-        ['q' => 'Bagaimana jika saya salah input data?', 'a' => 'Buka menu Riwayat, klik tombol Edit pada kartu transaksi yang ingin diperbaiki, ubah rinciannya, lalu simpan kembali.'],
-        ['q' => 'Kapan target global diperbarui?', 'a' => 'Setiap kali relawan menyimpan laporan baru atau admin memverifikasi transaksi, capaian pribadi, ranking, dan target global langsung diperbarui secara real-time.'],
-        ['q' => 'Bagaimana cara mengunduh Tanda Terima (Invoice)?', 'a' => 'Masuk ke menu Riwayat lalu klik tombol Invoice pada kartu transaksi untuk langsung mengunduh PDF Tanda Terima resmi.'],
-    ];
+    $faqs = $faqs ?? app(\App\Services\DonationService::class)->getFaqs();
 @endphp
 
 <div class="bg-white rounded-[22px] p-5 sm:p-8 shadow-xs border border-[#dce8d8]">

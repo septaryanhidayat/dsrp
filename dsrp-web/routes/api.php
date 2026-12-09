@@ -9,6 +9,7 @@ use App\Http\Controllers\Web\PublicSiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['ok' => true, 'app' => 'DSRP Laravel 13 API']));
+Route::get('/app-meta', [DashboardController::class, 'appMeta']);
 Route::post('/login', [AuthController::class, 'login']);
 Route::post('/tripay/callback', [PublicSiteController::class, 'tripayCallback']);
 

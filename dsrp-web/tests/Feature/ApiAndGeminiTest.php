@@ -179,4 +179,29 @@ class ApiAndGeminiTest extends TestCase
         $this->assertSame('gemini-3.6-flash', $res->json('model'));
         $this->assertStringContainsString('fallback gemini-3.6-flash', $res->json('analysis'));
     }
+
+    public function test_public_app_meta_and_dynamic_master_data(): void
+    {
+        $this->getJson('/api/app-meta')
+            ->assertOk()
+            ->assertJsonStructure(['latest_version', 'min_version', 'apk_download_url', 'release_notes', 'server_time']);
+
+        $relawan = User::query()->where('email', 'relawan@dsrp.or.id')->firstOrFail();
+
+        $master = $this->actingAs($relawan, 'sanctum')
+            ->getJson('/api/master-data')
+            ->assertOk()
+            ->assertJsonStructure([
+                'packages',
+                'payment_channels',
+                'banners',
+                'info_cards',
+                'articles',
+                'faqs',
+                'app_meta',
+            ]);
+
+        $this->assertNotEmpty($master->json('info_cards'));
+        $this->assertNotEmpty($master->json('faqs'));
+    }
 }

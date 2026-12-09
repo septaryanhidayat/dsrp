@@ -5,6 +5,16 @@ on:
     branches: [ main ]
     tags: [ 'v*' ]
   workflow_dispatch:
+    inputs:
+      shorebird_mode:
+        description: 'Mode Android OTA (auto / release / patch)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - release
+          - patch
 
 permissions:
   contents: write
@@ -99,7 +109,7 @@ jobs:
         uses: actions/deploy-pages@v4
 
   build-android-apk:
-    name: Build & Publish Android APK Release
+    name: Build & Publish Android APK / Shorebird OTA
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -117,34 +127,74 @@ jobs:
           channel: 'stable'
           cache: true
 
-      - name: Build Release APK & cPanel PWA Zip
+      - name: Setup Shorebird CLI (when SHOREBIRD_TOKEN is configured)
+        if: ${{ secrets.SHOREBIRD_TOKEN != '' }}
+        uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Build Android Base APK or Push Shorebird OTA Patch + Web PWA
         working-directory: dsrp-mobile
         env:
           API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
           WEB_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
+          SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+          SHOREBIRD_APP_ID: ${{ vars.SHOREBIRD_APP_ID }}
+          SHOREBIRD_MODE: ${{ inputs.shorebird_mode || 'auto' }}
         run: |
+          mkdir -p ../release-assets
           flutter pub get
-          flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
-          cp build/app/outputs/flutter-apk/app-release.apk ../dsrp-relawan.apk
-          flutter build web --release --base-href="/" --dart-define=API_BASE_URL="$WEB_API_BASE_URL"
-          (cd build/web && zip -r ../../../dsrp-web-pwa.zip .)
 
-      - name: Upload APK Workflow Artifact
+          APP_VERSION=$(grep '^version:' pubspec.yaml | head -n1 | awk '{print $2}' | tr -d '\r')
+          echo "Detected Flutter app version: $APP_VERSION"
+
+          if [ -n "$SHOREBIRD_TOKEN" ] && [ -n "$SHOREBIRD_APP_ID" ]; then
+            printf "app_id: %s\nauto_update: true\n" "$SHOREBIRD_APP_ID" > shorebird.yaml
+          fi
+
+          HAS_REAL_APP_ID=false
+          if [ -f shorebird.yaml ] && ! grep -q "pending-init" shorebird.yaml; then
+            HAS_REAL_APP_ID=true
+          fi
+
+          if [ -n "$SHOREBIRD_TOKEN" ] && [ "$HAS_REAL_APP_ID" = true ]; then
+            if [ "$SHOREBIRD_MODE" = "release" ]; then
+              shorebird release android --artifact apk --dart-define=API_BASE_URL="$API_BASE_URL"
+              cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
+            elif [ "$SHOREBIRD_MODE" = "patch" ]; then
+              shorebird patch android --release-version="$APP_VERSION" --dart-define=API_BASE_URL="$API_BASE_URL"
+            else
+              if shorebird patch android --release-version="$APP_VERSION" --dart-define=API_BASE_URL="$API_BASE_URL"; then
+                echo "Shorebird OTA patch published for $APP_VERSION (no new APK required)."
+              else
+                echo "No Shorebird base release found for $APP_VERSION yet — creating base release APK..."
+                shorebird release android --artifact apk --dart-define=API_BASE_URL="$API_BASE_URL"
+                cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
+              fi
+            fi
+          else
+            echo "SHOREBIRD_TOKEN / real SHOREBIRD_APP_ID not configured yet — building standard release APK..."
+            flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"
+            cp build/app/outputs/flutter-apk/app-release.apk ../release-assets/dsrp-relawan.apk
+          fi
+
+          flutter build web --release --base-href="/" --dart-define=API_BASE_URL="$WEB_API_BASE_URL"
+          (cd build/web && zip -r ../../../release-assets/dsrp-web-pwa.zip .)
+
+      - name: Upload APK Workflow Artifact (if generated)
+        if: ${{ hashFiles('release-assets/dsrp-relawan.apk') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: dsrp-relawan-apk
-          path: dsrp-relawan.apk
+          path: release-assets/dsrp-relawan.apk
 
-      - name: Publish APK & PWA Bundle to GitHub Releases
+      - name: Publish Release Assets to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || 'apk-latest' }}
           name: DSRP Relawan Android APK & PWA
           make_latest: true
-          files: |
-            dsrp-relawan.apk
-            dsrp-web-pwa.zip
+          files: release-assets/*
           body: |
-            Build otomatis aplikasi **DSRP Relawan (Android APK)** dari branch `main`.
-            Unduh file `dsrp-relawan.apk` dan instal di perangkat Android (aktifkan *Install unknown apps*).
-            Pada layar login, gunakan tombol **Atur URL Server API** untuk mengarahkan aplikasi ke server Laravel Anda.
+            Build otomatis aplikasi **DSRP Relawan (Android APK & OTA)** dari branch `main`.
+            Jika **Shorebird OTA** aktif (`SHOREBIRD_TOKEN` & `app_id` terpasang), pembaruan UI/fitur otomatis dikirim sebagai patch ke dalam aplikasi tanpa menimpa APK (APK baru hanya dirilis saat `version:` di `pubspec.yaml` naik).
