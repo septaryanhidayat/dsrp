@@ -5,25 +5,96 @@ namespace App\Services;
 use App\Models\ActivityLog;
 use App\Models\Donation;
 use App\Models\Setting;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Throwable;
 
 class TripayService
 {
-    public function isEnabled(): bool
+    public function isConfigured(): bool
     {
-        return Setting::getValue('tripay_enabled', '0') === '1'
-            && Setting::getValue('tripay_merchant_code', '') !== ''
+        return trim((string) Setting::getValue('tripay_merchant_code', '')) !== ''
             && Setting::hasEncryptedValue('tripay_api_key')
             && Setting::hasEncryptedValue('tripay_private_key');
     }
 
-    public function baseUrl(): string
+    public function isEnabled(): bool
     {
-        return Setting::getValue('tripay_mode', 'sandbox') === 'production'
+        return Setting::getValue('tripay_enabled', '0') === '1'
+            && $this->isConfigured();
+    }
+
+    public function baseUrl(?string $overrideMode = null): string
+    {
+        $mode = $overrideMode ?: (string) Setting::getValue('tripay_mode', 'sandbox');
+
+        return $mode === 'production'
             ? 'https://tripay.co.id/api'
             : 'https://tripay.co.id/api-sandbox';
+    }
+
+    public function clearChannelCache(): void
+    {
+        Cache::forget('dsrp.tripay.channels.sandbox');
+        Cache::forget('dsrp.tripay.channels.production');
+    }
+
+    public function testConnection(
+        ?string $overrideMode = null,
+        ?string $overrideMerchantCode = null,
+        ?string $overrideApiKey = null
+    ): array {
+        $mode = trim((string) ($overrideMode ?: Setting::getValue('tripay_mode', 'sandbox')));
+        $merchantCode = trim((string) ($overrideMerchantCode ?: Setting::getValue('tripay_merchant_code', '')));
+        $apiKey = trim((string) ($overrideApiKey ?: Setting::getValue('tripay_api_key', '')));
+
+        if ($merchantCode === '' || $apiKey === '') {
+            return [
+                'ok' => false,
+                'message' => 'Merchant Code dan Tripay API Key wajib diisi sebelum menguji koneksi.',
+                'channels' => [],
+            ];
+        }
+
+        try {
+            $res = Http::withToken($apiKey)
+                ->timeout(15)
+                ->get($this->baseUrl($mode) . '/merchant/payment-channel');
+
+            if (! $res->successful() || ! $res->json('success')) {
+                $err = $res->json('message') ?? ('HTTP ' . $res->status());
+
+                return [
+                    'ok' => false,
+                    'message' => "Koneksi Tripay ({$mode}) gagal: {$err}. Pastikan Mode Sandbox/Production cocok dan IP server sudah di-whitelist di Dashboard Tripay.",
+                    'channels' => [],
+                ];
+            }
+
+            $channels = collect($res->json('data', []))
+                ->filter(fn (array $ch) => ($ch['active'] ?? false) === true)
+                ->map(fn (array $ch) => [
+                    'code' => $ch['code'] ?? '',
+                    'name' => $ch['name'] ?? ($ch['code'] ?? ''),
+                    'group' => $ch['group'] ?? '',
+                ])
+                ->values()
+                ->all();
+
+            return [
+                'ok' => true,
+                'message' => 'Terhubung ke Tripay (' . strtoupper($mode) . ")! Ditemukan " . count($channels) . ' channel pembayaran aktif.',
+                'channels' => $channels,
+            ];
+        } catch (Throwable $e) {
+            return [
+                'ok' => false,
+                'message' => 'Gagal menghubungi server Tripay: ' . $e->getMessage(),
+                'channels' => [],
+            ];
+        }
     }
 
     public function getPaymentChannels(): array
@@ -32,17 +103,52 @@ class TripayService
             return [];
         }
 
-        $apiKey = (string) Setting::getValue('tripay_api_key');
-        $res = Http::withToken($apiKey)->timeout(15)->get($this->baseUrl() . '/merchant/payment-channel');
+        $mode = trim((string) Setting::getValue('tripay_mode', 'sandbox'));
+        $cacheKey = "dsrp.tripay.channels.{$mode}";
 
-        if (! $res->successful() || ! $res->json('success')) {
-            return [];
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && $cached !== []) {
+            return $cached;
         }
 
-        return collect($res->json('data', []))
-            ->filter(fn (array $ch) => ($ch['active'] ?? false) === true)
-            ->values()
-            ->all();
+        $apiKey = trim((string) Setting::getValue('tripay_api_key'));
+        try {
+            $res = Http::withToken($apiKey)->timeout(15)->get($this->baseUrl($mode) . '/merchant/payment-channel');
+
+            if ($res->successful() && $res->json('success')) {
+                $active = collect($res->json('data', []))
+                    ->filter(fn (array $ch) => ($ch['active'] ?? false) === true)
+                    ->values()
+                    ->all();
+
+                if ($active !== []) {
+                    Cache::put($cacheKey, $active, now()->addMinutes(5));
+
+                    return $active;
+                }
+            }
+        } catch (Throwable) {
+            // Fall through to standard curated Tripay channels below so gateway stays selectable
+        }
+
+        return $this->fallbackChannels();
+    }
+
+    /**
+     * Curated fallback Tripay channel codes when /merchant/payment-channel is temporarily unavailable.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fallbackChannels(): array
+    {
+        return [
+            ['code' => 'QRIS', 'name' => 'QRIS (Semua E-Wallet & Mobile Banking)', 'active' => true],
+            ['code' => 'BSIVA', 'name' => 'BSI Virtual Account', 'active' => true],
+            ['code' => 'BRIVA', 'name' => 'BRI Virtual Account', 'active' => true],
+            ['code' => 'BNIVA', 'name' => 'BNI Virtual Account', 'active' => true],
+            ['code' => 'MANDIRIVA', 'name' => 'Mandiri Virtual Account', 'active' => true],
+            ['code' => 'ALFAMART', 'name' => 'Alfamart', 'active' => true],
+        ];
     }
 
     public function createTransaction(Donation $donation, string $methodCode, string $returnUrl): array
@@ -51,9 +157,9 @@ class TripayService
             throw new RuntimeException('Tripay Payment Gateway belum diaktifkan pada Pengaturan Admin.');
         }
 
-        $merchantCode = (string) Setting::getValue('tripay_merchant_code');
-        $apiKey = (string) Setting::getValue('tripay_api_key');
-        $privateKey = (string) Setting::getValue('tripay_private_key');
+        $merchantCode = trim((string) Setting::getValue('tripay_merchant_code'));
+        $apiKey = trim((string) Setting::getValue('tripay_api_key'));
+        $privateKey = trim((string) Setting::getValue('tripay_private_key'));
 
         $merchantRef = $donation->invoice_number;
         $amount = (int) $donation->total_amount;
@@ -97,7 +203,7 @@ class TripayService
 
     public function verifyCallbackSignature(string $rawBody, ?string $headerSignature): bool
     {
-        $privateKey = (string) Setting::getValue('tripay_private_key', '');
+        $privateKey = trim((string) Setting::getValue('tripay_private_key', ''));
         if ($privateKey === '' || ! $headerSignature) {
             return false;
         }

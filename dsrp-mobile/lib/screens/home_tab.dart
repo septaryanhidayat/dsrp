@@ -84,13 +84,16 @@ class _HomeTabState extends State<HomeTab> {
     ),
   ];
 
+  List<String> _bannerUrls = [];
+
   @override
   void initState() {
     super.initState();
     _loadData();
     _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
       if (!mounted || !_bannerCtrl.hasClients) return;
-      _bannerIndex = (_bannerIndex + 1) % _banners.length;
+      final count = _bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length;
+      _bannerIndex = (_bannerIndex + 1) % count;
       _bannerCtrl.animateToPage(
         _bannerIndex,
         duration: const Duration(milliseconds: 450),
@@ -115,12 +118,16 @@ class _HomeTabState extends State<HomeTab> {
       final results = await Future.wait([
         ApiService.instance.getDashboard(),
         ApiService.instance.isAiEnabled(),
+        ApiService.instance.getMasterData(),
       ]);
       if (!mounted) return;
       final dash = results[0] as Map<String, dynamic>;
+      final master = results[2] as Map<String, dynamic>;
+      final remoteBanners = (master['banners'] as List<String>?) ?? [];
       setState(() {
         _dashboard = dash;
         _aiEnabled = results[1] as bool;
+        _bannerUrls = remoteBanners;
       });
       final uStats = dash['user_stats'] as Map<String, dynamic>? ?? {};
       widget.onUserStatsLoaded?.call(uStats);
@@ -263,16 +270,26 @@ class _HomeTabState extends State<HomeTab> {
                           children: [
                             PageView.builder(
                               controller: _bannerCtrl,
-                              itemCount: _banners.length,
+                              itemCount: _bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length,
                               onPageChanged: (idx) => setState(() => _bannerIndex = idx),
-                              itemBuilder: (_, idx) => Image.asset(_banners[idx], fit: BoxFit.contain),
+                              itemBuilder: (_, idx) {
+                                if (_bannerUrls.isNotEmpty) {
+                                  return Image.network(
+                                    _bannerUrls[idx],
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (_, _, _) => Image.asset(_banners[idx % _banners.length], fit: BoxFit.contain),
+                                  );
+                                }
+                                return Image.asset(_banners[idx], fit: BoxFit.contain);
+                              },
                             ),
                             Align(
                               alignment: Alignment.centerLeft,
                               child: IconButton(
                                 style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.25)),
                                 onPressed: () {
-                                  final prev = (_bannerIndex - 1 + _banners.length) % _banners.length;
+                                  final count = _bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length;
+                                  final prev = (_bannerIndex - 1 + count) % count;
                                   _bannerCtrl.animateToPage(prev, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
                                 },
                                 icon: const Icon(Icons.chevron_left_rounded, color: Colors.white, size: 24),
@@ -283,7 +300,8 @@ class _HomeTabState extends State<HomeTab> {
                               child: IconButton(
                                 style: IconButton.styleFrom(backgroundColor: Colors.black.withValues(alpha: 0.25)),
                                 onPressed: () {
-                                  final next = (_bannerIndex + 1) % _banners.length;
+                                  final count = _bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length;
+                                  final next = (_bannerIndex + 1) % count;
                                   _bannerCtrl.animateToPage(next, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
                                 },
                                 icon: const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 24),
@@ -296,7 +314,7 @@ class _HomeTabState extends State<HomeTab> {
                     const SizedBox(height: 8),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_banners.length, (idx) {
+                      children: List.generate(_bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length, (idx) {
                         final active = idx == _bannerIndex;
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
@@ -485,7 +503,151 @@ class _HomeTabState extends State<HomeTab> {
                 ),
               ],
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+
+              // 4b. Top 5 Relawan Preview Card (Matching Web Portal Dashboard)
+              if ((_dashboard?['top_leaderboard'] as List<dynamic>? ?? []).isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFDCE8D8)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text('PERINGKAT REALTIME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: DsrpColors.orange)),
+                                Text('Top 5 Relawan DSRP', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest)),
+                              ],
+                            ),
+                            TextButton(
+                              onPressed: widget.onViewRanking,
+                              child: const Text('Lengkap →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 14),
+                        ...(_dashboard!['top_leaderboard'] as List<dynamic>).take(5).map((raw) {
+                          final row = Map<String, dynamic>.from(raw as Map);
+                          final rank = row['rank'] ?? '-';
+                          final name = row['name']?.toString() ?? '';
+                          final halaqah = row['halaqah_name']?.toString() ?? 'Umum';
+                          final amount = (row['total_collected'] as num?) ?? 0;
+                          final photo = row['profile_photo_url']?.toString();
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                SizedBox(
+                                  width: 24,
+                                  child: Text(
+                                    '#$rank',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: rank == 1 ? DsrpColors.orange : Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ),
+                                CircleAvatar(
+                                  radius: 17,
+                                  backgroundColor: DsrpColors.bgLight,
+                                  backgroundImage: (photo != null && photo.isNotEmpty) ? NetworkImage(photo) : null,
+                                  child: (photo == null || photo.isEmpty)
+                                      ? Text(
+                                          name.isNotEmpty ? name[0].toUpperCase() : 'R',
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                        )
+                                      : null,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                      Text(halaqah, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  DsrpFormat.rupiah(amount),
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // 4c. Setoran Terbaru Saya (Matching Web Portal Dashboard)
+              if ((_dashboard?['recent_donations'] as List<dynamic>? ?? []).isNotEmpty) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(color: const Color(0xFFDCE8D8)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Setoran Terbaru Saya', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest)),
+                            TextButton(
+                              onPressed: widget.onViewHistory,
+                              child: const Text('Riwayat →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                            ),
+                          ],
+                        ),
+                        const Divider(height: 14),
+                        ...(_dashboard!['recent_donations'] as List<dynamic>).take(4).map((raw) {
+                          final rd = Map<String, dynamic>.from(raw as Map);
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(rd['donor_name']?.toString() ?? '-', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                                      Text('${rd['donation_date'] ?? '-'} • ${rd['payment_channel_name'] ?? ''}', style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                    ],
+                                  ),
+                                ),
+                                Text(
+                                  DsrpFormat.rupiah((rd['total_amount'] as num?) ?? 0),
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+                                ),
+                              ],
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
 
               // 5. Informasi Terkini Section matching 2. Home User (Mobile).png
               Padding(

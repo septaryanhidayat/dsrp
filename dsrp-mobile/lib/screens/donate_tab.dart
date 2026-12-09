@@ -241,11 +241,29 @@ class _DonateTabState extends State<DonateTab> {
         padding: const EdgeInsets.all(16),
         children: [
           Container(
+            margin: const EdgeInsets.only(bottom: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            decoration: BoxDecoration(
+              gradient: DsrpColors.gradient,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('PORTAL ZISWAF', style: TextStyle(color: DsrpColors.orange, fontSize: 10, fontWeight: FontWeight.w800)),
+                SizedBox(height: 2),
+                Text('Input Laporan Donasi', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                SizedBox(height: 2),
+                Text('Multi-item paket donasi, bukti transfer & analisa Gemini AI', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+              ],
+            ),
+          ),
+          Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: const Color(0xFFDCE8D8)),
               boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12)],
             ),
             child: Column(

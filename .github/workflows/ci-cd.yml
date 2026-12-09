@@ -72,7 +72,7 @@ jobs:
 
       - name: Build Flutter Web PWA (GitHub Pages base-href)
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL || 'http://localhost:8000/api' }}
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
         run: |
           flutter build web --release --base-href="/dsrp/" --dart-define=API_BASE_URL="$API_BASE_URL"
 
@@ -120,8 +120,8 @@ jobs:
       - name: Build Release APK & cPanel PWA Zip
         working-directory: dsrp-mobile
         env:
-          API_BASE_URL: ${{ vars.API_BASE_URL || 'http://10.0.2.2:8000/api' }}
-          WEB_API_BASE_URL: ${{ vars.API_BASE_URL || 'http://localhost:8000/api' }}
+          API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
+          WEB_API_BASE_URL: ${{ vars.API_BASE_URL || 'https://dsrp.or.id/api' }}
         run: |
           flutter pub get
           flutter build apk --release --dart-define=API_BASE_URL="$API_BASE_URL"

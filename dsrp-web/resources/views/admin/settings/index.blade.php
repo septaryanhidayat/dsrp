@@ -134,37 +134,58 @@
     </div>
 
     {{-- 4. Payment Gateway Tripay --}}
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
-        <div class="flex items-center justify-between mb-4">
-            <h2 class="font-bold text-slate-900 text-base">Integrasi Payment Gateway Tripay (Donasi Publik)</h2>
-            <label class="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                <input type="checkbox" name="tripay_enabled" value="1" @checked($settings['tripay_enabled'] === '1') class="rounded border-slate-300">
+    @php
+        $tripayCredsSaved = ($settings['tripay_merchant_code'] !== '' && $hasTripayApiKey && $hasTripayPrivateKey);
+    @endphp
+    <div class="bg-white rounded-2xl border-2 {{ $settings['tripay_enabled'] === '1' ? 'border-[#a5d67a]' : 'border-[#ffcc80]' }} shadow-xs p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+                <h2 class="font-extrabold text-[#1a5d1a] text-lg">Integrasi Payment Gateway Tripay (Donasi Publik)</h2>
+                <p class="text-xs text-slate-500">URL Callback Tripay: <code class="px-1.5 py-0.5 bg-slate-100 rounded text-[#144d17]">{{ url('/api/tripay/callback') }}</code></p>
+            </div>
+            <label class="inline-flex items-center gap-2 {{ $settings['tripay_enabled'] === '1' ? 'bg-[#f1f8e9] border-[#a5d67a] text-[#144d17]' : 'bg-[#fff8ed] border-[#ffcc80] text-[#c75b00]' }} px-3.5 py-1.5 rounded-xl border text-xs font-extrabold cursor-pointer">
+                <input id="tripay_enabled_cb" type="checkbox" name="tripay_enabled" value="1" @checked($settings['tripay_enabled'] === '1') class="rounded border-[#4caf50]">
                 Aktifkan Tripay
             </label>
         </div>
+
+        @if($tripayCredsSaved && $settings['tripay_enabled'] !== '1')
+            <div class="mb-4 rounded-xl bg-[#fff8ed] border border-[#ffcc80] p-3 text-xs text-[#c75b00] font-semibold">
+                <i class="fas fa-exclamation-triangle mr-1"></i>
+                Kredensial Tripay sudah tersimpan, tetapi centang <strong>Aktifkan Tripay</strong> masih mati! Centang kotak di kanan atas kartu ini lalu klik <strong>Simpan Semua Pengaturan</strong> agar form donasi publik diarahkan ke Tripay.
+            </div>
+        @endif
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Mode</label>
-                <select name="tripay_mode" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                <select id="tripay_mode" name="tripay_mode" class="w-full rounded-xl border border-slate-300 px-3 py-2">
                     <option value="sandbox" @selected($settings['tripay_mode'] === 'sandbox')>Sandbox (Testing)</option>
                     <option value="production" @selected($settings['tripay_mode'] === 'production')>Production (Live)</option>
                 </select>
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Merchant Code</label>
-                <input type="text" name="tripay_merchant_code" value="{{ old('tripay_merchant_code', $settings['tripay_merchant_code']) }}" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                <input id="tripay_merchant_code" type="text" name="tripay_merchant_code" value="{{ old('tripay_merchant_code', $settings['tripay_merchant_code']) }}" oninput="autoEnableTripay()" placeholder="T0001" class="w-full rounded-xl border border-slate-300 px-3 py-2">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">
                     Tripay API Key @if($hasTripayApiKey) <span class="text-emerald-700 normal-case">(Tersimpan)</span> @endif
                 </label>
-                <input type="password" name="tripay_api_key" placeholder="Kosongkan jika tidak diubah" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                <input id="tripay_api_key" type="password" name="tripay_api_key" oninput="autoEnableTripay()" placeholder="Kosongkan jika tidak diubah" class="w-full rounded-xl border border-slate-300 px-3 py-2">
             </div>
             <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">
                     Tripay Private Key @if($hasTripayPrivateKey) <span class="text-emerald-700 normal-case">(Tersimpan)</span> @endif
                 </label>
-                <input type="password" name="tripay_private_key" placeholder="Kosongkan jika tidak diubah" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+                <input id="tripay_private_key" type="password" name="tripay_private_key" oninput="autoEnableTripay()" placeholder="Kosongkan jika tidak diubah" class="w-full rounded-xl border border-slate-300 px-3 py-2">
+            </div>
+            <div class="sm:col-span-2">
+                <button type="button" onclick="testTripayConnection()"
+                    class="bg-[#ff8a00] hover:bg-[#e67800] text-white text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer inline-flex items-center gap-2">
+                    <i class="fas fa-plug"></i> Test Koneksi &amp; Cek Channel Tripay
+                </button>
+                <div id="tripay-test-status" class="hidden mt-2 text-xs rounded-xl p-3"></div>
             </div>
         </div>
     </div>
@@ -175,6 +196,48 @@
 </form>
 
 <script>
+function autoEnableTripay() {
+    const mc = document.getElementById('tripay_merchant_code')?.value.trim();
+    const ak = document.getElementById('tripay_api_key')?.value.trim();
+    const pk = document.getElementById('tripay_private_key')?.value.trim();
+    const cb = document.getElementById('tripay_enabled_cb');
+    if (cb && mc && ak && pk) {
+        cb.checked = true;
+    }
+}
+
+async function testTripayConnection() {
+    const statusBox = document.getElementById('tripay-test-status');
+    const mode = document.getElementById('tripay_mode')?.value || 'sandbox';
+    const merchantCode = document.getElementById('tripay_merchant_code')?.value || '';
+    const apiKey = document.getElementById('tripay_api_key')?.value || '';
+
+    statusBox.className = 'mt-2 text-xs rounded-xl p-3 bg-slate-100 text-slate-700';
+    statusBox.innerText = 'Menghubungi server Tripay (' + mode.toUpperCase() + ')...';
+    statusBox.classList.remove('hidden');
+
+    try {
+        const res = await fetch('{{ route("admin.settings.test-tripay") }}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: JSON.stringify({ mode, merchant_code: merchantCode, api_key: apiKey })
+        });
+        const data = await res.json();
+        statusBox.className = 'mt-2 text-xs rounded-xl p-3 ' + (data.ok ? 'bg-[#f1f8e9] text-[#1a5d1a] border border-[#a5d67a]' : 'bg-red-50 text-red-700 border border-red-200');
+        let msg = data.message || 'Gagal menguji koneksi Tripay.';
+        if (data.ok && Array.isArray(data.channels) && data.channels.length > 0) {
+            msg += ' Channel: ' + data.channels.slice(0, 8).map(c => c.code).join(', ');
+        }
+        statusBox.innerText = msg;
+    } catch (err) {
+        statusBox.className = 'mt-2 text-xs rounded-xl p-3 bg-red-50 text-red-700 border border-red-200';
+        statusBox.innerText = 'Kesalahan jaringan saat menguji Tripay: ' + err.message;
+    }
+}
 async function testGeminiConnection() {
     const statusBox = document.getElementById('gemini-test-status');
     const apiKey = document.getElementById('gemini_api_key').value;

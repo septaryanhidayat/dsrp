@@ -125,4 +125,36 @@ class PublicSiteAndTripayTest extends TestCase
             ->assertDontSee('Rp 75.000')
             ->assertDontSee('Penghimpunan');
     }
+
+    public function test_tripay_fallback_channels_and_admin_test_endpoint(): void
+    {
+        Setting::setValue('tripay_enabled', '1', 'tripay', false);
+        Setting::setValue('tripay_mode', 'sandbox', 'tripay', false);
+        Setting::setValue('tripay_merchant_code', 'T0001', 'tripay', false);
+        Setting::setValue('tripay_api_key', 'DEV-API-KEY', 'tripay', true);
+        Setting::setValue('tripay_private_key', 'PRIVATE-SECRET-123', 'tripay', true);
+
+        Http::fake([
+            'tripay.co.id/api-sandbox/merchant/payment-channel' => Http::sequence()
+                ->push(['success' => false, 'message' => 'IP not whitelisted'], 403)
+                ->push([
+                    'success' => true,
+                    'data' => [['code' => 'BRIVA', 'name' => 'BRI Virtual Account', 'active' => true]],
+                ], 200),
+        ]);
+
+        // Even when live channel list fails (403), fallback Tripay options stay selectable on campaign page
+        $campaign = Campaign::query()->firstOrFail();
+        $this->get('/program/' . $campaign->slug)
+            ->assertOk()
+            ->assertSee('tripay:QRIS')
+            ->assertSee('Bayar Otomatis Tersedia');
+
+        $admin = \App\Models\User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+        $this->actingAs($admin)
+            ->postJson('/admin/settings/test-tripay', [])
+            ->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('channels.0.code', 'BRIVA');
+    }
 }

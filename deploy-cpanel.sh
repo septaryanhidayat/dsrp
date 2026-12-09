@@ -113,6 +113,13 @@ if command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
     if curl -fsSL "$PWA_ZIP_URL" -o "$TOOLS_DIR/dsrp-web-pwa.zip"; then
         rm -rf "$PWA_DIR"/*
         unzip -oq "$TOOLS_DIR/dsrp-web-pwa.zip" -d "$PWA_DIR"
+        cat > "$PWA_DIR/.htaccess" <<'EOF'
+<IfModule mod_headers.c>
+  <FilesMatch "(index\.html|flutter_service_worker\.js|version\.json|manifest\.json)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>
+EOF
         echo "    Bundle Flutter Web PWA terpasang di: $PWA_DIR"
     else
         echo "    Catatan: Bundle PWA belum diunduh (opsional)."

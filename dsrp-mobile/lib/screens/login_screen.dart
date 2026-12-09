@@ -382,7 +382,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     Icon(Icons.circle, size: 8, color: DsrpColors.orange),
                                     SizedBox(width: 6),
                                     Text(
-                                      'DSRP Mobile v2.0',
+                                      'DSRP Mobile v2.0.0',
                                       style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 11,

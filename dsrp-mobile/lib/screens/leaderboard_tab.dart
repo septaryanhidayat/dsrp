@@ -53,22 +53,31 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                       Container(
                         padding: const EdgeInsets.all(18),
                         decoration: BoxDecoration(
+                          gradient: DsrpColors.gradient,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('APRESIASI RELAWAN', style: TextStyle(color: DsrpColors.orange, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                            SizedBox(height: 2),
+                            Text('Papan Peringkat Realtime', style: TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w800)),
+                            SizedBox(height: 2),
+                            Text('Kontribusi terverifikasi seluruh relawan DSRP', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFFDCE8D8)),
                           boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 12)],
                         ),
                         child: Column(
                           children: [
-                            const Text(
-                              'Papan Peringkat',
-                              style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: DsrpColors.textMain),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              'Ranking Realtime Seluruh Relawan',
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade500),
-                            ),
-                            const SizedBox(height: 16),
                             ..._rows.asMap().entries.map((entry) {
                               final idx = entry.key;
                               final r = entry.value;

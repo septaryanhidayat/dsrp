@@ -115,4 +115,5 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
     Route::post('/settings/test-gemini', [SettingController::class, 'testGemini'])->name('settings.test-gemini');
+    Route::post('/settings/test-tripay', [SettingController::class, 'testTripay'])->name('settings.test-tripay');
 });

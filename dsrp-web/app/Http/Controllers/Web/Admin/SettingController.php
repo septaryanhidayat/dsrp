@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Services\GeminiAnalysisService;
+use App\Services\TripayService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,8 +14,10 @@ use Illuminate\View\View;
 
 class SettingController extends Controller
 {
-    public function __construct(private readonly GeminiAnalysisService $gemini)
-    {
+    public function __construct(
+        private readonly GeminiAnalysisService $gemini,
+        private readonly TripayService $tripay
+    ) {
     }
 
     public function index(): View
@@ -98,12 +101,16 @@ class SettingController extends Controller
             Setting::setValue('gemini_api_key', null, 'gemini', true);
         }
 
+        if (! empty($validated['tripay_merchant_code'])) {
+            Setting::setValue('tripay_merchant_code', trim($validated['tripay_merchant_code']), 'tripay', false);
+        }
         if (! empty($validated['tripay_api_key'])) {
             Setting::setValue('tripay_api_key', trim($validated['tripay_api_key']), 'tripay', true);
         }
         if (! empty($validated['tripay_private_key'])) {
             Setting::setValue('tripay_private_key', trim($validated['tripay_private_key']), 'tripay', true);
         }
+        $this->tripay->clearChannelCache();
 
         ActivityLog::record($request->user(), 'admin_update_settings', 'Memperbarui Pengaturan Sistem, Zakat, Gemini AI & Tripay');
 
@@ -114,6 +121,17 @@ class SettingController extends Controller
     {
         $overrideKey = trim((string) $request->input('api_key', ''));
         $result = $this->gemini->testConnectionAndListModels($overrideKey !== '' ? $overrideKey : null);
+
+        return response()->json($result, $result['ok'] ? 200 : 422);
+    }
+
+    public function testTripay(Request $request): JsonResponse
+    {
+        $result = $this->tripay->testConnection(
+            $request->input('mode'),
+            $request->input('merchant_code'),
+            $request->input('api_key')
+        );
 
         return response()->json($result, $result['ok'] ? 200 : 422);
     }
