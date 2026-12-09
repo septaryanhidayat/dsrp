@@ -66,6 +66,7 @@ class _PembinaTabState extends State<PembinaTab> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      top: false,
       child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

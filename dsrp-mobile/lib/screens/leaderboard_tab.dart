@@ -41,6 +41,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      top: false,
       child: _loading
           ? const Center(child: CircularProgressIndicator())
           : _error != null

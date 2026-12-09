@@ -237,6 +237,7 @@ class _DonateTabState extends State<DonateTab> {
     final isEdit = widget.existing != null;
 
     return SafeArea(
+      top: false,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

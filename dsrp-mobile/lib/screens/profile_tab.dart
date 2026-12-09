@@ -266,6 +266,7 @@ class _ProfileTabState extends State<ProfileTab> {
     final target = widget.user.personalTarget > 0 ? widget.user.personalTarget : 2500000;
 
     return SafeArea(
+      top: false,
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [

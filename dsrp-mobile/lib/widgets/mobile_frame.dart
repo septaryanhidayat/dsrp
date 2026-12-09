@@ -78,17 +78,20 @@ class DsrpPortalHeader extends StatelessWidget {
     final rank = userStats['rank'] ?? '-';
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: DsrpColors.gradient,
-        borderRadius: bottomRounded
-            ? const BorderRadius.vertical(bottom: Radius.circular(28))
-            : null,
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0E4B16), DsrpColors.primaryDark, DsrpColors.green],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
+            color: DsrpColors.forest.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -97,12 +100,12 @@ class DsrpPortalHeader extends StatelessWidget {
           Row(
             children: [
               Container(
-                width: 54,
-                height: 54,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: Colors.white,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.7), width: 2.5),
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2.5),
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: user.profilePhotoUrl != null
@@ -124,24 +127,41 @@ class DsrpPortalHeader extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      "Assalamu'alaikum,",
-                      style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+                    Row(
+                      children: [
+                        const Text(
+                          "Assalamu'alaikum,",
+                          style: TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: DsrpColors.orange,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(
+                            user.isPembina ? 'PEMBINA' : 'RELAWAN',
+                            style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.3),
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       user.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     Wrap(
                       spacing: 6,
                       runSpacing: 4,
                       children: [
                         if (user.volunteerCode != null && user.volunteerCode!.isNotEmpty)
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(10),
@@ -151,10 +171,18 @@ class DsrpPortalHeader extends StatelessWidget {
                               style: const TextStyle(color: DsrpColors.forest, fontSize: 10.5, fontWeight: FontWeight.w800),
                             ),
                           ),
-                        if (user.halaqahName != null)
-                          Text(
-                            user.halaqahName!,
-                            style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+                        if (user.halaqahName != null && user.halaqahName!.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.16),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
+                            ),
+                            child: Text(
+                              user.halaqahName!,
+                              style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
+                            ),
                           ),
                       ],
                     ),
@@ -163,77 +191,17 @@ class DsrpPortalHeader extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            alignment: WrapAlignment.center,
+          const SizedBox(height: 14),
+          Row(
             children: [
-              _HeaderPill(icon: Icons.home_rounded, label: 'Beranda', active: true, onTap: onHomeTap),
-              if (onPembinaTap != null)
-                _HeaderPill(icon: Icons.groups_rounded, label: 'Kelompok', onTap: onPembinaTap!),
-              _HeaderPill(icon: Icons.logout_rounded, label: 'Keluar', isLogout: true, onTap: onLogoutTap),
+              _StatCol(label: 'CAPAIAN', value: DsrpFormat.rupiah(total)),
+              const SizedBox(width: 8),
+              _StatCol(label: 'TARGET', value: '$pct%'),
+              const SizedBox(width: 8),
+              _StatCol(label: 'RANKING', value: '#$rank'),
             ],
           ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-            ),
-            child: Row(
-              children: [
-                _StatCol(label: 'CAPAIAN', value: DsrpFormat.rupiah(total)),
-                Container(width: 1, height: 28, color: Colors.white24),
-                _StatCol(label: 'TARGET', value: '$pct%'),
-                Container(width: 1, height: 28, color: Colors.white24),
-                _StatCol(label: 'RANKING', value: '#$rank'),
-              ],
-            ),
-          ),
         ],
-      ),
-    );
-  }
-}
-
-class _HeaderPill extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final bool active;
-  final bool isLogout;
-  final VoidCallback onTap;
-
-  const _HeaderPill({
-    required this.icon,
-    required this.label,
-    this.active = false,
-    this.isLogout = false,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final bg = isLogout
-        ? DsrpColors.orange
-        : (active ? Colors.white : Colors.white.withValues(alpha: 0.22));
-    final fg = isLogout ? Colors.white : (active ? DsrpColors.primaryDark : Colors.white);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: fg),
-            const SizedBox(width: 5),
-            Text(label, style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
-          ],
-        ),
       ),
     );
   }
@@ -247,16 +215,35 @@ class _StatCol extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Column(
-        children: [
-          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600)),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w800),
-          ),
-        ],
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.14),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
+        ),
+        child: Column(
+          children: [
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 9.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+              ),
+            ),
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

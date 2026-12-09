@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../widgets/mobile_frame.dart';
 import 'donate_tab.dart';
+import 'faq_screen.dart';
 import 'history_tab.dart';
 import 'home_tab.dart';
 import 'leaderboard_tab.dart';
 import 'pembina_tab.dart';
 import 'profile_tab.dart';
+import 'zakat_screen.dart';
 
 class MainShell extends StatefulWidget {
   final UserModel user;
@@ -45,6 +48,148 @@ class _MainShellState extends State<MainShell> {
   Future<void> _handleLogout() async {
     await ApiService.instance.logout();
     widget.onLoggedOut();
+  }
+
+  void _openPortalMenuDrawer(bool showPembina, int? pembinaIdx, int profileIdx) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(4)),
+                ),
+              ),
+              const Text(
+                'Menu Portal Relawan DSRP',
+                style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
+              ),
+              const SizedBox(height: 8),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    _DrawerTile(
+                      icon: Icons.home_rounded,
+                      label: 'Beranda Relawan',
+                      active: _currentIndex == 0,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _navigateTo(0);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.send_rounded,
+                      label: 'Input Donasi',
+                      active: _currentIndex == 1,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _navigateTo(1);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.history_rounded,
+                      label: 'Riwayat Laporan',
+                      active: _currentIndex == 2,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _navigateTo(2);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.emoji_events_outlined,
+                      label: 'Papan Peringkat',
+                      active: _currentIndex == 3,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _navigateTo(3);
+                      },
+                    ),
+                    if (showPembina && pembinaIdx != null)
+                      _DrawerTile(
+                        icon: Icons.groups_rounded,
+                        label: 'Monitor Kelompok',
+                        active: _currentIndex == pembinaIdx,
+                        onTap: () {
+                          Navigator.pop(ctx);
+                          _navigateTo(pembinaIdx);
+                        },
+                      ),
+                    _DrawerTile(
+                      icon: Icons.account_circle_outlined,
+                      label: 'Profil Akun',
+                      active: _currentIndex == profileIdx,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _navigateTo(profileIdx);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.calculate_outlined,
+                      label: 'Kalkulator Zakat',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ZakatScreen()));
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.help_outline_rounded,
+                      label: 'Panduan FAQ',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FaqScreen()));
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.badge_outlined,
+                      label: 'Galeri Relawan DSRP',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.public_rounded,
+                      label: 'Lihat Web Utama (dsrp.or.id)',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        launchUrl(Uri.parse('https://dsrp.or.id'), mode: LaunchMode.externalApplication);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: DsrpColors.orange,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  _handleLogout();
+                },
+                icon: const Icon(Icons.logout_rounded, size: 18),
+                label: const Text('Keluar', style: TextStyle(fontWeight: FontWeight.w800)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -104,11 +249,46 @@ class _MainShellState extends State<MainShell> {
       const BottomNavigationBarItem(icon: Icon(Icons.add_circle_outline), label: 'Input'),
       const BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Riwayat'),
       const BottomNavigationBarItem(icon: Icon(Icons.leaderboard), label: 'Ranking'),
-      if (showPembina) const BottomNavigationBarItem(icon: Icon(Icons.groups), label: 'Halaqah'),
+      if (showPembina) const BottomNavigationBarItem(icon: Icon(Icons.groups), label: 'Kelompok'),
       const BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
     ];
 
     return Scaffold(
+      backgroundColor: DsrpColors.bg,
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(62),
+        child: Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+          ),
+          child: SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Image.asset('assets/images/dsrp_logo.png', height: 38, fit: BoxFit.contain),
+                  InkWell(
+                    onTap: () => _openPortalMenuDrawer(showPembina, pembinaIdx, profileIdx),
+                    borderRadius: BorderRadius.circular(10),
+                    child: Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF5EB81D), width: 1.8),
+                      ),
+                      child: const Icon(Icons.menu_rounded, color: Color(0xFF5EB81D), size: 22),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
       body: IndexedStack(
         index: _currentIndex.clamp(0, pages.length - 1),
         children: pages,
@@ -134,6 +314,39 @@ class _MainShellState extends State<MainShell> {
         unselectedFontSize: 11,
         items: navItems,
       ),
+    );
+  }
+}
+
+class _DrawerTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    this.active = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      dense: true,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      tileColor: active ? DsrpColors.bgLight : null,
+      leading: Icon(icon, size: 20, color: active ? DsrpColors.forest : const Color(0xFF64748B)),
+      title: Text(
+        label,
+        style: TextStyle(
+          fontSize: 13.5,
+          fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+          color: active ? DsrpColors.forest : const Color(0xFF334155),
+        ),
+      ),
+      onTap: onTap,
     );
   }
 }
