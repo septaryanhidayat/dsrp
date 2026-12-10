@@ -21,6 +21,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Throwable;
 
 class PublicSiteController extends Controller
@@ -325,6 +326,26 @@ class PublicSiteController extends Controller
             'goldPrice' => (int) Setting::getValue('zakat_gold_price_per_gram', 1350000),
             'whatsapp' => Setting::getValue('institution_whatsapp', '6285384499599'),
             'zakatCampaign' => Campaign::query()->where('slug', 'zakat-maal-dsrp')->where('is_active', true)->first(),
+        ]);
+    }
+
+    public function offline(): View
+    {
+        return view('offline');
+    }
+
+    public function manifest(): BinaryFileResponse
+    {
+        return response()->file(public_path('manifest.json'), [
+            'Content-Type' => 'application/manifest+json; charset=utf-8',
+        ]);
+    }
+
+    public function serviceWorker(): BinaryFileResponse
+    {
+        return response()->file(public_path('sw.js'), [
+            'Content-Type' => 'application/javascript; charset=utf-8',
+            'Cache-Control' => 'no-cache, no-store, must-revalidate',
         ]);
     }
 }

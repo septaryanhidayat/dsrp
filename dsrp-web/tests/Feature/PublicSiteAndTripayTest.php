@@ -157,4 +157,42 @@ class PublicSiteAndTripayTest extends TestCase
             ->assertJsonPath('ok', true)
             ->assertJsonPath('channels.0.code', 'BRIVA');
     }
+
+    public function test_laravel_pwa_manifest_service_worker_and_offline_route(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('manifest.json', false)
+            ->assertSee('name="theme-color" content="#1a5d1a"', false)
+            ->assertSee('data-sw-url=', false);
+
+        $relawan = \App\Models\User::query()->where('email', 'relawan@dsrp.or.id')->firstOrFail();
+        $this->actingAs($relawan)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('dsrpPromptPwaInstall', false);
+
+        $this->get('/offline')
+            ->assertOk()
+            ->assertSee('Perangkat Sedang Offline')
+            ->assertSee('Mode Offline PWA');
+
+        $manifestRes = $this->get('/manifest.json')->assertOk();
+        $this->assertStringContainsString('application/manifest+json', (string) $manifestRes->headers->get('Content-Type'));
+        $manifest = json_decode((string) file_get_contents(public_path('manifest.json')), true);
+        $this->assertIsArray($manifest);
+        $this->assertSame('standalone', $manifest['display'] ?? null);
+        $this->assertSame('/', $manifest['start_url'] ?? null);
+        $this->assertCount(4, $manifest['icons'] ?? []);
+        $this->assertCount(4, $manifest['shortcuts'] ?? []);
+
+        $swRes = $this->get('/sw.js')->assertOk();
+        $this->assertStringContainsString('javascript', (string) $swRes->headers->get('Content-Type'));
+        $swSource = (string) file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString("'/portal'", $swSource);
+        $this->assertStringContainsString("'/admin'", $swSource);
+        $this->assertStringContainsString("'/offline'", $swSource);
+    }
 }

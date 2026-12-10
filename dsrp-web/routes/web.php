@@ -23,6 +23,9 @@ Route::get('/donasi/status/{invoiceNumber}', [PublicSiteController::class, 'dona
 Route::get('/artikel', [PublicSiteController::class, 'articles'])->name('public.articles.index');
 Route::get('/artikel/{article:slug}', [PublicSiteController::class, 'articleShow'])->name('public.articles.show');
 Route::get('/kalkulator-zakat', [PublicSiteController::class, 'zakatCalculator'])->name('public.zakat');
+Route::get('/offline', [PublicSiteController::class, 'offline'])->name('pwa.offline');
+Route::get('/manifest.json', [PublicSiteController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/sw.js', [PublicSiteController::class, 'serviceWorker'])->name('pwa.sw');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');

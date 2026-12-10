@@ -4,7 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#1a5d1a">
+    <meta name="application-name" content="DSRP ZISWAF">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="DSRP ZISWAF">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
     <link rel="icon" type="image/png" href="{{ asset('images/dsrp-icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/dsrp-icon-192.png') }}">
     <title>@yield('title', 'DSRP ZISWAF')</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,8 +44,42 @@
     </style>
     @stack('head')
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col" data-sw-url="{{ asset('sw.js') }}">
+    {{-- Offline Network Indicator (PWA) --}}
+    <div id="dsrp-offline-bar" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)]">
+        <div class="rounded-full bg-[#fff3e0] border border-[#ffcc80] text-[#b45309] px-4 py-2 text-xs font-bold shadow-lg flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="2" y1="2" x2="22" y2="22"/>
+                <path d="M8.5 16.5a5 5 0 0 1 7 0"/>
+                <path d="M2 8.82a15 15 0 0 1 4.17-2.65"/>
+                <path d="M10.66 5c4.01-.36 8.14.9 11.34 3.76"/>
+                <line x1="12" y1="20" x2="12.01" y2="20"/>
+            </svg>
+            <span>Mode Offline: Menampilkan data tersimpan. Sambungkan internet untuk kirim/sinkronisasi.</span>
+        </div>
+    </div>
+
     @yield('body')
+
+    {{-- Subtle PWA Install Banner (Shown only when browser fires beforeinstallprompt & not dismissed) --}}
+    <div id="dsrp-pwa-install-banner" class="hidden fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto md:max-w-sm z-40">
+        <div class="rounded-2xl bg-white border border-[#cde5bf] shadow-[0_14px_35px_rgba(20,77,23,0.18)] p-3.5 flex items-center gap-3">
+            <img src="{{ asset('images/dsrp-icon-192.png') }}" alt="DSRP PWA" class="w-11 h-11 rounded-xl shrink-0 border border-[#e2ece0] object-contain">
+            <div class="flex-1 min-w-0">
+                <p class="text-xs font-extrabold text-[#1a5d1a] truncate">Pasang DSRP Web App</p>
+                <p class="text-[11px] text-slate-500 leading-tight mt-0.5">Akses lebih cepat &amp; ringan seperti aplikasi dari layar utama.</p>
+            </div>
+            <button type="button" onclick="window.dsrpPromptPwaInstall()"
+                    class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                Pasang
+            </button>
+            <button type="button" onclick="window.dsrpDismissPwaBanner()" aria-label="Tutup banner instalasi PWA"
+                    class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer shrink-0">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+    </div>
+
     @stack('scripts')
 </body>
 </html>

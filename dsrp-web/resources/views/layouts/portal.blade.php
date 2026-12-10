@@ -84,6 +84,10 @@
             <a href="{{ route('public.zakat') }}" class="block px-3 py-2 rounded-lg text-slate-600">Kalkulator Zakat</a>
             <a href="{{ route('public.volunteers') }}" class="block px-3 py-2 rounded-lg text-slate-600">Galeri Relawan DSRP</a>
             <a href="{{ route('home') }}" class="block px-3 py-2 rounded-lg text-slate-500">Lihat Web Utama</a>
+            <button type="button" data-pwa-install onclick="window.dsrpPromptPwaInstall()"
+                    class="hidden w-full text-left px-3 py-2 rounded-lg bg-[#fff8ed] text-[#e65100] font-bold cursor-pointer">
+                <i class="fas fa-download mr-1.5"></i> Pasang Web App (PWA)
+            </button>
             @if($user->isAdmin())
                 <a href="{{ route('admin.rekap.index') }}" class="block px-3 py-2 rounded-lg bg-[#1a5d1a] text-white text-center font-bold mt-2">Buka Dashboard Admin</a>
             @endif

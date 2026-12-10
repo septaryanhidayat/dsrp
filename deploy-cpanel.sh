@@ -22,7 +22,7 @@ fi
 
 echo "==> [2/6] Mendeteksi PHP 8.3 / 8.4 di server cPanel..."
 PHP_BIN=""
-PHP_HANDLER=""
+PHP_EA_PKG=""
 for candidate in \
     /usr/local/bin/ea-php84 \
     /opt/cpanel/ea-php84/root/usr/bin/php \
@@ -39,9 +39,9 @@ do
             VER=$("$candidate" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
             PHP_BIN="$candidate"
             if [[ "$VER" == "8.4" ]]; then
-                PHP_HANDLER="application/x-httpd-ea-php84___lsphp"
+                PHP_EA_PKG="ea-php84"
             elif [[ "$VER" == "8.3" ]]; then
-                PHP_HANDLER="application/x-httpd-ea-php83___lsphp"
+                PHP_EA_PKG="ea-php83"
             fi
             echo "    PHP ditemukan: $PHP_BIN (versi $VER)"
             break
@@ -76,14 +76,18 @@ if [ ! -f "$WEB_DIR/.env" ]; then
     echo "    File .env baru dibuat dari .env.example."
 fi
 
-# Set PHP handler pada parent dsrp-web/.htaccess agar tidak bentrok dengan git pull
-if [ -n "$PHP_HANDLER" ] && [ -d /opt/cpanel/ea-php84 -o -d /opt/cpanel/ea-php83 ]; then
+# Set PHP handler pada parent dsrp-web/.htaccess agar konsisten dengan MultiPHP cPanel
+if [ -n "$PHP_EA_PKG" ] && [ -d /opt/cpanel/ea-php84 -o -d /opt/cpanel/ea-php83 ]; then
     cat > "$WEB_DIR/.htaccess" <<EOF
+# php -- BEGIN cPanel-generated handler, do not edit
+# Set the “${PHP_EA_PKG}” package as the default “PHP” programming language.
 <IfModule mime_module>
-  AddHandler $PHP_HANDLER .php .php8 .phtml
+  AddHandler application/x-httpd-${PHP_EA_PKG} .php .php8 .phtml
+  AddHandler application/x-httpd-${PHP_EA_PKG}___lsphp .php
 </IfModule>
+# php -- END cPanel-generated handler, do not edit
 EOF
-    echo "    Handler web PHP diatur ke $PHP_HANDLER di $WEB_DIR/.htaccess"
+    echo "    Handler web PHP diatur ke $PHP_EA_PKG di $WEB_DIR/.htaccess"
 fi
 
 "$PHP_BIN" artisan storage:link >/dev/null 2>&1 || true
