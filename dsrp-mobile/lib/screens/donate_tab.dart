@@ -255,7 +255,7 @@ class _DonateTabState extends State<DonateTab> {
                 SizedBox(height: 2),
                 Text('Input Laporan Donasi', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
                 SizedBox(height: 2),
-                Text('Multi-item paket donasi, bukti transfer & analisa Gemini AI', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
+                Text('Catat paket donasi, unggah bukti transfer & cek otomatis', style: TextStyle(color: Colors.white70, fontSize: 11.5)),
               ],
             ),
           ),
@@ -521,7 +521,7 @@ class _DonateTabState extends State<DonateTab> {
                         FilledButton.tonalIcon(
                           onPressed: _analyzingAi ? null : _analyzeProofWithGemini,
                           icon: const Icon(Icons.auto_awesome, color: DsrpColors.orange),
-                          label: Text(_analyzingAi ? 'Mengekstrak struk dengan Gemini...' : 'Cek Nominal Struk via Gemini AI'),
+                          label: Text(_analyzingAi ? 'Membaca nominal bukti...' : 'Cek Nominal Otomatis'),
                         ),
                       ],
                       if (_ocrResult != null) ...[
@@ -533,7 +533,7 @@ class _DonateTabState extends State<DonateTab> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            'Gemini OCR: Terdeteksi ${_ocrResult!['detected_amount'] != null ? DsrpFormat.rupiah(_ocrResult!['detected_amount'] as num) : '-'} '
+                            'Hasil Baca Bukti: Terdeteksi ${_ocrResult!['detected_amount'] != null ? DsrpFormat.rupiah(_ocrResult!['detected_amount'] as num) : '-'} '
                             '(${_ocrResult!['payment_channel'] ?? '-'})\n${_ocrResult!['summary'] ?? ''}',
                             style: const TextStyle(fontSize: 12),
                           ),

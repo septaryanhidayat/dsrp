@@ -162,11 +162,11 @@ class _LoginScreenState extends State<LoginScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Pengaturan Server API Laravel',
+                                'Pengaturan Alamat Server',
                                 style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
                               ),
                               Text(
-                                'Pastikan URL mengarah ke endpoint /api aktif',
+                                'Pastikan aplikasi terhubung ke situs resmi DSRP',
                                 style: TextStyle(fontSize: 11.5, color: Colors.black54),
                               ),
                             ],
@@ -179,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       controller: ctrl,
                       keyboardType: TextInputType.url,
                       decoration: InputDecoration(
-                        labelText: 'Base URL Laravel API',
+                        labelText: 'Alamat Situs DSRP',
                         hintText: AppConfig.productionApiBaseUrl,
                         prefixIcon: const Icon(Icons.link_rounded, color: DsrpColors.forest),
                         filled: true,
@@ -233,7 +233,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             )
                           : const Icon(Icons.wifi_find_rounded, size: 18),
                       label: Text(
-                        testing ? 'Menghubungi /api/health...' : 'Tes Koneksi Server',
+                        testing ? 'Memeriksa koneksi server...' : 'Cek Koneksi Server',
                         style: const TextStyle(fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -311,7 +311,7 @@ class _LoginScreenState extends State<LoginScreen> {
       await _loadApiUrl();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('URL API diatur ke $_currentApiUrl')),
+          SnackBar(content: Text('Alamat server diatur ke $_displayHost')),
         );
       }
     }
@@ -384,15 +384,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: ValueListenableBuilder<AppUpdateState>(
                                     valueListenable: AppUpdaterService.instance.state,
                                     builder: (context, s, _) {
-                                      final patchSuffix =
-                                          s.currentPatchNumber != null ? ' • P${s.currentPatchNumber}' : '';
                                       return Row(
                                         mainAxisSize: MainAxisSize.min,
                                         children: [
                                           const Icon(Icons.circle, size: 8, color: DsrpColors.orange),
                                           const SizedBox(width: 6),
                                           Text(
-                                            'DSRP Mobile v${AppUpdaterService.appVersion}$patchSuffix',
+                                            'DSRP Mobile v${AppUpdaterService.appVersion}',
                                             style: const TextStyle(
                                               color: Colors.white,
                                               fontSize: 11,
@@ -595,7 +593,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onPressed: _openServerSettings,
                                     icon: const Icon(Icons.tune_rounded, size: 14),
                                     label: const Text(
-                                      'Cek / Atur Server API',
+                                      'Periksa Alamat Server',
                                       style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                                     ),
                                   ),
@@ -720,7 +718,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: _openServerSettings,
                             icon: const Icon(Icons.cloud_done_outlined, size: 15, color: DsrpColors.green),
                             label: const Text(
-                              'Server API',
+                              'Atur Server',
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -805,7 +803,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    _currentApiUrl.isEmpty ? '' : 'Terhubung ke: $_currentApiUrl',
+                    _currentApiUrl.isEmpty ? '' : 'Terhubung ke: $_displayHost',
                     textAlign: TextAlign.center,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey.shade500),

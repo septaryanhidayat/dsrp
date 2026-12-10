@@ -71,10 +71,10 @@ class AppUpdateFloatingBanner extends StatelessWidget {
                       children: [
                         Text(
                           isRestart
-                              ? 'Patch Pembaruan Siap Diterapkan'
+                              ? 'Pembaruan Siap Digunakan'
                               : isDownloading
                                   ? 'Mengunduh Pembaruan Fitur...'
-                                  : 'Rilis Baru v${s.latestNativeVersion ?? ''} Tersedia',
+                                  : 'Versi Baru v${s.latestNativeVersion ?? ''} Tersedia',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 13,
@@ -139,7 +139,7 @@ class AppUpdateFloatingBanner extends StatelessWidget {
                     ),
                     onPressed: () => showAppUpdaterDialog(context),
                     child: Text(
-                      isRestart ? 'Detail Restart' : 'Lihat Pembaruan',
+                      isRestart ? 'Cara Aktifkan' : 'Lihat Pembaruan',
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                     ),
                   ),
@@ -169,12 +169,12 @@ class _AppUpdaterDialog extends StatelessWidget {
       valueListenable: AppUpdaterService.instance.state,
       builder: (context, s, _) {
         final busy = s.phase == PatchPhase.checking || s.phase == PatchPhase.downloading;
-        final patchLabel = s.currentPatchNumber != null ? 'Patch #${s.currentPatchNumber}' : 'Base Release';
+        final patchLabel = s.currentPatchNumber != null ? 'Pembaruan #${s.currentPatchNumber}' : 'Versi Utama';
         final engineLabel = kIsWeb
-            ? 'Web PWA (Auto Refresh)'
+            ? 'Versi Web (Otomatis)'
             : s.shorebirdAvailable
-                ? 'Shorebird In-App Patch Aktif'
-                : 'Mode Standar (Siap Shorebird CI)';
+                ? 'Pembaruan Otomatis Aktif'
+                : 'Mode Standar';
 
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
@@ -198,7 +198,7 @@ class _AppUpdaterDialog extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Pembaruan Aplikasi (OTA)',
+                      'Pembaruan Aplikasi',
                       style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: DsrpColors.forest),
                     ),
                     Text(
@@ -223,11 +223,11 @@ class _AppUpdaterDialog extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    _MetaRow('Versi Terpasang', 'v${AppUpdaterService.appVersion} (Build ${AppUpdaterService.buildNumber})'),
+                    _MetaRow('Versi Terpasang', 'v${AppUpdaterService.appVersion}'),
                     const Divider(height: 14),
-                    _MetaRow('Versi Patch OTA', patchLabel),
+                    _MetaRow('Status Pembaruan', patchLabel),
                     const Divider(height: 14),
-                    _MetaRow('Mesin Update', engineLabel),
+                    _MetaRow('Layanan Pembaruan', engineLabel),
                   ],
                 ),
               ),
@@ -280,7 +280,7 @@ class _AppUpdaterDialog extends StatelessWidget {
                   mode: LaunchMode.externalApplication,
                 ),
                 icon: const Icon(Icons.download_rounded, size: 17),
-                label: const Text('Unduh Rilis APK'),
+                label: const Text('Unduh Aplikasi Terbaru'),
               )
             else
               FilledButton.icon(

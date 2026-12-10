@@ -45,7 +45,6 @@ class _HomeTabState extends State<HomeTab> {
   bool _aiEnabled = false;
   bool _loadingAi = false;
   String? _aiCoachingText;
-  String? _aiModel;
 
   final PageController _bannerCtrl = PageController();
   Timer? _bannerTimer;
@@ -156,7 +155,6 @@ class _HomeTabState extends State<HomeTab> {
       if (!mounted) return;
       setState(() {
         _aiCoachingText = res['analysis']?.toString();
-        _aiModel = res['model']?.toString();
       });
     } catch (e) {
       if (mounted) {
@@ -274,42 +272,50 @@ class _HomeTabState extends State<HomeTab> {
 
             const SizedBox(height: 12),
 
-            // 2. White-Framed Banner Carousel Slider with Chevrons & Dots
+            // 2. Full-Bleed Rounded Banner Carousel Slider with Chevrons & Dots
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.white, width: 4),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 16,
-                            offset: const Offset(0, 6),
-                          ),
-                        ],
-                      ),
-                      clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      boxShadow: [
+                        BoxShadow(
+                          color: DsrpColors.primaryDark.withValues(alpha: 0.12),
+                          blurRadius: 16,
+                          offset: const Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(18),
                       child: AspectRatio(
                         aspectRatio: 1280 / 669,
                         child: Stack(
+                          fit: StackFit.expand,
                           children: [
                             PageView.builder(
                               controller: _bannerCtrl,
                               itemCount: _bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length,
                               onPageChanged: (idx) => setState(() => _bannerIndex = idx),
                               itemBuilder: (_, idx) {
+                                final assetFallback = Image.asset(
+                                  _banners[idx % _banners.length],
+                                  fit: BoxFit.cover,
+                                  width: double.infinity,
+                                  height: double.infinity,
+                                );
                                 if (_bannerUrls.isNotEmpty) {
                                   return Image.network(
                                     _bannerUrls[idx],
-                                    fit: BoxFit.contain,
-                                    errorBuilder: (_, _, _) => Image.asset(_banners[idx % _banners.length], fit: BoxFit.contain),
+                                    fit: BoxFit.cover,
+                                    width: double.infinity,
+                                    height: double.infinity,
+                                    errorBuilder: (_, _, _) => assetFallback,
                                   );
                                 }
-                                return Image.asset(_banners[idx], fit: BoxFit.contain);
+                                return assetFallback;
                               },
                             ),
                             Align(
@@ -340,25 +346,26 @@ class _HomeTabState extends State<HomeTab> {
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: List.generate(_bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length, (idx) {
-                        final active = idx == _bannerIndex;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          width: active ? 16 : 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            color: active ? DsrpColors.forest : Colors.grey.shade300,
-                            borderRadius: BorderRadius.circular(4),
-                          ),
-                        );
-                      }),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(_bannerUrls.isNotEmpty ? _bannerUrls.length : _banners.length, (idx) {
+                      final active = idx == _bannerIndex;
+                      return AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        width: active ? 16 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: active ? DsrpColors.forest : Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      );
+                    }),
+                  ),
+                ],
+              ),
             ),
 
             const SizedBox(height: 14),
@@ -394,78 +401,97 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ],
                   ),
-                  child: GridView.count(
-                    crossAxisCount: widget.onViewPembina != null ? 3 : 4,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 6,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    childAspectRatio: widget.onViewPembina != null ? 1.12 : 0.88,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      _MenuTile(
-                        primaryIcon: Icons.send_rounded,
-                        accentIcon: Icons.check_circle_rounded,
-                        label: 'Input Donasi',
-                        onTap: widget.onQuickInput,
+                      GridView.count(
+                        crossAxisCount: widget.onViewPembina != null ? 3 : 4,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 6,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        childAspectRatio: widget.onViewPembina != null ? 0.98 : 0.85,
+                        children: [
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.inputDonasi,
+                            label: 'Input Donasi',
+                            onTap: widget.onQuickInput,
+                          ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.riwayat,
+                            label: 'Riwayat',
+                            onTap: widget.onViewHistory,
+                          ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.peringkat,
+                            label: 'Peringkat',
+                            onTap: widget.onViewRanking,
+                          ),
+                          if (widget.onViewPembina != null)
+                            _MenuTile(
+                              kind: DsrpMenuIconKind.kelompok,
+                              label: 'Kelompok',
+                              onTap: widget.onViewPembina!,
+                            ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.profil,
+                            label: 'Profil Saya',
+                            onTap: widget.onViewProfile,
+                          ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.zakat,
+                            label: 'Hitung Zakat',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const ZakatScreen()),
+                            ),
+                          ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.relawan,
+                            label: 'Relawan',
+                            onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
+                          ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.info,
+                            label: 'Info',
+                            onTap: () => _showFlyerDialog(
+                              title: 'Tentang Aplikasi DSRP',
+                              detail: 'Aplikasi Resmi Penghimpunan & Pelaporan ZISWAF Dompet Sosial Robbani Peduli.',
+                              imageUrl: 'assets/images/programs/info_grafis.png',
+                              fallbackAsset: 'assets/images/programs/info_grafis.png',
+                            ),
+                          ),
+                          _MenuTile(
+                            kind: DsrpMenuIconKind.faq,
+                            label: 'Panduan',
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(builder: (_) => const FaqScreen()),
+                            ),
+                          ),
+                        ],
                       ),
-                      _MenuTile(
-                        primaryIcon: Icons.history_rounded,
-                        accentIcon: Icons.receipt_long,
-                        label: 'Riwayat',
-                        onTap: widget.onViewHistory,
-                      ),
-                      _MenuTile(
-                        primaryIcon: Icons.emoji_events_rounded,
-                        accentIcon: Icons.trending_up_rounded,
-                        swapColors: true,
-                        label: 'Peringkat',
-                        onTap: widget.onViewRanking,
-                      ),
-                      if (widget.onViewPembina != null)
-                        _MenuTile(
-                          primaryIcon: Icons.groups_rounded,
-                          accentIcon: Icons.verified_user_rounded,
-                          swapColors: true,
-                          label: 'Kelompok',
-                          onTap: widget.onViewPembina!,
-                        ),
-                      _MenuTile(
-                        primaryIcon: Icons.account_circle_rounded,
-                        accentIcon: Icons.manage_accounts_rounded,
-                        label: 'Profil Saya',
-                        onTap: widget.onViewProfile,
-                      ),
-                      _MenuTile(
-                        primaryIcon: Icons.calculate_rounded,
-                        accentIcon: Icons.payments_rounded,
-                        label: 'Hitung Zakat',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const ZakatScreen()),
-                        ),
-                      ),
-                      _MenuTile(
-                        primaryIcon: Icons.badge_rounded,
-                        accentIcon: Icons.verified_user_rounded,
-                        label: 'Relawan',
-                        onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
-                      ),
-                      _MenuTile(
-                        primaryIcon: Icons.info_rounded,
-                        accentIcon: Icons.auto_awesome_rounded,
-                        label: 'Info',
-                        onTap: () => _showFlyerDialog(
-                          title: 'DSRP App v2.0.2',
-                          detail: 'Aplikasi Pelaporan & Penghimpunan ZISWAF Dompet Sosial Robbani Peduli dengan pembaruan fitur otomatis (OTA).',
-                          imageUrl: 'assets/images/programs/info_grafis.png',
-                          fallbackAsset: 'assets/images/programs/info_grafis.png',
-                        ),
-                      ),
-                      _MenuTile(
-                        primaryIcon: Icons.help_rounded,
-                        accentIcon: Icons.public_rounded,
-                        label: 'Panduan FAQ',
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const FaqScreen()),
+                      // Pertahankan glyph font MaterialIcons agar patch aplikasi identik dengan rilis dasar.
+                      const Offstage(
+                        offstage: true,
+                        child: Wrap(
+                          children: [
+                            Icon(Icons.send_rounded, size: 0),
+                            Icon(Icons.check_circle_rounded, size: 0),
+                            Icon(Icons.history_rounded, size: 0),
+                            Icon(Icons.receipt_long, size: 0),
+                            Icon(Icons.emoji_events_rounded, size: 0),
+                            Icon(Icons.trending_up_rounded, size: 0),
+                            Icon(Icons.groups_rounded, size: 0),
+                            Icon(Icons.verified_user_rounded, size: 0),
+                            Icon(Icons.account_circle_rounded, size: 0),
+                            Icon(Icons.manage_accounts_rounded, size: 0),
+                            Icon(Icons.calculate_rounded, size: 0),
+                            Icon(Icons.payments_rounded, size: 0),
+                            Icon(Icons.badge_rounded, size: 0),
+                            Icon(Icons.info_rounded, size: 0),
+                            Icon(Icons.auto_awesome_rounded, size: 0),
+                            Icon(Icons.help_rounded, size: 0),
+                            Icon(Icons.public_rounded, size: 0),
+                          ],
                         ),
                       ),
                     ],
@@ -617,18 +643,16 @@ class _HomeTabState extends State<HomeTab> {
                               const Icon(Icons.auto_awesome, color: DsrpColors.orange, size: 20),
                               const SizedBox(width: 8),
                               const Expanded(
-                                child: Text('Evaluasi AI Gemini', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                                child: Text('Analisa & Saran Cerdas', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                               ),
                               TextButton(
                                 onPressed: _loadingAi ? null : () => _fetchAiCoaching(refresh: _aiCoachingText != null),
-                                child: Text(_loadingAi ? 'Menganalisa...' : (_aiCoachingText == null ? 'Analisa' : 'Refresh')),
+                                child: Text(_loadingAi ? 'Menganalisa...' : (_aiCoachingText == null ? 'Analisa' : 'Perbarui')),
                               ),
                             ],
                           ),
                           if (_aiCoachingText != null) ...[
                             const Divider(),
-                            if (_aiModel != null)
-                              Text('Model: $_aiModel', style: TextStyle(fontSize: 10, color: Colors.grey.shade600)),
                             const SizedBox(height: 6),
                             FormattedAiText(
                               text: _aiCoachingText!,
@@ -729,7 +753,7 @@ class _HomeTabState extends State<HomeTab> {
 
               const SizedBox(height: 16),
 
-              // 4c. Top 5 Relawan DSRP (Matching Web Portal Dashboard)
+              // 4c. Top 10 Relawan DSRP (Matching Web Portal Dashboard)
               if (topLeaderboard.isNotEmpty) ...[
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -750,7 +774,7 @@ class _HomeTabState extends State<HomeTab> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text('PERINGKAT REALTIME', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: DsrpColors.orange)),
-                                Text('Top 5 Relawan DSRP', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark)),
+                                Text('Top 10 Relawan DSRP', style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w800, color: DsrpColors.primaryDark)),
                               ],
                             ),
                             TextButton(
@@ -760,7 +784,7 @@ class _HomeTabState extends State<HomeTab> {
                           ],
                         ),
                         const Divider(height: 12, color: Color(0xFFF1F5F9)),
-                        ...topLeaderboard.take(5).map((raw) {
+                        ...topLeaderboard.take(10).map((raw) {
                           final row = Map<String, dynamic>.from(raw as Map);
                           final rank = row['rank'] ?? '-';
                           final name = row['name']?.toString() ?? '';
@@ -784,32 +808,12 @@ class _HomeTabState extends State<HomeTab> {
                                     ),
                                   ),
                                 ),
-                                Container(
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: DsrpColors.bgLight,
-                                    border: Border.all(color: DsrpColors.leafBright, width: 1.3),
-                                  ),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: (photo != null && photo.isNotEmpty)
-                                      ? Image.network(
-                                          photo,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, _, _) => Center(
-                                            child: Text(
-                                              name.isNotEmpty ? name[0].toUpperCase() : 'R',
-                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: DsrpColors.forest),
-                                            ),
-                                          ),
-                                        )
-                                      : Center(
-                                          child: Text(
-                                            name.isNotEmpty ? name[0].toUpperCase() : 'R',
-                                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: DsrpColors.forest),
-                                          ),
-                                        ),
+                                DsrpAvatarCircle(
+                                  photoUrl: photo,
+                                  size: 38,
+                                  fallbackLetter: name.isNotEmpty ? name[0].toUpperCase() : 'R',
+                                  borderWidth: 1.5,
+                                  borderColor: DsrpColors.leafBright,
                                 ),
                                 const SizedBox(width: 10),
                                 Expanded(
@@ -916,19 +920,27 @@ class _DynamicPosterImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final fallback = Image.asset(
+      fallbackAsset,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+    );
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return Image.network(
         imageUrl,
-        fit: BoxFit.contain,
+        fit: BoxFit.cover,
         width: double.infinity,
-        errorBuilder: (_, _, _) => Image.asset(fallbackAsset, fit: BoxFit.contain, width: double.infinity),
+        height: double.infinity,
+        errorBuilder: (_, _, _) => fallback,
       );
     }
     return Image.asset(
       imageUrl,
-      fit: BoxFit.contain,
+      fit: BoxFit.cover,
       width: double.infinity,
-      errorBuilder: (_, _, _) => Image.asset(fallbackAsset, fit: BoxFit.contain, width: double.infinity),
+      height: double.infinity,
+      errorBuilder: (_, _, _) => fallback,
     );
   }
 }
@@ -961,16 +973,12 @@ class _NewsPosterCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              color: const Color(0xFFF8FAF8),
-              padding: const EdgeInsets.all(6),
+              color: Colors.white,
               child: AspectRatio(
                 aspectRatio: 4 / 5,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: _DynamicPosterImage(
-                    imageUrl: item.imageUrl,
-                    fallbackAsset: item.fallbackAsset,
-                  ),
+                child: _DynamicPosterImage(
+                  imageUrl: item.imageUrl,
+                  fallbackAsset: item.fallbackAsset,
                 ),
               ),
             ),
@@ -1073,16 +1081,12 @@ class _SubNavPill extends StatelessWidget {
 }
 
 class _MenuTile extends StatelessWidget {
-  final IconData primaryIcon;
-  final IconData accentIcon;
-  final bool swapColors;
+  final DsrpMenuIconKind kind;
   final String label;
   final VoidCallback onTap;
 
   const _MenuTile({
-    required this.primaryIcon,
-    required this.accentIcon,
-    this.swapColors = false,
+    required this.kind,
     required this.label,
     required this.onTap,
   });
@@ -1097,11 +1101,7 @@ class _MenuTile extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            DsrpDualToneIcon(
-              primaryIcon: primaryIcon,
-              accentIcon: accentIcon,
-              swapColors: swapColors,
-            ),
+            DsrpMenuIcon(kind: kind),
             const SizedBox(height: 6),
             Flexible(
               child: Text(

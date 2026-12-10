@@ -108,7 +108,7 @@ class _PembinaTabState extends State<PembinaTab> {
                                   children: [
                                     const Icon(Icons.auto_awesome, color: DsrpColors.orange, size: 18),
                                     const SizedBox(width: 8),
-                                    const Expanded(child: Text('Analisa Halaqah (Gemini AI)', style: TextStyle(fontWeight: FontWeight.bold))),
+                                    const Expanded(child: Text('Analisa Kelompok Cerdas', style: TextStyle(fontWeight: FontWeight.bold))),
                                     TextButton(
                                       onPressed: _loadingAi ? null : () => _runAiInsight(_groups.first.id),
                                       child: Text(_loadingAi ? 'Memproses...' : 'Analisa'),
@@ -144,18 +144,12 @@ class _PembinaTabState extends State<PembinaTab> {
                                   padding: const EdgeInsets.all(14),
                                   child: Row(
                                     children: [
-                                      CircleAvatar(
-                                        radius: 21,
-                                        backgroundColor: DsrpColors.bgLight,
-                                        backgroundImage: (g.pembinaPhotoUrl != null && g.pembinaPhotoUrl!.isNotEmpty)
-                                            ? NetworkImage(g.pembinaPhotoUrl!)
-                                            : null,
-                                        child: (g.pembinaPhotoUrl == null || g.pembinaPhotoUrl!.isEmpty)
-                                            ? Text(
-                                                g.pembinaName.isNotEmpty ? g.pembinaName[0].toUpperCase() : 'P',
-                                                style: const TextStyle(color: DsrpColors.forest, fontWeight: FontWeight.w800),
-                                              )
-                                            : null,
+                                      DsrpAvatarCircle(
+                                        photoUrl: g.pembinaPhotoUrl,
+                                        size: 44,
+                                        fallbackLetter: g.pembinaName.isNotEmpty ? g.pembinaName[0].toUpperCase() : 'P',
+                                        borderWidth: 1.8,
+                                        borderColor: DsrpColors.green,
                                       ),
                                       const SizedBox(width: 11),
                                       Expanded(
@@ -197,18 +191,12 @@ class _PembinaTabState extends State<PembinaTab> {
                                             flex: 3,
                                             child: Row(
                                               children: [
-                                                CircleAvatar(
-                                                  radius: 14,
-                                                  backgroundColor: DsrpColors.bgLight,
-                                                  backgroundImage: (m.profilePhotoUrl != null && m.profilePhotoUrl!.isNotEmpty)
-                                                      ? NetworkImage(m.profilePhotoUrl!)
-                                                      : null,
-                                                  child: (m.profilePhotoUrl == null || m.profilePhotoUrl!.isEmpty)
-                                                      ? Text(
-                                                          m.name.isNotEmpty ? m.name[0].toUpperCase() : 'R',
-                                                          style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: DsrpColors.forest),
-                                                        )
-                                                      : null,
+                                                DsrpAvatarCircle(
+                                                  photoUrl: m.profilePhotoUrl,
+                                                  size: 30,
+                                                  fallbackLetter: m.name.isNotEmpty ? m.name[0].toUpperCase() : 'R',
+                                                  borderWidth: 1.2,
+                                                  borderColor: DsrpColors.leafBright,
                                                 ),
                                                 const SizedBox(width: 8),
                                                 Expanded(

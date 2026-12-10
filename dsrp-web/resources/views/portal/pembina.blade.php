@@ -30,7 +30,7 @@
                         @csrf
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 bg-[#ff8a00] hover:bg-[#e67800] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
-                            <i class="fas fa-wand-magic-sparkles"></i> Analisa AI Gemini
+                            <i class="fas fa-wand-magic-sparkles"></i> Analisa Cerdas Kelompok
                         </button>
                     </form>
                 @endif
@@ -64,8 +64,8 @@
                     <i class="fas fa-robot text-sm"></i>
                 </span>
                 <div>
-                    <h4 class="font-extrabold text-[#c75b00] text-sm">Insight Strategi Halaqah &mdash; Gemini AI</h4>
-                    <span class="text-[11px] text-slate-500">Model: {{ session('ai_model') }}</span>
+                    <h4 class="font-extrabold text-[#c75b00] text-sm">Ringkasan Analisa Cerdas Kelompok</h4>
+                    <span class="text-[11px] text-slate-500">Rekomendasi otomatis berdasarkan data setoran kelompok</span>
                 </div>
             </div>
             <div class="dsrp-prose text-xs sm:text-sm text-slate-800">{!! \App\Support\RichText::renderAiMarkdown(session('ai_insight')) !!}</div>

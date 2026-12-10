@@ -124,7 +124,7 @@
             </svg>
         </div>
         <div>
-            <span class="pill">Mode Offline PWA</span>
+            <span class="pill">Mode Offline</span>
         </div>
         <h1>Perangkat Sedang Offline</h1>
         <p>

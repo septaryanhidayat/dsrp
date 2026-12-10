@@ -204,4 +204,28 @@ class ApiAndGeminiTest extends TestCase
         $this->assertNotEmpty($master->json('info_cards'));
         $this->assertNotEmpty($master->json('faqs'));
     }
+
+    public function test_dashboard_api_returns_top_10_leaderboard_entries(): void
+    {
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+        $halaqah = \App\Models\Halaqah::query()->firstOrFail();
+
+        for ($i = 1; $i <= 12; $i++) {
+            User::factory()->create([
+                'name' => "Relawan Dummy {$i}",
+                'email' => "dummy{$i}@dsrp.or.id",
+                'role' => User::ROLE_RELAWAN,
+                'halaqah_id' => $halaqah->id,
+                'is_active' => true,
+            ]);
+        }
+
+        \Illuminate\Support\Facades\Cache::forget('dsrp.leaderboard.v3');
+
+        $res = $this->actingAs($admin, 'sanctum')
+            ->getJson('/api/dashboard')
+            ->assertOk();
+
+        $this->assertCount(10, $res->json('top_leaderboard'));
+    }
 }

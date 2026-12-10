@@ -117,18 +117,12 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                   ),
                                   child: Row(
                                     children: [
-                                      CircleAvatar(
-                                        radius: 19,
-                                        backgroundColor: DsrpColors.bgLight,
-                                        backgroundImage: (r.profilePhotoUrl != null && r.profilePhotoUrl!.isNotEmpty)
-                                            ? NetworkImage(r.profilePhotoUrl!)
-                                            : null,
-                                        child: (r.profilePhotoUrl == null || r.profilePhotoUrl!.isEmpty)
-                                            ? Text(
-                                                '${r.rank}',
-                                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5, color: DsrpColors.forest),
-                                              )
-                                            : null,
+                                      DsrpAvatarCircle(
+                                        photoUrl: r.profilePhotoUrl,
+                                        size: 40,
+                                        fallbackLetter: '${r.rank}',
+                                        borderWidth: 1.5,
+                                        borderColor: DsrpColors.leafBright,
                                       ),
                                       const SizedBox(width: 12),
                                       Expanded(

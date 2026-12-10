@@ -172,12 +172,13 @@ class PublicSiteAndTripayTest extends TestCase
             ->get('/portal')
             ->assertOk()
             ->assertSee('rel="manifest"', false)
+            ->assertSee('Top 10 Relawan DSRP')
             ->assertSee('dsrpPromptPwaInstall', false);
 
         $this->get('/offline')
             ->assertOk()
             ->assertSee('Perangkat Sedang Offline')
-            ->assertSee('Mode Offline PWA');
+            ->assertSee('Mode Offline');
 
         $manifestRes = $this->get('/manifest.json')->assertOk();
         $this->assertStringContainsString('application/manifest+json', (string) $manifestRes->headers->get('Content-Type'));

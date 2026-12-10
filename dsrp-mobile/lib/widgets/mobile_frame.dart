@@ -99,28 +99,13 @@ class DsrpPortalHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: Colors.white,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.85), width: 2.5),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: user.profilePhotoUrl != null
-                    ? Image.network(
-                        user.profilePhotoUrl!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => Padding(
-                          padding: const EdgeInsets.all(6),
-                          child: Image.asset('assets/images/dsrp_logo.png', fit: BoxFit.contain),
-                        ),
-                      )
-                    : Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Image.asset('assets/images/dsrp_logo.png', fit: BoxFit.contain),
-                      ),
+              DsrpAvatarCircle(
+                photoUrl: user.profilePhotoUrl,
+                size: 58,
+                fallbackLetter: user.name.isNotEmpty ? user.name[0].toUpperCase() : 'D',
+                borderWidth: 2.5,
+                borderColor: Colors.white.withValues(alpha: 0.9),
+                backgroundColor: DsrpColors.forest,
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -243,6 +228,79 @@ class _StatCol extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Foto profil bulat full-bleed tanpa jarak putih di tepi bingkai.
+class DsrpAvatarCircle extends StatelessWidget {
+  final String? photoUrl;
+  final double size;
+  final String fallbackLetter;
+  final double borderWidth;
+  final Color borderColor;
+  final Color backgroundColor;
+  final Color textColor;
+
+  const DsrpAvatarCircle({
+    super.key,
+    required this.photoUrl,
+    required this.size,
+    this.fallbackLetter = 'R',
+    this.borderWidth = 2.0,
+    this.borderColor = DsrpColors.leafBright,
+    this.backgroundColor = DsrpColors.bgLight,
+    this.textColor = DsrpColors.forest,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final innerBg = backgroundColor;
+    final letterColor = innerBg == DsrpColors.forest || innerBg == DsrpColors.primaryDark
+        ? Colors.white
+        : textColor;
+
+    Widget buildFallback() {
+      return Container(
+        color: innerBg,
+        alignment: Alignment.center,
+        child: Text(
+          fallbackLetter.isNotEmpty ? fallbackLetter : 'D',
+          style: TextStyle(
+            fontSize: size * 0.36,
+            fontWeight: FontWeight.w800,
+            color: letterColor,
+          ),
+        ),
+      );
+    }
+
+    final url = photoUrl?.trim();
+    return Container(
+      width: size,
+      height: size,
+      padding: borderWidth > 0 ? EdgeInsets.all(borderWidth) : EdgeInsets.zero,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: borderWidth > 0 ? borderColor : innerBg,
+      ),
+      child: ClipOval(
+        child: Container(
+          color: innerBg,
+          child: (url != null && url.isNotEmpty)
+              ? SizedBox.expand(
+                  child: Image.network(
+                    url,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.topCenter,
+                    width: double.infinity,
+                    height: double.infinity,
+                    errorBuilder: (_, _, _) => buildFallback(),
+                  ),
+                )
+              : buildFallback(),
         ),
       ),
     );

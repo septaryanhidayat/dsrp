@@ -102,7 +102,7 @@ class ApiService {
           e.type == DioExceptionType.connectionTimeout ||
           e.type == DioExceptionType.receiveTimeout) {
         final target = host.isNotEmpty ? ' ($host)' : '';
-        return 'Tidak dapat terhubung ke server API Laravel$target. Periksa URL API atau koneksi internet.';
+        return 'Tidak dapat terhubung ke server$target. Periksa koneksi internet Anda.';
       }
       return e.message ?? 'Terjadi kesalahan jaringan.';
     }

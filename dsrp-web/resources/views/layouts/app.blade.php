@@ -64,16 +64,16 @@
     {{-- Subtle PWA Install Banner (Shown only when browser fires beforeinstallprompt & not dismissed) --}}
     <div id="dsrp-pwa-install-banner" class="hidden fixed bottom-20 md:bottom-5 right-4 left-4 md:left-auto md:max-w-sm z-40">
         <div class="rounded-2xl bg-white border border-[#cde5bf] shadow-[0_14px_35px_rgba(20,77,23,0.18)] p-3.5 flex items-center gap-3">
-            <img src="{{ asset('images/dsrp-icon-192.png') }}" alt="DSRP PWA" class="w-11 h-11 rounded-xl shrink-0 border border-[#e2ece0] object-contain">
+            <img src="{{ asset('images/dsrp-icon-192.png') }}" alt="DSRP" class="w-11 h-11 rounded-xl shrink-0 border border-[#e2ece0] object-contain">
             <div class="flex-1 min-w-0">
-                <p class="text-xs font-extrabold text-[#1a5d1a] truncate">Pasang DSRP Web App</p>
+                <p class="text-xs font-extrabold text-[#1a5d1a] truncate">Pasang Aplikasi DSRP</p>
                 <p class="text-[11px] text-slate-500 leading-tight mt-0.5">Akses lebih cepat &amp; ringan seperti aplikasi dari layar utama.</p>
             </div>
             <button type="button" onclick="window.dsrpPromptPwaInstall()"
                     class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white text-[11px] font-bold shrink-0 cursor-pointer">
                 Pasang
             </button>
-            <button type="button" onclick="window.dsrpDismissPwaBanner()" aria-label="Tutup banner instalasi PWA"
+            <button type="button" onclick="window.dsrpDismissPwaBanner()" aria-label="Tutup banner pasang aplikasi"
                     class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer shrink-0">
                 <i class="fas fa-times text-xs"></i>
             </button>

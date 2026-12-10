@@ -38,7 +38,7 @@ void main() {
 
     expect(find.text('LOGIN RELAWAN'), findsOneWidget);
     expect(find.text('MASUK SEKARANG'), findsOneWidget);
-    expect(find.text('Server API'), findsOneWidget);
+    expect(find.text('Atur Server'), findsOneWidget);
   });
 
   test('AppUpdaterService.compareVersions compares semantic versions accurately', () {
@@ -70,7 +70,7 @@ void main() {
       message: 'Buka ulang aplikasi.',
     );
     await tester.pump();
-    expect(find.text('Patch Pembaruan Siap Diterapkan'), findsOneWidget);
+    expect(find.text('Pembaruan Siap Digunakan'), findsOneWidget);
 
     AppUpdaterService.instance.state.value = const AppUpdateState();
   });

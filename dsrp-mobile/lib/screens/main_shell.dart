@@ -178,7 +178,7 @@ class _MainShellState extends State<MainShell> {
                     ),
                     _DrawerTile(
                       icon: Icons.system_update_alt_rounded,
-                      label: 'Pembaruan Aplikasi (OTA)',
+                      label: 'Pembaruan Aplikasi',
                       onTap: () {
                         Navigator.pop(ctx);
                         showAppUpdaterDialog(context);

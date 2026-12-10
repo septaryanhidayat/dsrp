@@ -320,22 +320,13 @@ class _ProfileTabState extends State<ProfileTab> {
                 Stack(
                   alignment: Alignment.bottomRight,
                   children: [
-                    Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white,
-                        border: Border.all(color: Colors.white, width: 3),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: widget.user.profilePhotoUrl != null
-                          ? Image.network(
-                              widget.user.profilePhotoUrl!,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => _avatarFallback(),
-                            )
-                          : _avatarFallback(),
+                    DsrpAvatarCircle(
+                      photoUrl: widget.user.profilePhotoUrl,
+                      size: 98,
+                      fallbackLetter: widget.user.name.isNotEmpty ? widget.user.name[0].toUpperCase() : 'R',
+                      borderWidth: 3.0,
+                      borderColor: Colors.white,
+                      backgroundColor: DsrpColors.primaryDark,
                     ),
                     Material(
                       color: DsrpColors.orange,
@@ -642,7 +633,7 @@ class _ProfileTabState extends State<ProfileTab> {
                     backgroundColor: Color(0xFFFFF8ED),
                     child: Icon(Icons.settings_ethernet, color: Color(0xFFE65100), size: 20),
                   ),
-                  title: const Text('Pengaturan Server API', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                  title: const Text('Pengaturan Server', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: _showServerConfigDialog,
                 ),
@@ -651,14 +642,14 @@ class _ProfileTabState extends State<ProfileTab> {
                   valueListenable: AppUpdaterService.instance.state,
                   builder: (context, s, _) {
                     final patchDesc = s.currentPatchNumber != null
-                        ? 'v${AppUpdaterService.appVersion} • Patch #${s.currentPatchNumber}'
-                        : 'v${AppUpdaterService.appVersion} • Cek patch fitur otomatis';
+                        ? 'Versi ${AppUpdaterService.appVersion} • Pembaruan #${s.currentPatchNumber}'
+                        : 'Versi ${AppUpdaterService.appVersion} • Cek pembaruan otomatis';
                     return ListTile(
                       leading: const CircleAvatar(
                         backgroundColor: DsrpColors.bgLight,
                         child: Icon(Icons.system_update_alt_rounded, color: DsrpColors.forest, size: 20),
                       ),
-                      title: const Text('Cek Pembaruan Aplikasi (OTA)', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+                      title: const Text('Cek Pembaruan Aplikasi', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                       subtitle: Text(patchDesc, style: const TextStyle(fontSize: 12)),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () => showAppUpdaterDialog(context),
@@ -685,18 +676,6 @@ class _ProfileTabState extends State<ProfileTab> {
             label: const Text('Keluar Akun', style: TextStyle(fontWeight: FontWeight.w800)),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _avatarFallback() {
-    return Container(
-      decoration: const BoxDecoration(gradient: DsrpColors.gradient),
-      child: Center(
-        child: Text(
-          widget.user.name.isNotEmpty ? widget.user.name[0].toUpperCase() : 'R',
-          style: const TextStyle(color: Colors.white, fontSize: 34, fontWeight: FontWeight.w800),
-        ),
       ),
     );
   }

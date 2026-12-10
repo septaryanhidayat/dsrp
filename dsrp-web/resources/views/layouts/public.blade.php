@@ -80,7 +80,7 @@
             <a href="{{ route('public.articles.index') }}" class="block px-3 py-2 rounded-lg {{ request()->routeIs('public.articles.*') ? 'bg-[#f1f8e9] text-[#1a5d1a]' : '' }}">Artikel</a>
             <button type="button" data-pwa-install onclick="window.dsrpPromptPwaInstall()"
                     class="hidden w-full text-left px-3 py-2 rounded-lg bg-[#fff8ed] text-[#e65100] font-bold cursor-pointer">
-                <i class="fas fa-download mr-1.5"></i> Pasang Aplikasi Web (PWA)
+                <i class="fas fa-download mr-1.5"></i> Pasang Aplikasi DSRP
             </button>
             <a href="{{ $portalTarget }}" class="block px-3 py-2 rounded-lg bg-[#1a5d1a] text-white text-center font-bold mt-2">
                 {{ auth()->check() ? (auth()->user()->isAdmin() ? 'Dashboard Admin' : 'Portal Fundraiser') : 'Login Fundraiser / Admin' }}
@@ -118,7 +118,7 @@
                     <li><a href="{{ $portalTarget }}" class="hover:text-[#ff9800]">Portal Fundraiser &amp; Admin</a></li>
                     <li data-pwa-install class="hidden">
                         <button type="button" onclick="window.dsrpPromptPwaInstall()" class="text-[#ff9800] hover:underline font-bold cursor-pointer">
-                            <i class="fas fa-download mr-1"></i> Pasang Web App (PWA)
+                            <i class="fas fa-download mr-1"></i> Pasang Aplikasi DSRP
                         </button>
                     </li>
                 </ul>

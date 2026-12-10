@@ -291,7 +291,7 @@ class DonationService
                 ->latest('id')
                 ->limit(5)
                 ->get(),
-            'top_leaderboard' => $leaderboard->take(5)->values(),
+            'top_leaderboard' => $leaderboard->take(10)->values(),
         ];
     }
 

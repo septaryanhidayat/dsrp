@@ -134,7 +134,7 @@ class AppUpdaterService {
               phase: PatchPhase.restartRequired,
               currentPatchNumber: current?.number,
               progress: 1.0,
-              message: 'Patch fitur baru siap diterapkan. Buka ulang aplikasi agar aktif.',
+              message: 'Pembaruan aplikasi siap digunakan. Tutup lalu buka ulang aplikasi.',
               dismissed: false,
             );
             return;
@@ -165,7 +165,7 @@ class AppUpdaterService {
     state.value = state.value.copyWith(
       phase: PatchPhase.downloading,
       progress: 0.2,
-      message: 'Mengunduh patch fitur terbaru di dalam aplikasi...',
+      message: 'Mengunduh pembaruan terbaru di dalam aplikasi...',
       dismissed: false,
     );
 
@@ -183,7 +183,7 @@ class AppUpdaterService {
         phase: PatchPhase.restartRequired,
         currentPatchNumber: next?.number ?? state.value.currentPatchNumber,
         progress: 1.0,
-        message: 'Patch berhasil diunduh! Tutup penuh dan buka ulang aplikasi untuk menerapkan fitur baru.',
+        message: 'Pembaruan selesai diunduh! Tutup dan buka ulang aplikasi untuk mulai menggunakan fitur baru.',
         dismissed: false,
       );
     } finally {
@@ -209,7 +209,7 @@ class AppUpdaterService {
         latestNativeVersion: meta.latestVersion,
         apkDownloadUrl: meta.apkDownloadUrl,
         releaseNotes: meta.releaseNotes,
-        message: 'Tersedia rilis utama v${meta.latestVersion} (${meta.releaseNotes}).',
+        message: 'Tersedia versi aplikasi terbaru v${meta.latestVersion} (${meta.releaseNotes}).',
         dismissed: false,
       );
       return;
@@ -217,13 +217,13 @@ class AppUpdaterService {
 
     if (interactive) {
       final patchText = state.value.currentPatchNumber != null
-          ? ' (Patch #${state.value.currentPatchNumber})'
+          ? ' (Pembaruan #${state.value.currentPatchNumber})'
           : '';
       state.value = state.value.copyWith(
         phase: PatchPhase.upToDate,
         progress: 1.0,
         message: otaWasChecked
-            ? 'Aplikasi sudah memakai versi v$appVersion$patchText dan patch OTA terbaru.'
+            ? 'Aplikasi sudah memakai versi terbaru v$appVersion$patchText.'
             : 'Aplikasi sudah memakai versi terbaru v$appVersion.',
       );
     } else if (state.value.phase == PatchPhase.checking) {
