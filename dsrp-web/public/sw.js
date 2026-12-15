@@ -1,6 +1,6 @@
-const SHELL_CACHE = 'dsrp-shell-v2';
-const ASSETS_CACHE = 'dsrp-assets-v2';
-const PAGES_CACHE = 'dsrp-pages-v2';
+const SHELL_CACHE = 'dsrp-shell-v3';
+const ASSETS_CACHE = 'dsrp-assets-v3';
+const PAGES_CACHE = 'dsrp-pages-v3';
 const ALLOWED_CACHES = new Set([SHELL_CACHE, ASSETS_CACHE, PAGES_CACHE]);
 
 const PRECACHE_URLS = [
@@ -76,6 +76,15 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(request.url);
     if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    // Completely bypass Service Worker for binary/document downloads (.apk, .zip, .pdf, .csv)
+    if (
+        url.pathname === '/unduh-apk' ||
+        url.pathname.startsWith('/downloads/') ||
+        /\.(apk|zip|pdf|csv)$/i.test(url.pathname)
+    ) {
         return;
     }
 

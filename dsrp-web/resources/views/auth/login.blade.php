@@ -117,7 +117,23 @@
                 </button>
             </form>
 
-            <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <div class="mt-5 p-3 rounded-xl bg-[#f1f8e9] border border-[#cde6be] flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-lg bg-white border border-[#cde6be] text-[#144d17] flex items-center justify-center shrink-0">
+                        <i class="fab fa-android text-base text-[#4caf50]"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-[#144d17] truncate">Aplikasi Android Relawan DSRP</div>
+                        <div class="text-[11px] text-slate-600 truncate">Unduh langsung dari server resmi DSRP</div>
+                    </div>
+                </div>
+                <a href="{{ route('public.apk.download') }}"
+                   class="shrink-0 px-3 py-1.5 rounded-lg bg-[#ff8a00] hover:bg-[#e67a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+                    <i class="fas fa-download text-[11px]"></i> Unduh APK
+                </a>
+            </div>
+
+            <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
                 <a href="{{ route('home') }}" class="text-[#144d17] hover:text-[#4caf50] font-bold inline-flex items-center gap-1.5">
                     <i class="fas fa-arrow-left text-[11px]"></i> Kembali ke Beranda
                 </a>

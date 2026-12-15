@@ -1,6 +1,11 @@
 import 'dart:async';
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../models/dsrp_models.dart';
 import 'api_service.dart';
 
@@ -23,6 +28,7 @@ class AppUpdateState {
   final String? latestNativeVersion;
   final String? apkDownloadUrl;
   final String? releaseNotes;
+  final String? savedApkPath;
   final bool dismissed;
 
   const AppUpdateState({
@@ -34,6 +40,7 @@ class AppUpdateState {
     this.latestNativeVersion,
     this.apkDownloadUrl,
     this.releaseNotes,
+    this.savedApkPath,
     this.dismissed = false,
   });
 
@@ -47,6 +54,8 @@ class AppUpdateState {
     String? latestNativeVersion,
     String? apkDownloadUrl,
     String? releaseNotes,
+    String? savedApkPath,
+    bool clearSavedApkPath = false,
     bool? dismissed,
   }) {
     return AppUpdateState(
@@ -58,6 +67,7 @@ class AppUpdateState {
       latestNativeVersion: latestNativeVersion ?? this.latestNativeVersion,
       apkDownloadUrl: apkDownloadUrl ?? this.apkDownloadUrl,
       releaseNotes: releaseNotes ?? this.releaseNotes,
+      savedApkPath: clearSavedApkPath ? null : (savedApkPath ?? this.savedApkPath),
       dismissed: dismissed ?? this.dismissed,
     );
   }
@@ -155,10 +165,125 @@ class AppUpdaterService {
           progress: 0.0,
           message: 'Gagal memeriksa pembaruan: $e',
         );
+      } else if (state.value.phase == PatchPhase.downloading || state.value.phase == PatchPhase.checking) {
+        state.value = state.value.copyWith(
+          phase: PatchPhase.idle,
+          progress: 0.0,
+        );
       }
     } finally {
       _checking = false;
     }
+  }
+
+  Future<void> downloadAndSaveApk() async {
+    final url = state.value.apkDownloadUrl;
+    if (url == null || url.isEmpty) return;
+
+    if (kIsWeb) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      return;
+    }
+
+    if (_checking) return;
+    _checking = true;
+
+    final ver = (state.value.latestNativeVersion ?? 'terbaru').replaceAll(RegExp(r'[^0-9A-Za-z._-]'), '');
+    state.value = state.value.copyWith(
+      phase: PatchPhase.downloading,
+      progress: 0.03,
+      clearSavedApkPath: true,
+      message: 'Menyiapkan unduhan paket APK v$ver...',
+      dismissed: false,
+    );
+
+    try {
+      final baseDir = (await getExternalStorageDirectory()) ?? await getTemporaryDirectory();
+      final partPath = '${baseDir.path}/dsrp-relawan-v$ver.apk.part';
+      final finalPath = '${baseDir.path}/dsrp-relawan-v$ver.apk';
+
+      final partFile = File(partPath);
+      if (await partFile.exists()) {
+        await partFile.delete();
+      }
+
+      final dio = Dio(
+        BaseOptions(
+          connectTimeout: const Duration(seconds: 25),
+          receiveTimeout: const Duration(minutes: 6),
+          followRedirects: true,
+          maxRedirects: 6,
+        ),
+      );
+
+      await dio.download(
+        url,
+        partPath,
+        onReceiveProgress: (received, total) {
+          final recMb = (received / (1024 * 1024)).toStringAsFixed(1);
+          if (total > 0) {
+            final totMb = (total / (1024 * 1024)).toStringAsFixed(1);
+            final ratio = (received / total).clamp(0.03, 0.98);
+            final pct = (ratio * 100).round();
+            state.value = state.value.copyWith(
+              progress: ratio,
+              message: 'Mengunduh APK: $recMb MB / $totMb MB ($pct%)...',
+            );
+          } else {
+            state.value = state.value.copyWith(
+              progress: 0.5,
+              message: 'Mengunduh APK: $recMb MB...',
+            );
+          }
+        },
+      );
+
+      if (!await partFile.exists()) {
+        throw Exception('File unduhan tidak ditemukan di penyimpanan.');
+      }
+      final sizeBytes = await partFile.length();
+      if (sizeBytes < 1000000) {
+        await partFile.delete();
+        throw Exception('Unduhan belum lengkap (${(sizeBytes / 1024).toStringAsFixed(0)} KB). Silakan coba lagi atau gunakan tombol Buka di Browser.');
+      }
+
+      final finalFile = File(finalPath);
+      if (await finalFile.exists()) {
+        await finalFile.delete();
+      }
+      await partFile.rename(finalPath);
+
+      final sizeMb = (sizeBytes / (1024 * 1024)).toStringAsFixed(1);
+      state.value = state.value.copyWith(
+        phase: PatchPhase.nativeApkAvailable,
+        progress: 1.0,
+        savedApkPath: finalPath,
+        message: 'APK v$ver ($sizeMb MB) berhasil tersimpan! Pilih Simpan ke Perangkat atau buka Penginstal Paket.',
+      );
+
+      await shareSavedApk();
+    } catch (e) {
+      state.value = state.value.copyWith(
+        phase: PatchPhase.nativeApkAvailable,
+        progress: 0.0,
+        message: 'Unduhan langsung terhenti ($e). Silakan ketuk tombol Buka di Browser di bawah.',
+      );
+    } finally {
+      _checking = false;
+    }
+  }
+
+  Future<void> shareSavedApk() async {
+    final path = state.value.savedApkPath;
+    if (path == null || path.isEmpty || kIsWeb) return;
+    final file = File(path);
+    if (!await file.exists()) return;
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path, mimeType: 'application/vnd.android.package-archive')],
+        text: 'Paket Aplikasi DSRP Relawan v${state.value.latestNativeVersion ?? ''}',
+      ),
+    );
   }
 
   Future<void> _downloadPatch() async {

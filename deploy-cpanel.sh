@@ -10,6 +10,7 @@ set -euo pipefail
 
 REPO_URL="https://github.com/septaryanhidayat/dsrp.git"
 PWA_ZIP_URL="https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-web-pwa.zip"
+APK_URL="https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk"
 APP_DIR="${1:-$HOME/repositories/dsrp}"
 FORCE_WP_MIGRATE="${2:-}"
 WEB_DIR="$APP_DIR/dsrp-web"
@@ -152,7 +153,37 @@ fi
 "$PHP_BIN" artisan route:cache
 "$PHP_BIN" artisan view:cache
 
-echo "==> [6/6] Mengambil bundle Web PWA (opsional)..."
+echo "==> [6/6] Menyinkronkan paket APK Android langsung di dsrp.or.id & bundle Web PWA..."
+if command -v curl >/dev/null 2>&1; then
+    DOWNLOADS_DIR="$WEB_DIR/public/downloads"
+    mkdir -p "$DOWNLOADS_DIR"
+    cat > "$DOWNLOADS_DIR/.htaccess" <<'EOF'
+Options -Indexes
+AddType application/vnd.android.package-archive .apk
+<IfModule mod_headers.c>
+  <FilesMatch "\.apk$">
+    Header set Content-Type "application/vnd.android.package-archive"
+    Header set Content-Disposition "attachment; filename=\"dsrp-relawan.apk\""
+    Header set Cache-Control "no-cache, must-revalidate"
+  </FilesMatch>
+</IfModule>
+EOF
+    if curl -fL --retry 2 --connect-timeout 15 "$APK_URL" -o "$TOOLS_DIR/dsrp-relawan.apk.tmp" 2>/dev/null; then
+        APK_SIZE=$(wc -c < "$TOOLS_DIR/dsrp-relawan.apk.tmp" | tr -d '[:space:]' || echo "0")
+        if [ "${APK_SIZE:-0}" -gt 10000000 ]; then
+            mv -f "$TOOLS_DIR/dsrp-relawan.apk.tmp" "$DOWNLOADS_DIR/dsrp-relawan.apk"
+            chmod 644 "$DOWNLOADS_DIR/dsrp-relawan.apk" "$DOWNLOADS_DIR/.htaccess" || true
+            echo "    APK Android resmi tersimpan di: $DOWNLOADS_DIR/dsrp-relawan.apk (${APK_SIZE} bytes)"
+        else
+            rm -f "$TOOLS_DIR/dsrp-relawan.apk.tmp"
+            echo "    Catatan: Ukuran unduhan APK terlalu kecil, mempertahankan file APK sebelumnya."
+        fi
+    else
+        rm -f "$TOOLS_DIR/dsrp-relawan.apk.tmp"
+        echo "    Catatan: Gagal mengambil APK terbaru dari GitHub Releases."
+    fi
+fi
+
 if command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
     mkdir -p "$PWA_DIR"
     if curl -fsSL "$PWA_ZIP_URL" -o "$TOOLS_DIR/dsrp-web-pwa.zip" 2>/dev/null; then

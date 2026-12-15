@@ -35,6 +35,8 @@ class PublicSiteAndTripayTest extends TestCase
         $this->get('/artikel')->assertOk()->assertSee($article->title);
         $this->get('/artikel/' . $article->slug)->assertOk();
         $this->get('/kalkulator-zakat')->assertOk()->assertSee('SK BAZNAS RI No. 15 Tahun 2026');
+        $this->get('/login')->assertOk()->assertSee('Unduh APK');
+        $this->get('/unduh-apk')->assertRedirect();
     }
 
     public function test_public_donation_with_tripay_and_webhook_callback(): void

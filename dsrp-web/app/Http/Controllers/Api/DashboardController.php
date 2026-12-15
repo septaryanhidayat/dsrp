@@ -178,10 +178,24 @@ class DashboardController extends Controller
      */
     private function buildAppMetaPayload(): array
     {
+        $defaultGithubUrl = 'https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk';
+        $configuredUrl = trim((string) Setting::getValue('mobile_apk_url', ''));
+        $localApk = public_path('downloads/dsrp-relawan.apk');
+
+        if (
+            is_file($localApk) &&
+            filesize($localApk) > 1000000 &&
+            ($configuredUrl === '' || str_contains($configuredUrl, 'github.com/septaryanhidayat/dsrp'))
+        ) {
+            $apkDownloadUrl = asset('downloads/dsrp-relawan.apk') . '?v=' . filemtime($localApk);
+        } else {
+            $apkDownloadUrl = $configuredUrl !== '' ? $configuredUrl : $defaultGithubUrl;
+        }
+
         return [
             'latest_version' => Setting::getValue('mobile_latest_version', '2.0.3'),
             'min_version' => Setting::getValue('mobile_min_version', '2.0.0'),
-            'apk_download_url' => Setting::getValue('mobile_apk_url', 'https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk'),
+            'apk_download_url' => $apkDownloadUrl,
             'release_notes' => Setting::getValue('mobile_release_notes', 'Pembaruan fitur otomatis serta sinkronisasi program dan berita langsung dari dashboard admin DSRP.'),
             'server_time' => now()->toIso8601String(),
         ];

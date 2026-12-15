@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/app_updater_service.dart';
 import 'mobile_frame.dart';
@@ -265,6 +266,46 @@ class _AppUpdaterDialog extends StatelessWidget {
                   ),
                 ),
               ],
+              if (s.phase == PatchPhase.nativeApkAvailable && (s.apkDownloadUrl ?? '').isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: DsrpColors.forest,
+                          side: const BorderSide(color: Color(0xFFCDE6BE)),
+                          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                        ),
+                        onPressed: () => launchUrl(
+                          Uri.parse(s.apkDownloadUrl!),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                        icon: const Icon(Icons.public_rounded, size: 16),
+                        label: const Text('Buka di Browser', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: DsrpColors.orange,
+                        side: const BorderSide(color: Color(0xFFFFCC80)),
+                        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                      ),
+                      onPressed: () async {
+                        await Clipboard.setData(ClipboardData(text: s.apkDownloadUrl!));
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Tautan unduhan APK disalin ke papan klip.')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.link_rounded, size: 16),
+                      label: const Text('Salin Link', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ],
             ],
           ),
           actions: [
@@ -275,12 +316,17 @@ class _AppUpdaterDialog extends StatelessWidget {
             if (s.phase == PatchPhase.nativeApkAvailable && (s.apkDownloadUrl ?? '').isNotEmpty)
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: DsrpColors.orange),
-                onPressed: () => launchUrl(
-                  Uri.parse(s.apkDownloadUrl!),
-                  mode: LaunchMode.externalApplication,
-                ),
+                onPressed: busy
+                    ? null
+                    : () => (s.savedApkPath != null && s.savedApkPath!.isNotEmpty)
+                        ? AppUpdaterService.instance.shareSavedApk()
+                        : AppUpdaterService.instance.downloadAndSaveApk(),
                 icon: const Icon(Icons.download_rounded, size: 17),
-                label: const Text('Unduh Aplikasi Terbaru'),
+                label: Text(
+                  (s.savedApkPath != null && s.savedApkPath!.isNotEmpty)
+                      ? 'Simpan / Instal APK'
+                      : 'Unduh & Simpan APK',
+                ),
               )
             else
               FilledButton.icon(

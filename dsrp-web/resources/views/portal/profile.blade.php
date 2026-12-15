@@ -205,6 +205,17 @@
                 <span>SIMPAN PERUBAHAN</span>
             </button>
         </form>
+
+        <div class="mt-5 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs text-slate-600">
+                <span class="font-extrabold text-[#144d17]"><i class="fab fa-android text-[#4caf50] mr-1"></i> Aplikasi Android Relawan:</span>
+                Unduh pemasang APK resmi terbaru langsung dari server DSRP.
+            </div>
+            <a href="{{ route('public.apk.download') }}"
+               class="px-3.5 py-2 rounded-xl bg-[#ff8a00] hover:bg-[#e67a00] text-white text-xs font-extrabold inline-flex items-center gap-1.5 shadow-sm transition">
+                <i class="fas fa-download"></i> Unduh APK Terbaru
+            </a>
+        </div>
     </div>
 </div>
 

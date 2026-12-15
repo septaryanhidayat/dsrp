@@ -409,6 +409,21 @@ class PublicSiteController extends Controller
         ]);
     }
 
+    public function downloadApk(): RedirectResponse
+    {
+        $localApk = public_path('downloads/dsrp-relawan.apk');
+        if (is_file($localApk) && filesize($localApk) > 1000000) {
+            return redirect()->away(asset('downloads/dsrp-relawan.apk') . '?v=' . filemtime($localApk));
+        }
+
+        $fallbackUrl = Setting::getValue(
+            'mobile_apk_url',
+            'https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk'
+        );
+
+        return redirect()->away($fallbackUrl);
+    }
+
     public function offline(): View
     {
         return view('offline');
