@@ -223,8 +223,13 @@ class TripayService
             return false;
         }
 
-        DB::transaction(function () use ($donation, $status, $payload) {
-            $wasVerified = $donation->verification_status === Donation::STATUS_VERIFIED;
+        DB::transaction(function () use ($donation, $status, $payload, $donationService) {
+            $locked = Donation::query()->lockForUpdate()->find($donation->id);
+            if (! $locked) {
+                return;
+            }
+
+            $wasCounted = $locked->isCountable();
 
             $newStatus = match ($status) {
                 'PAID' => Donation::STATUS_VERIFIED,
@@ -232,18 +237,21 @@ class TripayService
                 default => Donation::STATUS_PENDING,
             };
 
-            $donation->update([
+            $locked->update([
                 'verification_status' => $newStatus,
-                'verified_at' => $newStatus === Donation::STATUS_VERIFIED ? now() : $donation->verified_at,
-                'tripay_reference' => $payload['reference'] ?? $donation->tripay_reference,
+                'verified_at' => $newStatus === Donation::STATUS_VERIFIED ? now() : $locked->verified_at,
+                'tripay_reference' => $payload['reference'] ?? $locked->tripay_reference,
                 'tripay_payload' => $payload,
             ]);
 
-            if (! $wasVerified && $newStatus === Donation::STATUS_VERIFIED && $donation->campaign_id) {
-                $donation->campaign()->increment('collected_amount', $donation->total_amount);
+            $isNowCounted = $locked->isCountable();
+            if (! $wasCounted && $isNowCounted) {
+                $donationService->adjustCampaignCollected($locked->campaign_id, (int) $locked->total_amount);
+            } elseif ($wasCounted && ! $isNowCounted) {
+                $donationService->adjustCampaignCollected($locked->campaign_id, -(int) $locked->total_amount);
             }
 
-            ActivityLog::record(null, 'tripay_callback', "Callback Tripay {$donation->invoice_number}: status {$status}");
+            ActivityLog::record(null, 'tripay_callback', "Callback Tripay {$locked->invoice_number}: status {$status}");
         });
 
         $donationService->clearAggregateCache();

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\MediaUrl;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -97,5 +98,34 @@ class Donation extends Model
         $items = $this->relationLoaded('items') ? $this->items : $this->items()->get();
 
         return $items->pluck('item_name')->unique()->implode(', ');
+    }
+
+    public function scopeCountable(Builder $query): Builder
+    {
+        return $query
+            ->where('verification_status', '!=', self::STATUS_REJECTED)
+            ->where(function (Builder $sub): void {
+                $sub->where('source_channel', '!=', self::SOURCE_PUBLIC_WEB)
+                    ->orWhere('verification_status', self::STATUS_VERIFIED);
+            });
+    }
+
+    public function isCountable(): bool
+    {
+        if ($this->verification_status === self::STATUS_REJECTED) {
+            return false;
+        }
+
+        if ($this->source_channel === self::SOURCE_PUBLIC_WEB) {
+            return $this->verification_status === self::STATUS_VERIFIED;
+        }
+
+        return true;
+    }
+
+    public function isLockedForRelawan(): bool
+    {
+        return $this->source_channel === self::SOURCE_PUBLIC_WEB
+            || ($this->verification_status === self::STATUS_VERIFIED && $this->verified_by !== null);
     }
 }

@@ -6,8 +6,33 @@
 @section('content')
 @php
     $isEdit = $donation !== null;
-    $existingItems = $isEdit ? $donation->items : collect();
-    $initialCount = max(1, $existingItems->count());
+    $oldItems = old('items');
+    if (is_array($oldItems) && $oldItems !== []) {
+        $formItems = collect(array_values($oldItems))->map(fn ($r) => [
+            'donation_package_id' => $r['donation_package_id'] ?? null,
+            'item_name' => $r['item_name'] ?? '',
+            'qty' => (int) ($r['qty'] ?? 1),
+            'unit_price' => (int) ($r['unit_price'] ?? 0),
+            'subtotal' => ((int) ($r['qty'] ?? 1)) * ((int) ($r['unit_price'] ?? 0)),
+        ]);
+    } elseif ($isEdit && $donation->items->isNotEmpty()) {
+        $formItems = $donation->items->map(fn ($it) => [
+            'donation_package_id' => $it->donation_package_id,
+            'item_name' => $it->item_name,
+            'qty' => (int) $it->qty,
+            'unit_price' => (int) $it->unit_price,
+            'subtotal' => (int) $it->subtotal,
+        ]);
+    } else {
+        $formItems = collect([[
+            'donation_package_id' => null,
+            'item_name' => '',
+            'qty' => 1,
+            'unit_price' => '',
+            'subtotal' => 0,
+        ]]);
+    }
+    $initialCount = max(1, $formItems->count());
 @endphp
 
 <div class="bg-white rounded-[20px] p-5 sm:p-9 shadow-[0_10px_30px_rgba(0,0,0,0.05)] border border-slate-100">
@@ -66,51 +91,30 @@
         <div>
             <label class="block text-sm font-bold text-slate-700 mb-2.5">Rincian Donasi</label>
             <div id="items-container" class="space-y-2.5">
-                @if($isEdit && $existingItems->isNotEmpty())
-                    @foreach($existingItems as $idx => $item)
-                        <div class="item-row flex flex-col sm:flex-row sm:items-center gap-2.5 bg-[#fafafa] p-3 rounded-xl border border-slate-200">
-                            <select name="items[{{ $idx }}][donation_package_id]" onchange="onPackageChange(this)" required
-                                    class="pkg-select w-full sm:flex-[2] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
-                                <option value="">-- Pilih Jenis --</option>
-                                @foreach($packages as $pkg)
-                                    <option value="{{ $pkg->id }}" data-price="{{ $pkg->default_price }}" @selected($item->donation_package_id == $pkg->id || $item->item_name === $pkg->name)>
-                                        {{ $pkg->name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <input type="number" name="items[{{ $idx }}][qty]" value="{{ $item->qty }}" min="1" oninput="recalcTotals()" required
-                                   class="qty-input w-full sm:w-24 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" placeholder="Qty">
-                            <input type="number" name="items[{{ $idx }}][unit_price]" value="{{ $item->unit_price }}" min="100" oninput="recalcTotals()" required
-                                   class="price-input w-full sm:flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" placeholder="Nominal">
-                            <span class="subtotal-display font-bold text-sm text-slate-700 sm:min-w-[110px] text-right">
-                                Rp {{ number_format($item->subtotal, 0, ',', '.') }}
-                            </span>
-                            <button type="button" onclick="removeRow(this)"
-                                    class="bg-[#f44336] hover:bg-red-600 text-white px-4 py-2.5 rounded-lg text-xs font-bold cursor-pointer">
-                                <i class="fas fa-trash"></i>
-                            </button>
-                        </div>
-                    @endforeach
-                @else
+                @foreach($formItems as $idx => $item)
                     <div class="item-row flex flex-col sm:flex-row sm:items-center gap-2.5 bg-[#fafafa] p-3 rounded-xl border border-slate-200">
-                        <select name="items[0][donation_package_id]" onchange="onPackageChange(this)" required
+                        <select name="items[{{ $idx }}][donation_package_id]" onchange="onPackageChange(this)" required
                                 class="pkg-select w-full sm:flex-[2] rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
                             <option value="">-- Pilih Jenis --</option>
                             @foreach($packages as $pkg)
-                                <option value="{{ $pkg->id }}" data-price="{{ $pkg->default_price }}">{{ $pkg->name }}</option>
+                                <option value="{{ $pkg->id }}" data-price="{{ $pkg->default_price }}" @selected(($item['donation_package_id'] ?? null) == $pkg->id || ($item['item_name'] ?? '') === $pkg->name)>
+                                    {{ $pkg->name }}
+                                </option>
                             @endforeach
                         </select>
-                        <input type="number" name="items[0][qty]" value="1" min="1" oninput="recalcTotals()" required
+                        <input type="number" name="items[{{ $idx }}][qty]" value="{{ $item['qty'] ?: 1 }}" min="1" max="1000" oninput="recalcTotals()" required
                                class="qty-input w-full sm:w-24 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" placeholder="Qty">
-                        <input type="number" name="items[0][unit_price]" min="100" oninput="recalcTotals()" required
+                        <input type="number" name="items[{{ $idx }}][unit_price]" value="{{ $item['unit_price'] !== 0 ? $item['unit_price'] : '' }}" min="100" oninput="recalcTotals()" required
                                class="price-input w-full sm:flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm" placeholder="Nominal">
-                        <span class="subtotal-display font-bold text-sm text-slate-700 sm:min-w-[110px] text-right">Rp 0</span>
-                        <button type="button" onclick="removeRow(this)"
+                        <span class="subtotal-display font-bold text-sm text-slate-700 sm:min-w-[110px] text-right">
+                            Rp {{ number_format((int) ($item['subtotal'] ?? 0), 0, ',', '.') }}
+                        </span>
+                        <button type="button" onclick="removeRow(this)" aria-label="Hapus baris"
                                 class="bg-[#f44336] hover:bg-red-600 text-white px-4 py-2.5 rounded-lg text-xs font-bold cursor-pointer">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
-                @endif
+                @endforeach
             </div>
 
             <button type="button" onclick="addDonationRow()"
@@ -126,15 +130,20 @@
         <div>
             <label class="block text-sm font-bold text-slate-600 mb-2">Tujuan Transfer / Pembayaran</label>
             @php $curChannelId = old('payment_channel_id', $donation?->payment_channel_id); @endphp
-            <select name="payment_channel_id" required
+            <select id="donate-channel-select" name="payment_channel_id" required onchange="onChannelChange()"
                     class="w-full rounded-xl border-[1.5px] border-slate-200 bg-white px-4 py-3.5 text-sm sm:text-base focus:border-[#8bc34a] focus:outline-none">
                 <option value="" disabled @selected(! $curChannelId)>-- Pilih Metode Pembayaran --</option>
                 @foreach($channels as $ch)
-                    <option value="{{ $ch->id }}" @selected($curChannelId == $ch->id || ($isEdit && ! $curChannelId && $donation->payment_channel_name === $ch->name))>
-                        {{ $ch->name }}
+                    <option value="{{ $ch->id }}"
+                            data-name="{{ $ch->name }}"
+                            data-account="{{ $ch->account_number }}"
+                            data-holder="{{ $ch->account_name }}"
+                            @selected($curChannelId == $ch->id || ($isEdit && ! $curChannelId && $donation->payment_channel_name === $ch->name))>
+                        {{ $ch->name }}{{ $ch->account_number ? ' — ' . $ch->account_number : '' }}
                     </option>
                 @endforeach
             </select>
+            <div id="channel-account-hint" class="hidden mt-2 rounded-xl bg-[#f1f8e9] border border-[#cde6be] px-3.5 py-2 text-xs text-[#144d17]"></div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
@@ -159,11 +168,20 @@
         </div>
 
         <div>
-            <label class="block text-sm font-bold text-slate-600 mb-2">
-                Bukti Transfer {{ $isEdit ? '(Opsional jika tidak ganti)' : '' }}
-            </label>
-            <input type="file" name="proof_image" accept="image/*"
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <label class="block text-sm font-bold text-slate-600">
+                    Bukti Transfer {{ $isEdit ? '(Opsional jika tidak ganti)' : '' }}
+                </label>
+                @if($geminiEnabled ?? false)
+                    <button type="button" id="btn-ocr-proof" onclick="runDraftProofOcr()"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#fff8ed] hover:bg-[#ff8a00] text-[#c75b00] hover:text-white border border-[#ffcc80] text-xs font-extrabold transition cursor-pointer">
+                        <i class="fas fa-wand-magic-sparkles"></i> Baca Otomatis dari Foto Bukti
+                    </button>
+                @endif
+            </div>
+            <input type="file" id="donate-proof-input" name="proof_image" accept="image/jpeg,image/png,image/webp"
                    class="w-full rounded-xl border-[1.5px] border-slate-200 bg-white px-4 py-3 text-sm">
+            <div id="ocr-result-box" class="hidden mt-3 rounded-xl border p-3.5 text-xs space-y-2"></div>
             @if($isEdit && $donation->proof_image_url)
                 <p class="mt-2 text-xs text-[#689f38] font-bold">
                     <i class="fas fa-check-circle"></i> Bukti tersimpan:
@@ -207,8 +225,17 @@ function onPackageChange(select) {
     const price = parseInt(select.selectedOptions[0]?.dataset?.price || '0', 10);
     const row = select.closest('.item-row');
     const priceInput = row.querySelector('.price-input');
-    if (price > 0) priceInput.value = price;
+    priceInput.value = price > 0 ? price : '';
     recalcTotals();
+}
+function currentGrandTotal() {
+    let total = 0;
+    document.querySelectorAll('#items-container .item-row').forEach(row => {
+        const qty = Math.max(0, parseInt(row.querySelector('.qty-input').value || '0', 10));
+        const price = Math.max(0, parseInt(row.querySelector('.price-input').value || '0', 10));
+        total += qty * price;
+    });
+    return total;
 }
 function recalcTotals() {
     let total = 0;
@@ -222,7 +249,117 @@ function recalcTotals() {
     });
     document.getElementById('grand-total').innerText = 'Rp ' + total.toLocaleString('id-ID');
 }
-document.addEventListener('DOMContentLoaded', recalcTotals);
+function onChannelChange() {
+    const sel = document.getElementById('donate-channel-select');
+    const hint = document.getElementById('channel-account-hint');
+    if (!sel || !hint) return;
+    const opt = sel.selectedOptions[0];
+    const acc = opt?.dataset?.account || '';
+    const holder = opt?.dataset?.holder || '';
+    if (acc) {
+        hint.textContent = 'Rekening / Nomor Tujuan: ' + acc + (holder ? (' a.n. ' + holder) : '');
+        hint.classList.remove('hidden');
+    } else {
+        hint.textContent = '';
+        hint.classList.add('hidden');
+    }
+}
+let lastOcrData = null;
+async function runDraftProofOcr() {
+    const fileInput = document.getElementById('donate-proof-input');
+    const box = document.getElementById('ocr-result-box');
+    if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
+        alert('Pilih foto bukti transfer terlebih dahulu.');
+        return;
+    }
+    const fd = new FormData();
+    fd.append('proof_image', fileInput.files[0]);
+    const expected = currentGrandTotal();
+    if (expected > 0) fd.append('expected_amount', String(expected));
+
+    box.className = 'mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700';
+    box.textContent = 'Sedang membaca rincian dari foto bukti transfer...';
+    box.classList.remove('hidden');
+
+    try {
+        const res = await fetch('{{ route("portal.donations.ocr") }}', {
+            method: 'POST',
+            headers: {
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+            },
+            body: fd
+        });
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+            throw new Error(json.message || 'Gagal membaca bukti transfer.');
+        }
+        lastOcrData = json.data || {};
+        box.className = 'mt-3 rounded-xl border border-[#a5d67a] bg-[#f1f8e9] p-3.5 text-xs text-[#144d17] space-y-2';
+        box.textContent = '';
+
+        const summary = document.createElement('div');
+        summary.className = 'font-bold';
+        const amt = lastOcrData.detected_amount ? ('Rp ' + Number(lastOcrData.detected_amount).toLocaleString('id-ID')) : 'Tidak terbaca';
+        summary.textContent = 'Terbaca: ' + amt
+            + (lastOcrData.payment_channel ? (' • ' + lastOcrData.payment_channel) : '')
+            + (lastOcrData.transfer_date ? (' • ' + lastOcrData.transfer_date) : '')
+            + (lastOcrData.sender_name ? (' • Pengirim: ' + lastOcrData.sender_name) : '');
+        box.appendChild(summary);
+
+        const applyBtn = document.createElement('button');
+        applyBtn.type = 'button';
+        applyBtn.className = 'px-3 py-1.5 rounded-lg bg-[#1a5d1a] hover:bg-[#134616] text-white font-bold text-xs cursor-pointer';
+        applyBtn.textContent = 'Gunakan Hasil Baca ke Formulir';
+        applyBtn.onclick = applyOcrToForm;
+        box.appendChild(applyBtn);
+    } catch (err) {
+        box.className = 'mt-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700';
+        box.textContent = err.message || 'Terjadi kesalahan jaringan.';
+    }
+}
+function applyOcrToForm() {
+    if (!lastOcrData) return;
+    if (lastOcrData.transfer_date && /^\d{4}-\d{2}-\d{2}$/.test(lastOcrData.transfer_date)) {
+        const dateInput = document.querySelector('input[name="donation_date"]');
+        if (dateInput) dateInput.value = lastOcrData.transfer_date;
+    }
+    if (lastOcrData.sender_name) {
+        const donorInput = document.querySelector('input[name="donor_name"]');
+        if (donorInput && !donorInput.value.trim()) donorInput.value = lastOcrData.sender_name;
+    }
+    if (lastOcrData.payment_channel) {
+        const sel = document.getElementById('donate-channel-select');
+        const target = String(lastOcrData.payment_channel).toLowerCase();
+        if (sel) {
+            Array.from(sel.options).forEach(opt => {
+                const name = (opt.dataset.name || '').toLowerCase();
+                if (name && (name.includes(target) || target.includes(name))) {
+                    sel.value = opt.value;
+                    onChannelChange();
+                }
+            });
+        }
+    }
+    if (lastOcrData.detected_amount && Number(lastOcrData.detected_amount) >= 100) {
+        const rows = document.querySelectorAll('#items-container .item-row');
+        if (rows.length === 1) {
+            const priceInput = rows[0].querySelector('.price-input');
+            const qtyInput = rows[0].querySelector('.qty-input');
+            const pkgSelect = rows[0].querySelector('.pkg-select');
+            const fixedPrice = parseInt(pkgSelect?.selectedOptions[0]?.dataset?.price || '0', 10);
+            if (priceInput && (fixedPrice === 0 || !priceInput.value)) {
+                if (qtyInput) qtyInput.value = 1;
+                priceInput.value = Number(lastOcrData.detected_amount);
+                recalcTotals();
+            }
+        }
+    }
+}
+document.addEventListener('DOMContentLoaded', function () {
+    recalcTotals();
+    onChannelChange();
+});
 </script>
 @endpush
 @endsection

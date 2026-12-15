@@ -15,43 +15,53 @@
     $banners = ($heroBanners ?? collect())->map(fn ($b) => [
         'img' => $b->image_url,
         'title' => $b->title,
+        'url' => $b->resolvedLinkUrl(),
     ])->all();
     if ($banners === []) {
         $banners = [
-            ['img' => asset('images/banners/banner-quran.webp'), 'title' => 'Cari Berkah Sedekah Al-Quran'],
-            ['img' => asset('images/banners/banner-semeru.png'), 'title' => '#PeduliSemeru'],
-            ['img' => asset('images/banners/banner-sumatera.webp'), 'title' => '#PeduliSumatera'],
-            ['img' => asset('images/banners/banner-beasiswa.webp'), 'title' => 'Beasiswa Anak Negeri'],
-            ['img' => asset('images/banners/banner-ifthar.webp'), 'title' => 'Ifthar Bahagia Ramadhan'],
+            ['img' => asset('images/banners/banner-quran.webp'), 'title' => 'Cari Berkah Sedekah Al-Quran', 'url' => route('public.campaigns.index')],
+            ['img' => asset('images/banners/banner-semeru.png'), 'title' => '#PeduliSemeru', 'url' => route('public.campaigns.index')],
+            ['img' => asset('images/banners/banner-sumatera.webp'), 'title' => '#PeduliSumatera', 'url' => route('public.campaigns.index')],
+            ['img' => asset('images/banners/banner-beasiswa.webp'), 'title' => 'Beasiswa Anak Negeri', 'url' => route('public.campaigns.index')],
+            ['img' => asset('images/banners/banner-ifthar.webp'), 'title' => 'Ifthar Bahagia Ramadhan', 'url' => route('public.campaigns.index')],
         ];
     }
 
-    $infos = [
-        [
-            'title' => 'Mari Berbagi untuk Sesama',
-            'desc' => 'Bantu penuhi kebutuhan pangan pokok keluarga dhuafa di sekitar kita.',
-            'full' => 'Uluran tangan Anda melalui paket Sembako Bahagia Rp 100.000 sangat berarti bagi keluarga pra-sejahtera.',
-            'img' => 'images/programs/sembako-bahagia.jpg',
-        ],
-        [
-            'title' => 'Tunaikan Fidyah bagi Sesama',
-            'desc' => 'Sempurnakan kewajiban dengan memberi makan fakir miskin secara amanah.',
-            'full' => 'Bayar fidyah Anda dengan mudah dan amanah sebesar Rp 45.000/hari untuk kaum dhuafa.',
-            'img' => 'images/programs/fidyah.jpg',
-        ],
-        [
-            'title' => 'Zakat Fitrah untuk Sesama',
-            'desc' => 'Sucikan hati dengan menyalurkan zakat fitrah tepat sasaran.',
-            'full' => 'Salurkan zakat fitrah sebesar Rp 37.500 agar para mustahik ikut berbahagia di hari raya.',
-            'img' => 'images/programs/zakat-fitrah.jpg',
-        ],
-        [
-            'title' => 'Berbagi Buka untuk Sesama',
-            'desc' => 'Sedekah hidangan berbuka dan sahur bagi santri & pejuang nafkah.',
-            'full' => 'Indahnya berbagi paket Ifthar & Sahur Berkah mulai Rp 35.000 per porsi.',
-            'img' => 'images/programs/ifthar-sahur.jpg',
-        ],
-    ];
+    $infos = ($campaigns ?? collect())->map(fn ($c) => [
+        'title' => $c->title,
+        'desc' => \App\Support\RichText::plainSummary($c->summary ?: $c->content, 95),
+        'full' => \App\Support\RichText::plainSummary($c->content ?: $c->summary, 420),
+        'img_url' => $c->cover_image_url ?: asset('images/programs/sembako-bahagia.jpg'),
+    ])->all();
+
+    if ($infos === []) {
+        $infos = [
+            [
+                'title' => 'Mari Berbagi untuk Sesama',
+                'desc' => 'Bantu penuhi kebutuhan pangan pokok keluarga dhuafa di sekitar kita.',
+                'full' => 'Uluran tangan Anda melalui paket Sembako Bahagia Rp 100.000 sangat berarti bagi keluarga pra-sejahtera.',
+                'img_url' => asset('images/programs/sembako-bahagia.jpg'),
+            ],
+            [
+                'title' => 'Tunaikan Fidyah bagi Sesama',
+                'desc' => 'Sempurnakan kewajiban dengan memberi makan fakir miskin secara amanah.',
+                'full' => 'Bayar fidyah Anda dengan mudah dan amanah sebesar Rp 45.000/hari untuk kaum dhuafa.',
+                'img_url' => asset('images/programs/fidyah.jpg'),
+            ],
+            [
+                'title' => 'Zakat Fitrah untuk Sesama',
+                'desc' => 'Sucikan hati dengan menyalurkan zakat fitrah tepat sasaran.',
+                'full' => 'Salurkan zakat fitrah sebesar Rp 37.500 agar para mustahik ikut berbahagia di hari raya.',
+                'img_url' => asset('images/programs/zakat-fitrah.jpg'),
+            ],
+            [
+                'title' => 'Berbagi Buka untuk Sesama',
+                'desc' => 'Sedekah hidangan berbuka dan sahur bagi santri & pejuang nafkah.',
+                'full' => 'Indahnya berbagi paket Ifthar & Sahur Berkah mulai Rp 35.000 per porsi.',
+                'img_url' => asset('images/programs/ifthar-sahur.jpg'),
+            ],
+        ];
+    }
 @endphp
 
 <div class="space-y-6 pb-4">
@@ -62,9 +72,9 @@
                 <div id="portal-slides" class="flex transition-transform duration-500 ease-out">
                     @foreach($banners as $b)
                         <div class="min-w-full md:min-w-[50%] px-0 md:px-1.5 box-border">
-                            <div class="aspect-[1280/669] rounded-[18px] overflow-hidden bg-[#1a5d1a] shadow-[0_6px_22px_rgba(26,93,26,0.12)]">
-                                <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-cover block">
-                            </div>
+                            <a href="{{ $b['url'] }}" class="block aspect-[1280/669] rounded-[18px] overflow-hidden bg-white border border-[#dce8d8] shadow-[0_6px_22px_rgba(26,93,26,0.08)]">
+                                <img src="{{ $b['img'] }}" alt="{{ $b['title'] }}" class="w-full h-full object-contain hover:scale-[1.01] transition duration-300 block">
+                            </a>
                         </div>
                     @endforeach
                 </div>
@@ -78,6 +88,39 @@
                     <i class="fas fa-chevron-right text-xs"></i>
                 </button>
             </div>
+
+            @if(($geminiEnabled ?? false) || session('ai_coaching'))
+                <div class="bg-[#fff8ed] rounded-[20px] p-5 sm:p-6 border border-[#ffcc80] shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-[#ff8a00] text-white flex items-center justify-center shrink-0">
+                                <i class="fas fa-wand-magic-sparkles text-sm"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-extrabold text-[#c75b00]">Evaluasi &amp; Saran Strategi Saya</h2>
+                                <p class="text-[11px] text-slate-600">Tips praktis otomatis untuk mencapai target penghimpunan pribadi Anda</p>
+                            </div>
+                        </div>
+                        @if($geminiEnabled ?? false)
+                            <form method="POST" action="{{ route('portal.ai.coaching') }}">
+                                @csrf
+                                @if(session('ai_coaching'))
+                                    <input type="hidden" name="refresh" value="1">
+                                @endif
+                                <button type="submit"
+                                        class="px-3.5 py-2 rounded-xl bg-[#ff8a00] hover:bg-[#e67800] text-white text-xs font-extrabold shadow-xs transition cursor-pointer">
+                                    <i class="fas fa-bolt mr-1"></i> {{ session('ai_coaching') ? 'Perbarui Saran' : 'Minta Saran Strategi' }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                    @if(session('ai_coaching'))
+                        <div class="mt-4 pt-3.5 border-t border-[#ffe0b2] dsrp-prose text-xs sm:text-sm text-slate-800">
+                            {!! \App\Support\RichText::renderAiMarkdown(session('ai_coaching')) !!}
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
         <div id="portal-dots" class="flex justify-center gap-1.5 mt-2.5">
             @foreach($banners as $idx => $b)
@@ -221,8 +264,15 @@
                             </div>
                             <div class="text-right shrink-0">
                                 <div class="font-extrabold text-sm text-[#1a5d1a]">Rp {{ number_format($rd->total_amount, 0, ',', '.') }}</div>
-                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rd->verification_status === 'pending' ? 'bg-[#fff3e0] text-[#e65100]' : 'bg-[#f1f8e9] text-[#1a5d1a]' }}">
-                                    {{ ucfirst($rd->verification_status) }}
+                                @php
+                                    $rdBadge = match ($rd->verification_status) {
+                                        'pending' => ['cls' => 'bg-[#fff3e0] text-[#e65100]', 'lbl' => 'Pending'],
+                                        'rejected' => ['cls' => 'bg-red-50 text-red-600', 'lbl' => 'Ditolak'],
+                                        default => ['cls' => 'bg-[#f1f8e9] text-[#1a5d1a]', 'lbl' => 'Verified'],
+                                    };
+                                @endphp
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-bold {{ $rdBadge['cls'] }}">
+                                    {{ $rdBadge['lbl'] }}
                                 </span>
                             </div>
                         </div>
@@ -231,6 +281,39 @@
                     @endforelse
                 </div>
             </div>
+
+            @if(($geminiEnabled ?? false) || session('ai_coaching'))
+                <div class="bg-[#fff8ed] rounded-[20px] p-5 sm:p-6 border border-[#ffcc80] shadow-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl bg-[#ff8a00] text-white flex items-center justify-center shrink-0">
+                                <i class="fas fa-wand-magic-sparkles text-sm"></i>
+                            </span>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-extrabold text-[#c75b00]">Evaluasi &amp; Saran Strategi Saya</h2>
+                                <p class="text-[11px] text-slate-600">Tips praktis otomatis untuk mencapai target penghimpunan pribadi Anda</p>
+                            </div>
+                        </div>
+                        @if($geminiEnabled ?? false)
+                            <form method="POST" action="{{ route('portal.ai.coaching') }}">
+                                @csrf
+                                @if(session('ai_coaching'))
+                                    <input type="hidden" name="refresh" value="1">
+                                @endif
+                                <button type="submit"
+                                        class="px-3.5 py-2 rounded-xl bg-[#ff8a00] hover:bg-[#e67800] text-white text-xs font-extrabold shadow-xs transition cursor-pointer">
+                                    <i class="fas fa-bolt mr-1"></i> {{ session('ai_coaching') ? 'Perbarui Saran' : 'Minta Saran Strategi' }}
+                                </button>
+                            </form>
+                        @endif
+                    </div>
+                    @if(session('ai_coaching'))
+                        <div class="mt-4 pt-3.5 border-t border-[#ffe0b2] dsrp-prose text-xs sm:text-sm text-slate-800">
+                            {!! \App\Support\RichText::renderAiMarkdown(session('ai_coaching')) !!}
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
 
         {{-- Top 10 Relawan Leaderboard Card (with real imported photos) --}}
@@ -250,7 +333,11 @@
                         </div>
                         @if(!empty($row['profile_photo_url']))
                             <img src="{{ $row['profile_photo_url'] }}" alt="{{ $row['name'] }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                  class="w-10 h-10 rounded-full object-cover border border-[#8bc34a] shrink-0">
+                            <div class="hidden w-10 h-10 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs shrink-0">
+                                {{ strtoupper(substr($row['name'], 0, 1)) }}
+                            </div>
                         @else
                             <div class="w-10 h-10 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs shrink-0">
                                 {{ strtoupper(substr($row['name'], 0, 1)) }}
@@ -281,10 +368,13 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
             @foreach($infos as $info)
                 <button type="button"
-                        onclick="dsrpPopup('{{ addslashes($info['title']) }}', '{{ addslashes($info['full']) }}', '{{ asset($info['img']) }}')"
+                        data-dsrp-popup="1"
+                        data-popup-title="{{ $info['title'] }}"
+                        data-popup-msg="{{ $info['full'] }}"
+                        data-popup-img="{{ $info['img_url'] }}"
                         class="text-left bg-white rounded-2xl overflow-hidden border border-[#e3ece0] shadow-xs hover:shadow-md hover:-translate-y-0.5 transition cursor-pointer flex flex-col">
                     <div class="aspect-[4/5] w-full overflow-hidden bg-white border-b border-slate-100 p-1.5">
-                        <img src="{{ asset($info['img']) }}" alt="{{ $info['title'] }}" class="w-full h-full object-contain">
+                        <img src="{{ $info['img_url'] }}" alt="{{ $info['title'] }}" class="w-full h-full object-contain">
                     </div>
                     <div class="p-3.5 flex-1 flex flex-col justify-between">
                         <div>

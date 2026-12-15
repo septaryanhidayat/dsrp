@@ -15,6 +15,7 @@ class ProfileTab extends StatefulWidget {
   final UserModel user;
   final Map<String, dynamic> userStats;
   final ValueChanged<UserModel> onUserUpdated;
+  final VoidCallback? onQuickInput;
   final VoidCallback onLoggedOut;
 
   const ProfileTab({
@@ -22,6 +23,7 @@ class ProfileTab extends StatefulWidget {
     required this.user,
     required this.userStats,
     required this.onUserUpdated,
+    this.onQuickInput,
     required this.onLoggedOut,
   });
 
@@ -33,9 +35,11 @@ class _ProfileTabState extends State<ProfileTab> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _emailCtrl;
   late final TextEditingController _phoneCtrl;
+  final _currentPassCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   final _passConfirmCtrl = TextEditingController();
   bool _saving = false;
+  bool _obscureCurrent = true;
   bool _obscurePass = true;
   bool _obscureConfirm = true;
 
@@ -66,17 +70,26 @@ class _ProfileTabState extends State<ProfileTab> {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
+    _currentPassCtrl.dispose();
     _passCtrl.dispose();
     _passConfirmCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _saveProfile() async {
-    if (_passCtrl.text.isNotEmpty && _passCtrl.text != _passConfirmCtrl.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Konfirmasi password tidak cocok.')),
-      );
-      return;
+    if (_passCtrl.text.isNotEmpty) {
+      if (_currentPassCtrl.text.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Masukkan kata sandi saat ini untuk mengganti kata sandi.')),
+        );
+        return;
+      }
+      if (_passCtrl.text != _passConfirmCtrl.text) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Konfirmasi kata sandi baru tidak cocok.')),
+        );
+        return;
+      }
     }
 
     setState(() => _saving = true);
@@ -85,8 +98,10 @@ class _ProfileTabState extends State<ProfileTab> {
         name: _nameCtrl.text.trim(),
         email: _emailCtrl.text.trim(),
         phone: _phoneCtrl.text.trim(),
+        currentPassword: _currentPassCtrl.text,
         password: _passCtrl.text,
       );
+      _currentPassCtrl.clear();
       _passCtrl.clear();
       _passConfirmCtrl.clear();
       widget.onUserUpdated(updated);
@@ -105,8 +120,37 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _changePhoto() async {
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: DsrpColors.forest),
+                title: const Text('Pilih dari Galeri', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined, color: DsrpColors.orange),
+                title: const Text('Ambil Foto Kamera', style: TextStyle(fontWeight: FontWeight.w700)),
+                onTap: () => Navigator.pop(ctx, ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (source == null) return;
+
     final file = await ImagePicker().pickImage(
-      source: ImageSource.gallery,
+      source: source,
       maxWidth: 800,
       imageQuality: 80,
     );
@@ -130,6 +174,23 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   Future<void> _deletePhoto() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Foto Profil'),
+        content: const Text('Hapus foto profil akun Anda saat ini?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Batal')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+
     setState(() => _saving = true);
     try {
       final updated = await ApiService.instance.deleteProfilePhoto();
@@ -161,7 +222,7 @@ class _ProfileTabState extends State<ProfileTab> {
         builder: (ctx, setModalState) => AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: const Text(
-            'Pengaturan Server API',
+            'Pengaturan Alamat Server',
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: DsrpColors.forest),
           ),
           content: Column(
@@ -169,14 +230,14 @@ class _ProfileTabState extends State<ProfileTab> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Pastikan mengarah ke API Laravel DSRP aktif (default: https://dsrp.or.id/api).',
+                'Pastikan mengarah ke situs resmi DSRP (default: https://dsrp.or.id).',
                 style: TextStyle(fontSize: 12, color: Colors.black54),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: ctrl,
                 decoration: InputDecoration(
-                  labelText: 'URL API Laravel',
+                  labelText: 'Alamat Server DSRP',
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -216,12 +277,19 @@ class _ProfileTabState extends State<ProfileTab> {
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: DsrpColors.forest),
               onPressed: () async {
-                final saved = await AppConfig.setApiBaseUrl(ctrl.text);
+                final normalized = AppConfig.normalizeApiUrl(ctrl.text);
+                final changed = normalized != currentUrl;
+                final saved = await AppConfig.setApiBaseUrl(normalized);
                 if (!ctx.mounted) return;
                 Navigator.pop(ctx);
+                if (changed) {
+                  await ApiService.instance.clearLocalSession();
+                  widget.onLoggedOut();
+                  return;
+                }
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Server API disimpan: $saved')),
+                    SnackBar(content: Text('Alamat server disimpan: $saved')),
                   );
                 }
               },
@@ -263,6 +331,7 @@ class _ProfileTabState extends State<ProfileTab> {
   @override
   Widget build(BuildContext context) {
     final total = (widget.userStats['total_collected'] as num?) ?? 0;
+    final txCount = (widget.userStats['transaction_count'] as num?) ?? 0;
     final pctNum = (widget.userStats['percentage'] as num?)?.toDouble() ?? 0.0;
     final rank = widget.userStats['rank'] ?? '-';
     final target = widget.user.personalTarget > 0 ? widget.user.personalTarget : 2500000;
@@ -461,9 +530,9 @@ class _ProfileTabState extends State<ProfileTab> {
               const SizedBox(width: 8),
               Expanded(
                 child: _ProfileStatBox(
-                  icon: Icons.track_changes_rounded,
-                  label: 'CAPAIAN',
-                  value: '${pctNum.toStringAsFixed(1)}%',
+                  icon: Icons.receipt_long_rounded,
+                  label: 'TRANSAKSI',
+                  value: '${txCount}x',
                   bg: const Color(0xFFEEFAE6),
                   border: const Color(0xFFA5D67A),
                   accent: const Color(0xFF2E7D32),
@@ -526,10 +595,24 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Keamanan Kata Sandi (Opsional)',
+                  'Ganti Kata Sandi (Opsional)',
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800, color: DsrpColors.orange),
                 ),
                 const SizedBox(height: 10),
+                TextField(
+                  controller: _currentPassCtrl,
+                  obscureText: _obscureCurrent,
+                  decoration: _inputDec(
+                    label: 'Kata Sandi Saat Ini',
+                    hint: 'Wajib diisi bila mengganti kata sandi',
+                    icon: Icons.key_rounded,
+                    suffix: IconButton(
+                      icon: Icon(_obscureCurrent ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 19),
+                      onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: _passCtrl,
                   obscureText: _obscurePass,
@@ -602,7 +685,9 @@ class _ProfileTabState extends State<ProfileTab> {
                   subtitle: const Text('Hitung zakat penghasilan & maal', style: TextStyle(fontSize: 12)),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ZakatScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => ZakatScreen(onPayDonation: widget.onQuickInput),
+                    ),
                   ),
                 ),
                 const Divider(height: 1),
@@ -625,7 +710,10 @@ class _ProfileTabState extends State<ProfileTab> {
                   ),
                   title: const Text('Web & Direktori Relawan DSRP', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                   trailing: const Icon(Icons.open_in_new, size: 18),
-                  onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
+                  onTap: () async {
+                    final web = await AppConfig.getWebBaseUrl();
+                    await launchUrl(Uri.parse('$web/relawan'), mode: LaunchMode.externalApplication);
+                  },
                 ),
                 const Divider(height: 1),
                 ListTile(

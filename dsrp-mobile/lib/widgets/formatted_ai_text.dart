@@ -140,12 +140,18 @@ class FormattedAiText extends StatelessWidget {
   }
 
   static String _stripResidualSymbols(String s) {
-    return s.replaceAll('**', '').replaceAll('__', '').replaceAll('##', '').trim();
+    return s
+        .replaceAll('**', '')
+        .replaceAll('__', '')
+        .replaceAll('`', '')
+        .replaceAll(RegExp(r'^#{1,6}\s*'), '')
+        .replaceAll(RegExp(r'(?<!\S)\*([^*\n]+)\*(?!\S)'), r'$1')
+        .trim();
   }
 
   static List<InlineSpan> _parseInlineSpans(String input, TextStyle base) {
     final cleaned = input.replaceAll('`', '');
-    final regex = RegExp(r'(\*\*[^*]+?\*\*|__[^_]+?__|(?<!\*)\*[^*\n]+?\*(?!\*))');
+    final regex = RegExp(r'(\*\*.+?\*\*|__.+?__|(?<!\*)\*[^*\n]+?\*(?!\*))');
     final spans = <InlineSpan>[];
     var cursor = 0;
 
@@ -157,7 +163,7 @@ class FormattedAiText extends StatelessWidget {
       if (token.startsWith('**') && token.endsWith('**')) {
         spans.add(
           TextSpan(
-            text: token.substring(2, token.length - 2),
+            text: token.substring(2, token.length - 2).replaceAll('*', ''),
             style: base.copyWith(fontWeight: FontWeight.w800, color: const Color(0xFF0F172A)),
           ),
         );

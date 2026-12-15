@@ -88,6 +88,19 @@ class UserManagementController extends Controller
             'is_active' => ['nullable', 'boolean'],
         ]);
 
+        $isActive = $request->has('is_active')
+            ? $request->boolean('is_active')
+            : $user->is_active;
+
+        if ((int) $user->id === (int) $request->user()->id) {
+            if (! $isActive) {
+                return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
+            }
+            if ($validated['role'] !== User::ROLE_ADMIN) {
+                return back()->with('error', 'Anda tidak dapat menurunkan peran akun Admin Anda sendiri.');
+            }
+        }
+
         $data = [
             'name' => $validated['name'],
             'email' => $validated['email'],
@@ -96,7 +109,7 @@ class UserManagementController extends Controller
             'volunteer_code' => ! empty($validated['volunteer_code']) ? trim($validated['volunteer_code']) : null,
             'personal_target' => $validated['personal_target'] ?? 2500000,
             'halaqah_id' => $validated['halaqah_id'] ?? null,
-            'is_active' => $request->boolean('is_active', true),
+            'is_active' => $isActive,
         ];
 
         if (! empty($validated['password'])) {
@@ -104,10 +117,13 @@ class UserManagementController extends Controller
         }
 
         $user->update($data);
+        if (! $isActive) {
+            $user->tokens()->delete();
+        }
         ActivityLog::record($request->user(), 'admin_update_user', "Memperbarui user {$user->name} (ID {$user->id})");
         $this->donationService->clearAggregateCache();
 
-        return back()->with('success', "Data user {$user->name} diperbarui.");
+        return redirect()->route('admin.users.index')->with('success', "Data user {$user->name} diperbarui.");
     }
 
     public function destroy(Request $request, User $user): RedirectResponse

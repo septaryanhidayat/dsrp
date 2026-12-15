@@ -1,5 +1,6 @@
 import 'package:dsrp_mobile/config/app_config.dart';
 import 'package:dsrp_mobile/main.dart';
+import 'package:dsrp_mobile/models/dsrp_models.dart';
 import 'package:dsrp_mobile/services/app_updater_service.dart';
 import 'package:dsrp_mobile/widgets/formatted_ai_text.dart';
 import 'package:dsrp_mobile/widgets/update_patch_banner.dart';
@@ -16,12 +17,28 @@ void main() {
     expect(AppConfig.normalizeApiUrl('192.168.1.10:8000'), 'http://192.168.1.10:8000/api');
   });
 
+  test('DonationModel.fromJson safely handles short dates and is_locked flag', () {
+    final model = DonationModel.fromJson({
+      'id': 9,
+      'invoice_number': 'DSRP-TEST-1',
+      'donation_date': '2026',
+      'payment_channel_name': 'BSI',
+      'total_amount': 100000,
+      'donor_name': 'Hamba Allah',
+      'verification_status': 'verified',
+      'is_locked': true,
+      'items': [],
+    });
+    expect(model.donationDate, '2026');
+    expect(model.isLocked, isTrue);
+  });
+
   testWidgets('FormattedAiText strips raw markdown hashes and asterisks', (WidgetTester tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(
           body: FormattedAiText(
-            text: '## Ringkasan\n**Capaian:** Meningkat\n* Fokus pejuang nafkah',
+            text: '## **Ringkasan**\n**Capaian:** Meningkat\n* Fokus pejuang nafkah',
           ),
         ),
       ),
@@ -31,12 +48,14 @@ void main() {
     expect(find.textContaining('**'), findsNothing);
   });
 
-  testWidgets('DSRP app displays login screen when unauthenticated', (WidgetTester tester) async {
+  testWidgets('DSRP app displays login screen with Email or Volunteer ID support', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(const DsrpApp());
     await tester.pumpAndSettle();
 
     expect(find.text('LOGIN RELAWAN'), findsOneWidget);
+    expect(find.text('Email atau ID Relawan'), findsOneWidget);
+    expect(find.text('Cek ID Relawan'), findsOneWidget);
     expect(find.text('MASUK SEKARANG'), findsOneWidget);
     expect(find.text('Atur Server'), findsOneWidget);
   });
@@ -52,7 +71,7 @@ void main() {
     AppUpdaterService.instance.state.value = const AppUpdateState(
       phase: PatchPhase.downloading,
       progress: 0.65,
-      message: 'Mengunduh patch fitur terbaru...',
+      message: 'Mengunduh pembaruan fitur terbaru...',
     );
 
     await tester.pumpWidget(

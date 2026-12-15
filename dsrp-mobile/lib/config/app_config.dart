@@ -25,6 +25,16 @@ class AppConfig {
           clean.startsWith('192.168.') ||
           clean.startsWith('10.');
       clean = '${isLocal ? 'http' : 'https'}://$clean';
+    } else if (kReleaseMode && clean.startsWith('http://')) {
+      final host = Uri.tryParse(clean)?.host ?? '';
+      final isLocal = host == 'localhost' ||
+          host == '127.0.0.1' ||
+          host == '10.0.2.2' ||
+          host.startsWith('192.168.') ||
+          host.startsWith('10.');
+      if (!isLocal) {
+        clean = 'https://${clean.substring('http://'.length)}';
+      }
     }
 
     if (clean.endsWith('/health')) {
@@ -66,5 +76,13 @@ class AppConfig {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_prefApiUrl);
     return defaultApiBaseUrl;
+  }
+
+  static Future<String> getWebBaseUrl() async {
+    final api = await getApiBaseUrl();
+    if (api.endsWith('/api')) {
+      return api.substring(0, api.length - 4);
+    }
+    return api;
   }
 }

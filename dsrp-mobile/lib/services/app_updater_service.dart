@@ -67,8 +67,8 @@ class AppUpdaterService {
   AppUpdaterService._();
   static final AppUpdaterService instance = AppUpdaterService._();
 
-  static const String appVersion = '2.0.2';
-  static const int buildNumber = 4;
+  static const String appVersion = '2.0.3';
+  static const int buildNumber = 5;
 
   final ShorebirdUpdater _updater = ShorebirdUpdater();
   final ValueNotifier<AppUpdateState> state = ValueNotifier<AppUpdateState>(const AppUpdateState());
@@ -196,10 +196,12 @@ class AppUpdaterService {
     required bool otaWasChecked,
   }) async {
     AppMetaInfo? meta;
+    Object? metaErr;
     try {
       meta = await ApiService.instance.getAppMeta();
-    } catch (_) {
+    } catch (e) {
       meta = null;
+      metaErr = e;
     }
 
     if (meta != null && compareVersions(meta.latestVersion, appVersion) > 0) {
@@ -212,6 +214,19 @@ class AppUpdaterService {
         message: 'Tersedia versi aplikasi terbaru v${meta.latestVersion} (${meta.releaseNotes}).',
         dismissed: false,
       );
+      return;
+    }
+
+    if (meta == null && !otaWasChecked) {
+      if (interactive) {
+        state.value = state.value.copyWith(
+          phase: PatchPhase.error,
+          progress: 0.0,
+          message: metaErr?.toString() ?? 'Tidak dapat memeriksa pembaruan. Periksa koneksi internet Anda.',
+        );
+      } else if (state.value.phase == PatchPhase.checking) {
+        state.value = state.value.copyWith(phase: PatchPhase.idle, progress: 0.0);
+      }
       return;
     }
 

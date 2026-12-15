@@ -128,6 +128,12 @@ class _DsrpBoldMenuPainter extends CustomPainter {
             ..strokeWidth = 3.6
             ..strokeCap = StrokeCap.round,
         );
+        final arrowHead = Path()
+          ..moveTo(5.0, 10.5)
+          ..lineTo(10.8, 9.5)
+          ..lineTo(11.8, 15.1)
+          ..close();
+        canvas.drawPath(arrowHead, Paint()..color = _orange);
         canvas.drawCircle(const Offset(29, 29), 7.2, Paint()..color = Colors.white);
         canvas.drawCircle(const Offset(29, 29), 6.0, Paint()..color = _orange);
         canvas.drawRRect(
@@ -157,7 +163,19 @@ class _DsrpBoldMenuPainter extends CustomPainter {
           RRect.fromRectAndRadius(const Rect.fromLTWH(11, 32, 18, 4.2), const Radius.circular(2)),
           Paint()..color = _greenDeep,
         );
-        canvas.drawCircle(const Offset(20, 14), 3.6, Paint()..color = Colors.white);
+        final star = Path()
+          ..moveTo(20, 9.5)
+          ..lineTo(21.6, 12.7)
+          ..lineTo(25.1, 13.2)
+          ..lineTo(22.6, 15.6)
+          ..lineTo(23.2, 19.1)
+          ..lineTo(20.0, 17.4)
+          ..lineTo(16.8, 19.1)
+          ..lineTo(17.4, 15.6)
+          ..lineTo(14.9, 13.2)
+          ..lineTo(18.4, 12.7)
+          ..close();
+        canvas.drawPath(star, Paint()..color = Colors.white);
         break;
 
       case DsrpMenuIconKind.kelompok:

@@ -33,7 +33,7 @@
                 <a href="{{ route('public.about') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Tentang Kami</a>
                 <a href="{{ route('public.campaigns.index') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Donasi</a>
                 <a href="{{ route('public.volunteers') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Relawan</a>
-                <a href="{{ route('portal.dashboard') }}" class="text-[#d4a017] font-semibold transition">Fundraiser</a>
+                <a href="{{ route('portal.dashboard') }}" class="text-[#d4a017] font-semibold transition">Portal Relawan</a>
                 <a href="{{ route('public.articles.index') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Artikel</a>
                 <a href="{{ route('public.zakat') }}" class="text-[#416d3e] hover:text-[#1a5d1a] transition">Hitung Zakat</a>
             </nav>
@@ -47,7 +47,12 @@
                 @endif
                 <a href="{{ route('portal.profile') }}" class="flex items-center gap-2 text-xs font-semibold text-slate-700 hover:text-[#1a5d1a] transition">
                     @if($user->profile_photo_url)
-                        <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}" class="w-8 h-8 rounded-full object-cover border border-[#4caf50]">
+                        <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                             class="w-8 h-8 rounded-full object-cover border border-[#4caf50]">
+                        <span class="hidden w-8 h-8 rounded-full bg-[#f1f8e9] border border-[#8bc34a] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs">
+                            {{ strtoupper(substr($user->name, 0, 1)) }}
+                        </span>
                     @else
                         <span class="w-8 h-8 rounded-full bg-[#f1f8e9] border border-[#8bc34a] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs">
                             {{ strtoupper(substr($user->name, 0, 1)) }}
@@ -110,7 +115,11 @@
                     <div class="shrink-0">
                         @if($user->profile_photo_url)
                             <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                  class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl object-cover border-[3px] border-white/80 bg-white shadow-md">
+                            <div class="hidden w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-white p-2 flex items-center justify-center border-[3px] border-white/70 shadow-md">
+                                <img src="{{ asset('images/dsrp-logo.png') }}" alt="DSRP" class="w-full h-full object-contain">
+                            </div>
                         @else
                             <div class="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-2xl bg-white p-2 flex items-center justify-center border-[3px] border-white/70 shadow-md">
                                 <img src="{{ asset('images/dsrp-logo.png') }}" alt="DSRP" class="w-full h-full object-contain">
@@ -235,7 +244,7 @@
         </div>
         <div class="p-6 text-center">
             <h3 id="dsrp-modal-title" class="text-lg font-extrabold text-[#1a5d1a] mb-2"></h3>
-            <div id="dsrp-modal-body" class="text-sm text-slate-600 leading-relaxed mb-5"></div>
+            <div id="dsrp-modal-body" class="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line"></div>
             <button type="button" onclick="closeDsrpModal()"
                     class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white font-bold text-sm shadow-sm cursor-pointer">
                 Tutup
@@ -250,8 +259,8 @@ function dsrpPopup(title, message, imageUrl) {
     const modal = document.getElementById('dsrp-modal');
     const imgWrap = document.getElementById('dsrp-modal-img-wrap');
     const imgEl = document.getElementById('dsrp-modal-img');
-    document.getElementById('dsrp-modal-title').innerText = title || '';
-    document.getElementById('dsrp-modal-body').innerHTML = message || '';
+    document.getElementById('dsrp-modal-title').textContent = title || '';
+    document.getElementById('dsrp-modal-body').textContent = message || '';
     if (imageUrl) {
         imgEl.src = imageUrl;
         imgWrap.classList.remove('hidden');
@@ -264,10 +273,19 @@ function dsrpPopup(title, message, imageUrl) {
 function closeDsrpModal() {
     document.getElementById('dsrp-modal').classList.add('hidden');
 }
+document.addEventListener('click', function (e) {
+    const trigger = e.target.closest('[data-dsrp-popup]');
+    if (!trigger) return;
+    dsrpPopup(
+        trigger.dataset.popupTitle || '',
+        trigger.dataset.popupMsg || '',
+        trigger.dataset.popupImg || ''
+    );
+});
 function showAppInfo() {
     dsrpPopup(
         'DSRP App v2.0 — Portal ZISWAF',
-        '<p class="mb-2">Sistem Informasi Penghimpunan &amp; Pelaporan ZISWAF Dompet Sosial Robbani Peduli.</p><p class="text-xs text-slate-500">Target Global: Rp {{ number_format((int) \App\Models\Setting::getValue("global_target", 150000000), 0, ",", ".") }}</p>',
+        'Sistem Informasi Penghimpunan & Pelaporan ZISWAF Dompet Sosial Robbani Peduli.\nTarget Global: Rp {{ number_format((int) \App\Models\Setting::getValue("global_target", 150000000), 0, ",", ".") }}',
         '{{ asset("images/info-grafis-2026.png") }}'
     );
 }

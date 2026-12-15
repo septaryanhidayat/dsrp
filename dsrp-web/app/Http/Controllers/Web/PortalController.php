@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreDonationRequest;
 use App\Models\ActivityLog;
+use App\Models\Article;
+use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\DonationPackage;
 use App\Models\Halaqah;
@@ -12,6 +14,7 @@ use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Services\DonationService;
 use App\Services\GeminiAnalysisService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -37,6 +40,9 @@ class PortalController extends Controller
             'summary' => $summary,
             'leaderboard' => $this->donationService->getLeaderboardData(),
             'heroBanners' => HeroBanner::query()->where('is_active', true)->orderBy('sort_order')->orderBy('id')->get(),
+            'campaigns' => Campaign::query()->where('is_active', true)->orderByDesc('is_featured')->orderBy('id')->limit(4)->get(),
+            'articles' => Article::query()->where('status', 'published')->latest('published_at')->limit(2)->get(),
+            'geminiEnabled' => $this->gemini->isEnabled(),
         ]);
     }
 
@@ -47,6 +53,7 @@ class PortalController extends Controller
             'channels' => PaymentChannel::query()->where('is_active', true)->where('code', '!=', 'tripay')->orderBy('sort_order')->get(),
             'donation' => null,
             'adminEditMode' => false,
+            'geminiEnabled' => $this->gemini->isEnabled(),
         ]);
     }
 
@@ -64,8 +71,8 @@ class PortalController extends Controller
     public function editDonation(Request $request, Donation $donation): View
     {
         $user = $request->user();
-        if (! $user->isAdmin() && (int) $donation->user_id !== (int) $user->id) {
-            abort(403);
+        if (! $user->isAdmin() && ((int) $donation->user_id !== (int) $user->id || $donation->isLockedForRelawan())) {
+            abort(403, 'Transaksi yang telah diverifikasi admin tidak dapat diubah.');
         }
 
         return view('portal.donate-form', [
@@ -73,14 +80,15 @@ class PortalController extends Controller
             'channels' => PaymentChannel::query()->where('is_active', true)->where('code', '!=', 'tripay')->orderBy('sort_order')->get(),
             'donation' => $donation->load(['items', 'user']),
             'adminEditMode' => $user->isAdmin() && $request->boolean('admin_edit'),
+            'geminiEnabled' => $this->gemini->isEnabled(),
         ]);
     }
 
     public function updateDonation(StoreDonationRequest $request, Donation $donation): RedirectResponse
     {
         $user = $request->user();
-        if (! $user->isAdmin() && (int) $donation->user_id !== (int) $user->id) {
-            abort(403);
+        if (! $user->isAdmin() && ((int) $donation->user_id !== (int) $user->id || $donation->isLockedForRelawan())) {
+            abort(403, 'Transaksi yang telah diverifikasi admin tidak dapat diubah.');
         }
 
         $this->donationService->saveRelawanDonation(
@@ -97,14 +105,75 @@ class PortalController extends Controller
         return redirect()->route('portal.history')->with('success', "Laporan donasi {$donation->invoice_number} berhasil diperbarui.");
     }
 
+    public function destroyDonation(Request $request, Donation $donation): RedirectResponse
+    {
+        $invoice = $donation->invoice_number;
+        $this->donationService->deleteDonation($request->user(), $donation);
+
+        return redirect()->route('portal.history')->with('success', "Laporan donasi {$invoice} berhasil dihapus.");
+    }
+
+    public function analyzeDraftProof(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'proof_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'expected_amount' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        try {
+            $result = $this->gemini->analyzeTransferProof(
+                $request->user(),
+                $request->file('proof_image'),
+                $validated['expected_amount'] ?? null
+            );
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Bukti transfer berhasil dibaca.',
+                'data' => $result,
+            ]);
+        } catch (Throwable $e) {
+            return response()->json([
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+    }
+
+    public function volunteerAiCoaching(Request $request): RedirectResponse
+    {
+        try {
+            $log = $this->gemini->analyzeVolunteerCoaching(
+                $request->user(),
+                $request->boolean('refresh')
+            );
+
+            return back()
+                ->with('ai_coaching', $log->response_text)
+                ->with('ai_coaching_model', $log->model_name);
+        } catch (Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     public function history(Request $request): View
     {
         $donations = Donation::query()
             ->with('items')
             ->where('user_id', $request->user()->id)
+            ->when($request->filled('search'), function ($q) use ($request): void {
+                $term = '%' . trim((string) $request->input('search')) . '%';
+                $q->where(function ($sub) use ($term): void {
+                    $sub->where('donor_name', 'like', $term)
+                        ->orWhere('invoice_number', 'like', $term)
+                        ->orWhereHas('items', fn ($iq) => $iq->where('item_name', 'like', $term));
+                });
+            })
+            ->when($request->filled('status'), fn ($q) => $q->where('verification_status', $request->string('status')))
             ->latest('donation_date')
             ->latest('id')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('portal.history', compact('donations'));
     }
@@ -134,13 +203,14 @@ class PortalController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'phone' => ['nullable', 'string', 'max:30'],
+            'current_password' => ['required_with:password', 'nullable', 'current_password'],
             'password' => ['nullable', 'string', 'min:6', 'confirmed'],
         ]);
 
         $payload = [
             'name' => $validated['name'],
             'email' => $validated['email'],
-            'phone' => $validated['phone'] ?? $user->phone,
+            'phone' => array_key_exists('phone', $validated) ? $validated['phone'] : $user->phone,
         ];
 
         if (! empty($validated['password'])) {
@@ -158,7 +228,7 @@ class PortalController extends Controller
     {
         $user = $request->user();
         $request->validate([
-            'profile_photo' => ['required', 'image', 'max:4096'],
+            'profile_photo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         if ($user->profile_photo_path && ! str_starts_with($user->profile_photo_path, 'http') && ! str_starts_with($user->profile_photo_path, 'images/')) {
@@ -224,23 +294,33 @@ class PortalController extends Controller
 
     public function pembinaAiInsight(Request $request): RedirectResponse
     {
-        $halaqah = $request->filled('halaqah_id')
-            ? Halaqah::query()->find($request->integer('halaqah_id'))
-            : $request->user()->managedHalaqahs()->first();
+        $user = $request->user();
+        $halaqah = null;
 
-        if ($halaqah && ! $request->user()->isAdmin() && $halaqah->pembina_id !== $request->user()->id) {
-            abort(403);
+        if ($request->filled('halaqah_id')) {
+            $halaqah = Halaqah::query()->findOrFail($request->integer('halaqah_id'));
+        } elseif (! $user->isAdmin()) {
+            $halaqah = $user->managedHalaqahs()->first();
+        }
+
+        if (! $user->isAdmin()) {
+            if (! $halaqah || (int) $halaqah->pembina_id !== (int) $user->id) {
+                abort(403, 'Anda hanya dapat menganalisa kelompok relawan binaan Anda.');
+            }
         }
 
         try {
             $log = $this->gemini->analyzeHalaqahAndTrends(
-                $request->user(),
+                $user,
                 $halaqah,
                 30,
                 $request->boolean('refresh')
             );
 
-            return back()->with('ai_insight', $log->response_text)->with('ai_model', $log->model_name);
+            return back()
+                ->with('ai_insight', $log->response_text)
+                ->with('ai_model', $log->model_name)
+                ->with('ai_insight_scope', $halaqah?->name ?? 'Seluruh Kelompok DSRP');
         } catch (Throwable $e) {
             return back()->with('error', $e->getMessage());
         }

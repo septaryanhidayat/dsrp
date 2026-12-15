@@ -196,4 +196,61 @@ class PublicSiteAndTripayTest extends TestCase
         $this->assertStringContainsString("'/admin'", $swSource);
         $this->assertStringContainsString("'/offline'", $swSource);
     }
+
+    public function test_manual_public_donation_proof_upload_admin_verify_and_campaign_sync(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $campaign = Campaign::query()->firstOrFail();
+        $initialCollected = $campaign->collected_amount;
+        $initialGlobal = app(\App\Services\DonationService::class)->getGlobalTotal();
+
+        // 1. Submit manual public donation (starts pending, does not inflate global or campaign total)
+        $res = $this->post(route('public.donations.store', $campaign), [
+            'amount' => 150000,
+            'donor_name' => 'Donatur Manual',
+            'donor_phone' => '081299998888',
+            'payment_method' => 'BSI',
+        ]);
+
+        $donation = Donation::query()->where('donor_name', 'Donatur Manual')->firstOrFail();
+        $res->assertRedirect(route('public.donations.status', $donation->invoice_number));
+        $this->assertSame($initialCollected, $campaign->fresh()->collected_amount);
+        $this->assertSame($initialGlobal, app(\App\Services\DonationService::class)->getGlobalTotal());
+
+        // 2. Relawan private invoices are NOT exposed on public status endpoint
+        $relawanDonation = Donation::query()->where('source_channel', Donation::SOURCE_RELAWAN)->firstOrFail();
+        $this->get(route('public.donations.status', $relawanDonation->invoice_number))->assertNotFound();
+
+        // 3. Public donor uploads transfer proof on status page; full phone is masked
+        $this->get(route('public.donations.status', $donation->invoice_number))
+            ->assertOk()
+            ->assertDontSee('081299998888');
+
+        $this->post(route('public.donations.upload-proof', $donation->invoice_number), [
+            'proof_image' => \Illuminate\Http\UploadedFile::fake()->image('bukti-manual.jpg', 400, 600),
+        ])->assertRedirect(route('public.donations.status', $donation->invoice_number));
+
+        $this->assertNotNull($donation->fresh()->proof_image_path);
+
+        // Unverified public donation cannot download receipt PDF yet
+        $this->get(route('public.donations.invoice', $donation->invoice_number))->assertForbidden();
+
+        // 4. Admin verifies -> campaign collected_amount & global total increase; PDF receipt unlocks
+        $admin = \App\Models\User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+        $this->actingAs($admin)->patch(route('admin.rekap.verify', $donation), [
+            'verification_status' => 'verified',
+        ])->assertRedirect();
+
+        $this->assertSame($initialCollected + 150000, $campaign->fresh()->collected_amount);
+        $this->assertSame($initialGlobal + 150000, app(\App\Services\DonationService::class)->getGlobalTotal());
+        $this->get(route('public.donations.invoice', $donation->invoice_number))->assertOk();
+
+        // 5. Admin rejects -> campaign collected_amount rolls back cleanly
+        $this->actingAs($admin)->patch(route('admin.rekap.verify', $donation), [
+            'verification_status' => 'rejected',
+        ])->assertRedirect();
+
+        $this->assertSame($initialCollected, $campaign->fresh()->collected_amount);
+    }
 }

@@ -38,6 +38,20 @@ class UserModel {
         halaqahName: json['halaqah_name']?.toString(),
         profilePhotoUrl: json['profile_photo_url']?.toString(),
       );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'volunteer_code': volunteerCode,
+        'email': email,
+        'role': role,
+        'is_pembina': isPembina,
+        'phone': phone,
+        'personal_target': personalTarget,
+        'halaqah_id': halaqahId,
+        'halaqah_name': halaqahName,
+        'profile_photo_url': profilePhotoUrl,
+      };
 }
 
 class DonationPackage {
@@ -65,12 +79,16 @@ class PaymentChannel {
   final int id;
   final String name;
   final String code;
+  final String? accountNumber;
+  final String? accountName;
   final bool isPendingStatus;
 
   PaymentChannel({
     required this.id,
     required this.name,
     required this.code,
+    this.accountNumber,
+    this.accountName,
     required this.isPendingStatus,
   });
 
@@ -78,6 +96,8 @@ class PaymentChannel {
         id: (json['id'] as num).toInt(),
         name: json['name']?.toString() ?? '',
         code: json['code']?.toString() ?? '',
+        accountNumber: json['account_number']?.toString(),
+        accountName: json['account_name']?.toString(),
         isPendingStatus: json['is_pending_status'] == true,
       );
 }
@@ -118,6 +138,7 @@ class DonationModel {
   final String? notes;
   final String verificationStatus;
   final String? proofImageUrl;
+  final bool isLocked;
   final List<DonationItemModel> items;
 
   DonationModel({
@@ -132,34 +153,42 @@ class DonationModel {
     this.notes,
     required this.verificationStatus,
     this.proofImageUrl,
+    this.isLocked = false,
     required this.items,
   });
 
-  factory DonationModel.fromJson(Map<String, dynamic> json) => DonationModel(
-        id: (json['id'] as num).toInt(),
-        invoiceNumber: json['invoice_number']?.toString() ?? '',
-        donationDate: json['donation_date']?.toString().substring(0, 10) ?? '',
-        sumberDonasi: json['sumber_donasi']?.toString(),
-        paymentChannelName: json['payment_channel_name']?.toString() ?? '',
-        totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
-        donorName: json['donor_name']?.toString() ?? '',
-        donorPhone: json['donor_phone']?.toString(),
-        notes: json['notes']?.toString(),
-        verificationStatus: json['verification_status']?.toString() ?? 'verified',
-        proofImageUrl: json['proof_image_url']?.toString(),
-        items: (json['items'] as List<dynamic>? ?? [])
-            .map((e) => DonationItemModel.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+  factory DonationModel.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['donation_date']?.toString() ?? '';
+    return DonationModel(
+      id: (json['id'] as num).toInt(),
+      invoiceNumber: json['invoice_number']?.toString() ?? '',
+      donationDate: rawDate.length >= 10 ? rawDate.substring(0, 10) : rawDate,
+      sumberDonasi: json['sumber_donasi']?.toString(),
+      paymentChannelName: json['payment_channel_name']?.toString() ?? '',
+      totalAmount: (json['total_amount'] as num?)?.toInt() ?? 0,
+      donorName: json['donor_name']?.toString() ?? '',
+      donorPhone: json['donor_phone']?.toString(),
+      notes: json['notes']?.toString(),
+      verificationStatus: json['verification_status']?.toString() ?? 'verified',
+      proofImageUrl: json['proof_image_url']?.toString(),
+      isLocked: json['is_locked'] == true,
+      items: (json['items'] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((e) => DonationItemModel.fromJson(Map<String, dynamic>.from(e)))
+          .toList(),
+    );
+  }
 }
 
 class LeaderboardRow {
   final int rank;
   final int userId;
   final String name;
+  final String? volunteerCode;
   final String? halaqahName;
   final String? profilePhotoUrl;
   final int totalCollected;
+  final int transactionCount;
   final int target;
   final double percentage;
 
@@ -167,9 +196,11 @@ class LeaderboardRow {
     required this.rank,
     required this.userId,
     required this.name,
+    this.volunteerCode,
     this.halaqahName,
     this.profilePhotoUrl,
     required this.totalCollected,
+    this.transactionCount = 0,
     required this.target,
     required this.percentage,
   });
@@ -178,9 +209,11 @@ class LeaderboardRow {
         rank: (json['rank'] as num?)?.toInt() ?? 0,
         userId: (json['user_id'] as num).toInt(),
         name: json['name']?.toString() ?? '',
+        volunteerCode: json['volunteer_code']?.toString(),
         halaqahName: json['halaqah_name']?.toString(),
         profilePhotoUrl: json['profile_photo_url']?.toString(),
         totalCollected: (json['total_collected'] as num?)?.toInt() ?? 0,
+        transactionCount: (json['transaction_count'] as num?)?.toInt() ?? 0,
         target: (json['target'] as num?)?.toInt() ?? 2500000,
         percentage: (json['percentage'] as num?)?.toDouble() ?? 0.0,
       );
@@ -304,7 +337,7 @@ class AppMetaInfo {
   });
 
   factory AppMetaInfo.fromJson(Map<String, dynamic> json) => AppMetaInfo(
-        latestVersion: json['latest_version']?.toString() ?? '2.0.2',
+        latestVersion: json['latest_version']?.toString() ?? '2.0.3',
         minVersion: json['min_version']?.toString() ?? '2.0.0',
         apkDownloadUrl: json['apk_download_url']?.toString() ??
             'https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk',

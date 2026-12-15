@@ -36,7 +36,7 @@ class PembinaController extends Controller
             $user = \App\Models\User::query()->findOrFail($request->integer('user'));
         }
 
-        if (! $user || (! $user->isAdmin() && ! $user->isPembina())) {
+        if (! $user || ! $user->is_active || (! $user->isAdmin() && ! $user->isPembina())) {
             abort(403);
         }
 

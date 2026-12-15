@@ -92,4 +92,56 @@ class User extends Authenticatable
             ? ('DS-' . $this->wp_user_id)
             : ('DSRP-' . str_pad((string) $this->id, 3, '0', STR_PAD_LEFT));
     }
+
+    public static function findForLogin(string $identifier): ?self
+    {
+        $raw = trim($identifier);
+        if ($raw === '') {
+            return null;
+        }
+
+        if (str_contains($raw, '@')) {
+            return self::query()
+                ->with('halaqah:id,name')
+                ->whereRaw('LOWER(email) = ?', [strtolower($raw)])
+                ->first();
+        }
+
+        $normalized = trim((string) (preg_replace('/^(id|kode)[\s:\-#]+/i', '', $raw) ?? $raw));
+        $normalized = ltrim($normalized, '#');
+        if ($normalized === '') {
+            return null;
+        }
+
+        $upper = strtoupper($normalized);
+
+        $byCode = self::query()
+            ->with('halaqah:id,name')
+            ->whereNotNull('volunteer_code')
+            ->where(function ($query) use ($upper): void {
+                $query->whereRaw('UPPER(TRIM(volunteer_code)) = ?', [$upper])
+                    ->orWhereRaw('UPPER(TRIM(volunteer_code)) = ?', ['ID ' . $upper]);
+            })
+            ->first();
+
+        if ($byCode) {
+            return $byCode;
+        }
+
+        if (preg_match('/^DS-(\d+)$/', $upper, $matches)) {
+            return self::query()
+                ->with('halaqah:id,name')
+                ->where('wp_user_id', (int) $matches[1])
+                ->first();
+        }
+
+        if (preg_match('/^DSRP-0*(\d+)$/', $upper, $matches)) {
+            return self::query()
+                ->with('halaqah:id,name')
+                ->where('id', (int) $matches[1])
+                ->first();
+        }
+
+        return null;
+    }
 }

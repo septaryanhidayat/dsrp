@@ -46,7 +46,7 @@ class MasterDataSeeder extends Seeder
             ['group' => 'zakat', 'key' => 'zakat_yearly_nisab', 'value' => '91681728', 'desc' => 'Nisab tahunan setara 85g emas (Rp)'],
             ['group' => 'zakat', 'key' => 'zakat_gold_price_per_gram', 'value' => '1350000', 'desc' => 'Harga acuan emas per gram (Rp)'],
             ['group' => 'gemini', 'key' => 'gemini_enabled', 'value' => '0', 'desc' => 'Aktifkan fitur analisa Gemini AI'],
-            ['group' => 'gemini', 'key' => 'gemini_model', 'value' => 'gemini-3.6-flash', 'desc' => 'ID model Gemini API aktif'],
+            ['group' => 'gemini', 'key' => 'gemini_model', 'value' => 'gemini-2.5-flash', 'desc' => 'ID model Gemini API aktif'],
             ['group' => 'gemini', 'key' => 'gemini_daily_limit', 'value' => '50', 'desc' => 'Batas panggilan analisa AI per hari'],
             ['group' => 'tripay', 'key' => 'tripay_enabled', 'value' => '0', 'desc' => 'Aktifkan payment gateway Tripay untuk donasi publik'],
             ['group' => 'tripay', 'key' => 'tripay_mode', 'value' => 'sandbox', 'desc' => 'Mode Tripay: sandbox atau production'],
@@ -65,11 +65,11 @@ class MasterDataSeeder extends Seeder
             );
         }
 
-        // Migrate legacy unstable default model to reliable gemini-3.6-flash
+        // Migrate legacy placeholder model IDs to real Google Gemini v1beta model
         Setting::query()
             ->where('key', 'gemini_model')
-            ->where('value', 'gemini-4-hydrogen')
-            ->update(['value' => 'gemini-3.6-flash']);
+            ->whereIn('value', ['gemini-4-hydrogen', 'gemini-4-neon', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash', 'gemini-3.5-flash-lite'])
+            ->update(['value' => 'gemini-2.5-flash']);
 
         // Reserve editable About/Tentang Kami content without overwriting Admin edits
         foreach ([
@@ -137,7 +137,7 @@ class MasterDataSeeder extends Seeder
         ];
 
         foreach ($packages as $index => [$name, $price, $category]) {
-            DonationPackage::query()->updateOrCreate(
+            DonationPackage::query()->firstOrCreate(
                 ['name' => $name],
                 [
                     'slug' => Str::slug($name),
@@ -154,17 +154,17 @@ class MasterDataSeeder extends Seeder
     {
         $channels = [
             ['BSI', 'bsi', '7303215284', 'Dompet Sosial Robbani Peduli', false],
-            ['DANA', 'dana', null, 'Dompet Sosial Robbani Peduli', false],
-            ['OVO', 'ovo', null, 'Dompet Sosial Robbani Peduli', false],
-            ['GoPay', 'gopay', null, 'Dompet Sosial Robbani Peduli', false],
-            ['ShopeePay', 'shopeepay', null, 'Dompet Sosial Robbani Peduli', false],
+            ['DANA', 'dana', '085384499599', 'Dompet Sosial Robbani Peduli', false],
+            ['OVO', 'ovo', '085384499599', 'Dompet Sosial Robbani Peduli', false],
+            ['GoPay', 'gopay', '085384499599', 'Dompet Sosial Robbani Peduli', false],
+            ['ShopeePay', 'shopeepay', '085384499599', 'Dompet Sosial Robbani Peduli', false],
             ['Tunai', 'tunai', null, null, false],
             ['Pending', 'pending', null, null, true],
             ['Tripay Online', 'tripay', null, 'Tripay Payment Gateway', false],
         ];
 
         foreach ($channels as $index => [$name, $code, $accNo, $accName, $isPending]) {
-            PaymentChannel::query()->updateOrCreate(
+            $ch = PaymentChannel::query()->firstOrCreate(
                 ['code' => $code],
                 [
                     'name' => $name,
@@ -175,12 +175,15 @@ class MasterDataSeeder extends Seeder
                     'sort_order' => $index + 1,
                 ]
             );
+            if ($accNo !== null && empty($ch->account_number)) {
+                $ch->update(['account_number' => $accNo]);
+            }
         }
     }
 
     private function seedUsersAndHalaqahs(): void
     {
-        $admin = User::query()->updateOrCreate(
+        $admin = User::query()->firstOrCreate(
             ['email' => 'admin@dsrp.or.id'],
             [
                 'name' => 'Admin DSRP',
@@ -192,7 +195,7 @@ class MasterDataSeeder extends Seeder
             ]
         );
 
-        $pembina = User::query()->updateOrCreate(
+        $pembina = User::query()->firstOrCreate(
             ['email' => 'pembina@dsrp.or.id'],
             [
                 'name' => 'Pembina Demo',
@@ -204,27 +207,29 @@ class MasterDataSeeder extends Seeder
             ]
         );
 
-        $halaqah1 = Halaqah::query()->updateOrCreate(
+        $halaqah1 = Halaqah::query()->firstOrCreate(
             ['name' => 'MUDA - IKHWAN 1'],
             [
                 'pembina_id' => $pembina->id,
                 'target_amount' => 12500000,
-                'description' => 'Kelompok halaqah relawan muda ikhwan.',
+                'description' => 'Kelompok relawan muda ikhwan.',
             ]
         );
 
-        $halaqah2 = Halaqah::query()->updateOrCreate(
+        $halaqah2 = Halaqah::query()->firstOrCreate(
             ['name' => 'PRATAMA - AKHWAT 1'],
             [
                 'pembina_id' => $pembina->id,
                 'target_amount' => 12500000,
-                'description' => 'Kelompok halaqah relawan pratama akhwat.',
+                'description' => 'Kelompok relawan pratama akhwat.',
             ]
         );
 
-        $pembina->update(['halaqah_id' => $halaqah1->id]);
+        if (! $pembina->halaqah_id) {
+            $pembina->update(['halaqah_id' => $halaqah1->id]);
+        }
 
-        User::query()->updateOrCreate(
+        User::query()->firstOrCreate(
             ['email' => 'relawan@dsrp.or.id'],
             [
                 'name' => 'Relawan Demo 1',
@@ -237,7 +242,7 @@ class MasterDataSeeder extends Seeder
             ]
         );
 
-        User::query()->updateOrCreate(
+        User::query()->firstOrCreate(
             ['email' => 'relawan2@dsrp.or.id'],
             [
                 'name' => 'Relawan Demo 2',
@@ -443,7 +448,7 @@ class MasterDataSeeder extends Seeder
         ];
 
         foreach ($campaigns as $c) {
-            Campaign::query()->updateOrCreate(
+            Campaign::query()->firstOrCreate(
                 ['slug' => $c['slug']],
                 [
                     'title' => $c['title'],
@@ -486,7 +491,7 @@ class MasterDataSeeder extends Seeder
         ];
 
         foreach ($articles as $a) {
-            Article::query()->updateOrCreate(
+            Article::query()->firstOrCreate(
                 ['slug' => $a['slug']],
                 [
                     'title' => $a['title'],

@@ -32,7 +32,7 @@ class StoreDonationRequest extends FormRequest
             'donor_phone' => ['nullable', 'string', 'max:50'],
             'donor_email' => ['nullable', 'email', 'max:150'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'proof_image' => ['nullable', 'image', 'max:5120'],
+            'proof_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'user_id' => ['nullable', 'exists:users,id'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.donation_package_id' => ['nullable', 'exists:donation_packages,id'],

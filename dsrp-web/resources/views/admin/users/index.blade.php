@@ -34,6 +34,7 @@
                     <input type="number" name="personal_target" value="{{ old('personal_target', $editUser->personal_target) }}" placeholder="Target Pribadi" class="rounded-lg border border-slate-300 bg-white px-3 py-2">
                     <input type="password" name="password" placeholder="Password Baru (Kosongkan jika tidak ubah)" class="rounded-lg border border-slate-300 bg-white px-3 py-2 sm:col-span-2">
                     <label class="flex items-center gap-2 text-xs font-bold text-slate-700 px-2">
+                        <input type="hidden" name="is_active" value="0">
                         <input type="checkbox" name="is_active" value="1" @checked($editUser->is_active) class="rounded border-slate-300">
                         Akun Aktif
                     </label>
@@ -133,6 +134,9 @@
                                     <strong class="text-[#8bc34a] text-[10px] ml-1">(Pembina)</strong>
                                 @elseif($u->role === 'admin')
                                     <strong class="text-[#ff9800] text-[10px] ml-1">(Admin)</strong>
+                                @endif
+                                @if(! $u->is_active)
+                                    <span class="ml-1 px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-600 text-[10px] font-extrabold">Nonaktif</span>
                                 @endif
                             </td>
                             <td class="p-3 text-slate-600">{{ $u->email }}</td>

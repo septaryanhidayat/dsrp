@@ -165,8 +165,11 @@ class MigrateWordPressDataCommand extends Command
                     ]);
                 } else {
                     $curPhoto = $user->profile_photo_path;
+                    $hasCustomUploadedPhoto = $curPhoto
+                        && (str_starts_with($curPhoto, 'profile-photos/')
+                            || (str_starts_with($curPhoto, 'avatars/') && ! str_starts_with($curPhoto, 'avatars/wp-')));
                     $curIsDeadWpUrl = $curPhoto && str_contains($curPhoto, 'wp-content/uploads');
-                    $resolvedPhoto = ($syncedAvatar && (! $curPhoto || $curIsDeadWpUrl || ! str_starts_with($syncedAvatar, 'http')))
+                    $resolvedPhoto = (! $hasCustomUploadedPhoto && $syncedAvatar && (! $curPhoto || $curIsDeadWpUrl))
                         ? $syncedAvatar
                         : $curPhoto;
 
@@ -176,12 +179,11 @@ class MigrateWordPressDataCommand extends Command
                         : $resolvedCode;
 
                     $user->update([
-                        'name' => $displayName !== '' ? $displayName : $user->name,
+                        'name' => $user->name ?: $displayName,
                         'wp_user_id' => (int) $wu->ID,
                         'volunteer_code' => $finalCode,
                         'phone' => $user->phone ?: ($phone ? mb_substr((string) $phone, 0, 30) : null),
                         'profile_photo_path' => $resolvedPhoto,
-                        'is_active' => true,
                     ]);
                 }
 
@@ -224,7 +226,7 @@ class MigrateWordPressDataCommand extends Command
             foreach ($wpUsers as $wu) {
                 $metas = ($wpUserMeta->get((int) $wu->ID) ?? collect())->keyBy('meta_key');
                 $wpGroupId = (int) ($metas->get('dsrp_group_id')?->meta_value ?? 0);
-                if ($wpGroupId > 0 && isset($groupMap[$wpGroupId], $userMap[(int) $wu->ID])) {
+                if ($wpGroupId > 0 && isset($groupMap[$wpGroupId], $userMap[(int) $wu->ID]) && ! $userMap[(int) $wu->ID]->halaqah_id) {
                     $userMap[(int) $wu->ID]->update(['halaqah_id' => $groupMap[$wpGroupId]->id]);
                 }
             }
@@ -759,6 +761,28 @@ class MigrateWordPressDataCommand extends Command
         ];
     }
 
+    private function resolveSafeLegacyImagePath(string $baseUploadsDir, string $relativeCandidate): ?string
+    {
+        $realBase = realpath($baseUploadsDir);
+        if (! $realBase) {
+            return null;
+        }
+        $cleanRel = ltrim(str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $relativeCandidate), DIRECTORY_SEPARATOR);
+        $realCand = realpath($realBase . DIRECTORY_SEPARATOR . $cleanRel);
+        if (! $realCand || ! is_file($realCand)) {
+            return null;
+        }
+        if (! str_starts_with($realCand, $realBase . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+        $ext = strtolower(pathinfo($realCand, PATHINFO_EXTENSION));
+        if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif'], true)) {
+            return null;
+        }
+
+        return $realCand;
+    }
+
     /**
      * @param  array{by_wp_id: array<int, string>, by_name: array<string, string>, code_by_wp_id?: array<int, string>, code_by_name?: array<string, string>}  $galleryMaps
      */
@@ -767,18 +791,21 @@ class MigrateWordPressDataCommand extends Command
         $sourcePath = null;
 
         if ($uploadsDir) {
-            $umDir = $uploadsDir . DIRECTORY_SEPARATOR . 'ultimatemember' . DIRECTORY_SEPARATOR . $wpUserId;
             $umThumb = null;
             foreach (['profile_photo-190x190.jpg', $umPhoto, 'profile_photo.jpg', 'profile_photo.png'] as $candFile) {
-                if ($candFile && is_file($umDir . DIRECTORY_SEPARATOR . $candFile)) {
-                    $umThumb = $umDir . DIRECTORY_SEPARATOR . $candFile;
+                if (! $candFile) {
+                    continue;
+                }
+                $safeUm = $this->resolveSafeLegacyImagePath($uploadsDir, "ultimatemember/{$wpUserId}/" . basename((string) $candFile));
+                if ($safeUm) {
+                    $umThumb = $safeUm;
                     break;
                 }
             }
 
             if ($dsrpPic && preg_match('#wp-content/uploads/(.+)$#i', $dsrpPic, $m)) {
-                $cand = $uploadsDir . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $m[1]);
-                if (is_file($cand)) {
+                $cand = $this->resolveSafeLegacyImagePath($uploadsDir, $m[1]);
+                if ($cand) {
                     // Use cropped UM avatar when raw upload is huge DSLR > 4 MB
                     $sourcePath = (filesize($cand) > 4 * 1024 * 1024 && $umThumb) ? $umThumb : $cand;
                 }
@@ -824,10 +851,11 @@ class MigrateWordPressDataCommand extends Command
         }
 
         if ($uploadsDir && preg_match('#wp-content/uploads/(.+)$#i', $rawProof, $m)) {
-            $cand = $uploadsDir . DIRECTORY_SEPARATOR . str_replace(['/', '\\'], DIRECTORY_SEPARATOR, $m[1]);
-            if (is_file($cand)) {
-                $safeName = preg_replace('/[^a-zA-Z0-9._-]/', '_', basename($cand));
-                $targetRel = "proofs/wp/{$wpDonationId}-{$safeName}";
+            $cand = $this->resolveSafeLegacyImagePath($uploadsDir, $m[1]);
+            if ($cand) {
+                $ext = strtolower(pathinfo($cand, PATHINFO_EXTENSION));
+                $base = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($cand, PATHINFO_FILENAME));
+                $targetRel = "proofs/wp/{$wpDonationId}-{$base}.{$ext}";
                 if (! Storage::disk('public')->exists($targetRel)) {
                     Storage::disk('public')->put($targetRel, (string) file_get_contents($cand));
                 }

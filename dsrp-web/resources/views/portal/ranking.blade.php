@@ -36,7 +36,11 @@
                         </span>
                         @if(!empty($top['profile_photo_url']))
                             <img src="{{ $top['profile_photo_url'] }}" alt="{{ $top['name'] }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                  class="w-16 h-16 rounded-full object-cover border-[3px] border-white ring-2 ring-[#4caf50] mb-3 shadow-sm">
+                            <div class="hidden w-16 h-16 rounded-full bg-[#f1f8e9] border-2 border-[#7ed321] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xl mb-3">
+                                {{ strtoupper(substr($top['name'], 0, 1)) }}
+                            </div>
                         @else
                             <div class="w-16 h-16 rounded-full bg-[#f1f8e9] border-2 border-[#7ed321] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xl mb-3">
                                 {{ strtoupper(substr($top['name'], 0, 1)) }}
@@ -69,7 +73,11 @@
 
                     @if(!empty($row['profile_photo_url']))
                         <img src="{{ $row['profile_photo_url'] }}" alt="{{ $row['name'] }}"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                              class="w-11 h-11 rounded-full object-cover border border-[#8bc34a] shrink-0">
+                        <div class="hidden w-11 h-11 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm shrink-0">
+                            {{ strtoupper(substr($row['name'], 0, 1)) }}
+                        </div>
                     @else
                         <div class="w-11 h-11 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm shrink-0">
                             {{ strtoupper(substr($row['name'], 0, 1)) }}

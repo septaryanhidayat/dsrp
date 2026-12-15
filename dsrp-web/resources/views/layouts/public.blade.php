@@ -5,7 +5,10 @@
 @section('body')
 @php
     $waNumber = \App\Models\Setting::getValue('institution_whatsapp', '6285384499599');
-    $waDisplay = preg_replace('/^62/', '0', (string) $waNumber);
+    $waDigits = preg_replace('/\D+/', '', (string) $waNumber) ?: '6285384499599';
+    $waDisplay = preg_replace('/^62/', '0', $waDigits);
+    $instAddress = \App\Models\Setting::getValue('institution_address', 'Jl. Sarjana Blok A, No. 25 Timbangan, Indralaya Utara, Ogan Ilir, 30862, Sumatera Selatan.');
+    $instBank = \App\Models\Setting::getValue('institution_bank_info', 'Bank Syariah Indonesia : 7303215284 a.n Dompet Sosial Robbani Peduli');
     $portalTarget = auth()->check()
         ? (auth()->user()->isAdmin() ? route('admin.rekap.index') : route('portal.dashboard'))
         : route('login');
@@ -23,7 +26,7 @@
                 <a href="{{ route('public.about') }}" class="transition {{ request()->routeIs('public.about') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Tentang Kami</a>
                 <a href="{{ route('public.campaigns.index') }}" class="transition {{ request()->routeIs('public.campaigns.*', 'public.donations.*') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Donasi</a>
                 <a href="{{ route('public.volunteers') }}" class="transition {{ request()->routeIs('public.volunteers*') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Relawan</a>
-                <a href="{{ $portalTarget }}" class="transition {{ request()->routeIs('login') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Fundraiser</a>
+                <a href="{{ $portalTarget }}" class="transition {{ request()->routeIs('login') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Portal Relawan</a>
                 <a href="{{ route('public.articles.index') }}" class="transition {{ request()->routeIs('public.articles.*') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Artikel</a>
                 <a href="{{ route('public.zakat') }}" class="transition {{ request()->routeIs('public.zakat') ? 'text-[#d4a017] font-semibold' : 'text-[#416d3e] hover:text-[#1a5d1a]' }}">Hitung Zakat</a>
             </nav>
@@ -37,7 +40,12 @@
                 </button>
                 <a href="{{ $portalTarget }}" class="flex items-center gap-2 text-xs font-medium text-slate-600 hover:text-[#1a5d1a] transition">
                     @if(auth()->check() && auth()->user()->profile_photo_url)
-                        <img src="{{ auth()->user()->profile_photo_url }}" alt="{{ auth()->user()->name }}" class="w-7 h-7 rounded-full object-cover border border-[#4caf50]">
+                        <img src="{{ auth()->user()->profile_photo_url }}" alt="{{ auth()->user()->name }}"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                             class="w-7 h-7 rounded-full object-cover border border-[#4caf50]">
+                        <span class="hidden w-7 h-7 rounded-full bg-[#f1f8e9] text-[#1a5d1a] font-bold flex items-center justify-center text-[11px]">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        </span>
                     @else
                         <span class="w-7 h-7 rounded-full bg-slate-200 text-slate-400 flex items-center justify-center">
                             <i class="fas fa-user text-xs"></i>
@@ -83,7 +91,7 @@
                 <i class="fas fa-download mr-1.5"></i> Pasang Aplikasi DSRP
             </button>
             <a href="{{ $portalTarget }}" class="block px-3 py-2 rounded-lg bg-[#1a5d1a] text-white text-center font-bold mt-2">
-                {{ auth()->check() ? (auth()->user()->isAdmin() ? 'Dashboard Admin' : 'Portal Fundraiser') : 'Login Fundraiser / Admin' }}
+                {{ auth()->check() ? (auth()->user()->isAdmin() ? 'Dashboard Admin' : 'Portal Relawan') : 'Login Relawan / Admin' }}
             </a>
         </div>
     </header>
@@ -115,7 +123,7 @@
                     <li><a href="{{ route('public.volunteers') }}" class="hover:text-[#ff9800]">Relawan DSRP</a></li>
                     <li><a href="{{ route('public.zakat') }}" class="hover:text-[#ff9800]">Kalkulator Zakat</a></li>
                     <li><a href="{{ route('public.articles.index') }}" class="hover:text-[#ff9800]">Artikel &amp; Berita</a></li>
-                    <li><a href="{{ $portalTarget }}" class="hover:text-[#ff9800]">Portal Fundraiser &amp; Admin</a></li>
+                    <li><a href="{{ $portalTarget }}" class="hover:text-[#ff9800]">Portal Relawan &amp; Admin</a></li>
                     <li data-pwa-install class="hidden">
                         <button type="button" onclick="window.dsrpPromptPwaInstall()" class="text-[#ff9800] hover:underline font-bold cursor-pointer">
                             <i class="fas fa-download mr-1"></i> Pasang Aplikasi DSRP
@@ -126,8 +134,8 @@
             <div>
                 <h4 class="text-white font-bold mb-3">Sekretariat &amp; Rekening Resmi</h4>
                 <p class="text-xs text-slate-300 leading-relaxed">
-                    Jl. Sarjana Blok A, No. 25 Timbangan, Indralaya Utara, Ogan Ilir, 30862, Sumatera Selatan.<br>
-                    <strong>BSI:</strong> 7303215284 a.n Dompet Sosial Robbani Peduli<br>
+                    {{ $instAddress }}<br>
+                    <strong>Rekening:</strong> {{ $instBank }}<br>
                     <strong>WhatsApp:</strong> {{ $waDisplay ?: '0853-8449-9599' }}
                 </p>
             </div>

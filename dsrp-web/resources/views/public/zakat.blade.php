@@ -29,8 +29,14 @@
                 <p class="text-xs bg-sky-50 text-sky-800 p-3 rounded-xl border border-sky-100">
                     Nisab Bulanan: <strong>Rp {{ number_format($monthlyNisab, 0, ',', '.') }}</strong>. Zakat 2,5% dari pendapatan bruto dikurangi hutang jatuh tempo.
                 </p>
-                <input type="number" id="zp_income" placeholder="Total Pendapatan Bulanan (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
-                <input type="number" id="zp_debt" placeholder="Hutang Jatuh Tempo (Rp, opsional)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                <div>
+                    <label for="zp_income" class="block text-xs font-bold text-slate-600 mb-1">Total Pendapatan Bulanan (Rp)</label>
+                    <input type="number" id="zp_income" min="0" placeholder="Contoh: 10000000" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                </div>
+                <div>
+                    <label for="zp_debt" class="block text-xs font-bold text-slate-600 mb-1">Hutang Jatuh Tempo (Rp, opsional)</label>
+                    <input type="number" id="zp_debt" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                </div>
                 <button type="button" onclick="hitungZakat('penghasilan')" class="w-full dsrp-grad text-white font-bold py-3 rounded-xl cursor-pointer shadow-sm">Hitung Zakat Penghasilan</button>
             </div>
 
@@ -38,10 +44,22 @@
                 <p class="text-xs bg-sky-50 text-sky-800 p-3 rounded-xl border border-sky-100">
                     Nisab Tahunan (85g emas): <strong>Rp {{ number_format($yearlyNisab, 0, ',', '.') }}</strong>.
                 </p>
-                <input type="number" id="zd_modal" placeholder="Modal Putar / Stok (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
-                <input type="number" id="zd_cash" placeholder="Kas &amp; Bank (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
-                <input type="number" id="zd_piutang" placeholder="Piutang Lancar (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
-                <input type="number" id="zd_hutang" placeholder="Hutang Jatuh Tempo (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
+                <div>
+                    <label for="zd_modal" class="block text-xs font-bold text-slate-600 mb-1">Modal Putar / Stok Barang (Rp)</label>
+                    <input type="number" id="zd_modal" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
+                </div>
+                <div>
+                    <label for="zd_cash" class="block text-xs font-bold text-slate-600 mb-1">Kas &amp; Saldo Bank (Rp)</label>
+                    <input type="number" id="zd_cash" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
+                </div>
+                <div>
+                    <label for="zd_piutang" class="block text-xs font-bold text-slate-600 mb-1">Piutang Lancar (Rp)</label>
+                    <input type="number" id="zd_piutang" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
+                </div>
+                <div>
+                    <label for="zd_hutang" class="block text-xs font-bold text-slate-600 mb-1">Hutang Jatuh Tempo (Rp)</label>
+                    <input type="number" id="zd_hutang" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2">
+                </div>
                 <button type="button" onclick="hitungZakat('perdagangan')" class="w-full dsrp-grad-orange text-white font-bold py-3 rounded-xl cursor-pointer shadow-sm">Hitung Zakat Perdagangan</button>
             </div>
 
@@ -49,8 +67,14 @@
                 <p class="text-xs bg-sky-50 text-sky-800 p-3 rounded-xl border border-sky-100">
                     Objek zakat = Aset Lancar - Kewajiban Jangka Pendek (Nisab: Rp {{ number_format($yearlyNisab, 0, ',', '.') }}).
                 </p>
-                <input type="number" id="zpt_aset" placeholder="Total Aset Lancar (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
-                <input type="number" id="zpt_kewajiban" placeholder="Kewajiban Jangka Pendek (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                <div>
+                    <label for="zpt_aset" class="block text-xs font-bold text-slate-600 mb-1">Total Aset Lancar (Rp)</label>
+                    <input type="number" id="zpt_aset" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                </div>
+                <div>
+                    <label for="zpt_kewajiban" class="block text-xs font-bold text-slate-600 mb-1">Kewajiban Jangka Pendek (Rp)</label>
+                    <input type="number" id="zpt_kewajiban" min="0" placeholder="0" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                </div>
                 <button type="button" onclick="hitungZakat('perusahaan')" class="w-full dsrp-grad text-white font-bold py-3 rounded-xl cursor-pointer shadow-sm">Hitung Zakat Perusahaan</button>
             </div>
 
@@ -58,8 +82,14 @@
                 <p class="text-xs bg-sky-50 text-sky-800 p-3 rounded-xl border border-sky-100">
                     Wajib zakat jika emas simpanan &ge; 85 gram selama 1 tahun.
                 </p>
-                <input type="number" id="ze_berat" placeholder="Berat Emas Murni (Gram)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
-                <input type="number" id="ze_harga" value="{{ $goldPrice }}" placeholder="Harga Emas / Gram (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                <div>
+                    <label for="ze_berat" class="block text-xs font-bold text-slate-600 mb-1">Berat Emas Murni (Gram)</label>
+                    <input type="number" id="ze_berat" min="0" step="0.01" placeholder="Contoh: 90" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                </div>
+                <div>
+                    <label for="ze_harga" class="block text-xs font-bold text-slate-600 mb-1">Harga Emas per Gram (Rp)</label>
+                    <input type="number" id="ze_harga" min="0" value="{{ $goldPrice }}" placeholder="Harga Emas / Gram (Rp)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5">
+                </div>
                 <button type="button" onclick="hitungZakat('emas')" class="w-full dsrp-grad-orange text-white font-bold py-3 rounded-xl cursor-pointer shadow-sm">Hitung Zakat Emas</button>
             </div>
 
@@ -88,10 +118,11 @@
 <script>
 const NISHAB_BULANAN = {{ $monthlyNisab }};
 const NISHAB_TAHUNAN = {{ $yearlyNisab }};
-const WA_NUMBER = "{{ $whatsapp }}";
+const RAW_WA = "{{ $whatsapp }}".replace(/\D+/g, '') || '6285384499599';
+const WA_NUMBER = RAW_WA.startsWith('0') ? ('62' + RAW_WA.slice(1)) : RAW_WA;
 const CAMPAIGN_URL = "{{ $zakatCampaign ? route('public.campaigns.show', $zakatCampaign) : route('public.campaigns.index') }}";
 
-function val(id) { return parseFloat(document.getElementById(id)?.value || '0') || 0; }
+function val(id) { return Math.max(0, parseFloat(document.getElementById(id)?.value || '0') || 0); }
 function fmtRp(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
 
 function switchZakatTab(tab) {

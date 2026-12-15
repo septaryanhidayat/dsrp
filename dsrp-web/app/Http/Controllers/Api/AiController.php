@@ -26,7 +26,7 @@ class AiController extends Controller
     public function analyzeProof(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'proof_image' => ['required', 'image', 'max:5120'],
+            'proof_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'expected_amount' => ['nullable', 'integer', 'min:0'],
         ]);
 

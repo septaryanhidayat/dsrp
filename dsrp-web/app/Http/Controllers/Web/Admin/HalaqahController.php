@@ -48,9 +48,10 @@ class HalaqahController extends Controller
         ]);
 
         $this->syncMembersAndPembinaRole($halaqah, $validated['member_ids'] ?? []);
-        ActivityLog::record($request->user(), 'admin_create_halaqah', "Tambah Kelompok Halaqah {$halaqah->name}");
+        ActivityLog::record($request->user(), 'admin_create_halaqah', "Tambah Kelompok Relawan {$halaqah->name}");
+        $this->donationService->clearAggregateCache();
 
-        return back()->with('success', "Kelompok {$halaqah->name} berhasil dibuat.");
+        return redirect()->route('admin.halaqahs.index')->with('success', "Kelompok {$halaqah->name} berhasil dibuat.");
     }
 
     public function update(Request $request, Halaqah $halaqah): RedirectResponse
@@ -64,6 +65,8 @@ class HalaqahController extends Controller
             'member_ids.*' => ['exists:users,id'],
         ]);
 
+        $previousPembinaId = $halaqah->pembina_id;
+
         $halaqah->update([
             'name' => $validated['name'],
             'pembina_id' => $validated['pembina_id'] ?? null,
@@ -71,29 +74,37 @@ class HalaqahController extends Controller
             'description' => $validated['description'] ?? null,
         ]);
 
-        $this->syncMembersAndPembinaRole($halaqah, $validated['member_ids'] ?? []);
-        ActivityLog::record($request->user(), 'admin_update_halaqah', "Update Kelompok Halaqah {$halaqah->name}");
+        $this->syncMembersAndPembinaRole($halaqah, $validated['member_ids'] ?? [], $previousPembinaId);
+        ActivityLog::record($request->user(), 'admin_update_halaqah', "Update Kelompok Relawan {$halaqah->name}");
+        $this->donationService->clearAggregateCache();
 
-        return back()->with('success', "Kelompok {$halaqah->name} diperbarui.");
+        return redirect()->route('admin.halaqahs.index')->with('success', "Kelompok {$halaqah->name} diperbarui.");
     }
 
     public function destroy(Request $request, Halaqah $halaqah): RedirectResponse
     {
         $name = $halaqah->name;
+        $previousPembinaId = $halaqah->pembina_id;
         User::query()->where('halaqah_id', $halaqah->id)->update(['halaqah_id' => null]);
         $halaqah->delete();
-        ActivityLog::record($request->user(), 'admin_delete_halaqah', "Hapus Kelompok Halaqah {$name}");
+        $this->demoteOrphanedPembina($previousPembinaId);
+        ActivityLog::record($request->user(), 'admin_delete_halaqah', "Hapus Kelompok Relawan {$name}");
+        $this->donationService->clearAggregateCache();
 
-        return back()->with('success', "Kelompok {$name} dihapus.");
+        return redirect()->route('admin.halaqahs.index')->with('success', "Kelompok {$name} dihapus.");
     }
 
-    private function syncMembersAndPembinaRole(Halaqah $halaqah, array $memberIds): void
+    private function syncMembersAndPembinaRole(Halaqah $halaqah, array $memberIds, ?int $previousPembinaId = null): void
     {
         if ($halaqah->pembina_id) {
             $pembina = User::query()->find($halaqah->pembina_id);
             if ($pembina && $pembina->role === User::ROLE_RELAWAN) {
                 $pembina->update(['role' => User::ROLE_PEMBINA]);
             }
+        }
+
+        if ($previousPembinaId && (int) $previousPembinaId !== (int) $halaqah->pembina_id) {
+            $this->demoteOrphanedPembina($previousPembinaId);
         }
 
         User::query()
@@ -103,6 +114,22 @@ class HalaqahController extends Controller
 
         if ($memberIds !== []) {
             User::query()->whereIn('id', $memberIds)->update(['halaqah_id' => $halaqah->id]);
+        }
+    }
+
+    private function demoteOrphanedPembina(?int $userId): void
+    {
+        if (! $userId) {
+            return;
+        }
+
+        $oldPembina = User::query()->find($userId);
+        if (
+            $oldPembina
+            && $oldPembina->role === User::ROLE_PEMBINA
+            && ! Halaqah::query()->where('pembina_id', $oldPembina->id)->exists()
+        ) {
+            $oldPembina->update(['role' => User::ROLE_RELAWAN]);
         }
     }
 }

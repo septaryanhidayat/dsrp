@@ -52,15 +52,13 @@
                 <input type="text" id="gemini_model" name="gemini_model" value="{{ old('gemini_model', $settings['gemini_model']) }}" required
                     list="gemini-models-datalist" class="w-full rounded-xl border border-slate-300 px-3 py-2">
                 <datalist id="gemini-models-datalist">
-                    <option value="gemini-3.6-flash">
-                    <option value="gemini-3.5-flash">
-                    <option value="gemini-3.5-flash-lite">
+                    <option value="gemini-2.5-flash">
+                    <option value="gemini-2.5-flash-lite">
+                    <option value="gemini-2.0-flash">
+                    <option value="gemini-flash-latest">
                     <option value="gemini-flash-lite-latest">
-                    <option value="gemini-3-flash-preview">
-                    <option value="gemini-3.8-flash">
-                    <option value="gemini-4-hydrogen">
                 </datalist>
-                <p class="text-[11px] text-slate-500 mt-1">Rekomendasi stabil: <strong>gemini-3.6-flash</strong> / <strong>gemini-3.5-flash</strong>. Jika model utama sibuk (503/429), sistem otomatis beralih ke model fallback.</p>
+                <p class="text-[11px] text-slate-500 mt-1">Rekomendasi stabil: <strong>gemini-2.5-flash</strong> / <strong>gemini-2.5-flash-lite</strong>. Jika model utama sibuk, sistem otomatis beralih ke model cadangan.</p>
             </div>
 
             <div>

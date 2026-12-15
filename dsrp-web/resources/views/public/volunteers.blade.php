@@ -56,7 +56,11 @@
                     <div class="flex items-center gap-3 p-3.5 rounded-2xl border {{ $idx < 3 ? 'border-[#ffcc80] bg-[#fffaf2]' : 'border-[#dce8d8] bg-[#f8faf7]' }}">
                         @if(!empty($row['profile_photo_url']))
                             <img src="{{ $row['profile_photo_url'] }}" alt="{{ $row['name'] }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                  class="w-11 h-11 rounded-full object-cover border-2 {{ $idx < 3 ? 'border-[#ff8a00]' : 'border-[#4caf50]' }} shrink-0">
+                            <div class="hidden w-11 h-11 rounded-full bg-[#f1f8e9] border-2 border-[#7ed321] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm shrink-0">
+                                {{ strtoupper(substr($row['name'], 0, 1)) }}
+                            </div>
                         @else
                             <div class="w-11 h-11 rounded-full bg-[#f1f8e9] border-2 border-[#7ed321] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm shrink-0">
                                 {{ strtoupper(substr($row['name'], 0, 1)) }}
@@ -101,7 +105,9 @@
                 @endphp
                 <button type="button"
                         data-name="{{ strtolower($c['name'] . ' ' . ($c['volunteer_code'] ?? '') . ' ' . ($c['formatted_code'] ?? '')) }}"
-                        onclick="openRelawanModal('{{ $cardImg }}', '{{ addslashes($c['name']) }}', '{{ addslashes($c['formatted_code']) }}')"
+                        data-card-img="{{ $cardImg }}"
+                        data-card-title="{{ $c['name'] }}"
+                        data-card-code="{{ $c['formatted_code'] }}"
                         class="relawan-card group text-left bg-white rounded-2xl overflow-hidden border border-[#dce8d8] shadow-xs hover:shadow-md hover:border-[#4caf50] hover:-translate-y-0.5 transition cursor-pointer flex flex-col">
                     <div class="aspect-[440/710] w-full overflow-hidden bg-white">
                         <img src="{{ $cardImg }}" alt="{{ $c['name'] }}" loading="lazy"
@@ -146,13 +152,22 @@ function filterRelawanCards() {
 }
 function openRelawanModal(img, name, codeLabel) {
     document.getElementById('relawan-zoom-img').src = img;
-    document.getElementById('relawan-zoom-name').innerText = name;
-    document.getElementById('relawan-zoom-sub').innerText = codeLabel;
+    document.getElementById('relawan-zoom-name').textContent = name;
+    document.getElementById('relawan-zoom-sub').textContent = codeLabel;
     document.getElementById('relawan-zoom-modal').classList.remove('hidden');
 }
 function closeRelawanModal() {
     document.getElementById('relawan-zoom-modal').classList.add('hidden');
 }
+document.addEventListener('click', function (e) {
+    const card = e.target.closest('.relawan-card[data-card-img]');
+    if (!card) return;
+    openRelawanModal(
+        card.dataset.cardImg || '',
+        card.dataset.cardTitle || '',
+        card.dataset.cardCode || ''
+    );
+});
 </script>
 @endpush
 @endsection

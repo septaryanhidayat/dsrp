@@ -28,6 +28,10 @@ class _FaqScreenState extends State<FaqScreen> {
       question: 'Kapan target global diperbarui?',
       answer: 'Setiap kali relawan menyimpan laporan baru, target global dan peringkat relawan langsung diperbarui secara real-time.',
     ),
+    FaqItem(
+      question: 'Bagaimana cara mengunduh Tanda Terima (Invoice)?',
+      answer: 'Masuk ke menu Riwayat lalu ketuk tombol Invoice pada kartu transaksi untuk mengunduh atau membagikan PDF Tanda Terima resmi.',
+    ),
   ];
 
   List<FaqItem> _faqs = _defaultFaqs;
@@ -56,9 +60,9 @@ class _FaqScreenState extends State<FaqScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF7FAF6),
       appBar: AppBar(
-        title: const Text('Kembali', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        title: const Text('Panduan & FAQ Relawan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        backgroundColor: DsrpColors.forest,
+        foregroundColor: Colors.white,
         elevation: 0,
       ),
       body: ListView(
@@ -98,14 +102,25 @@ class _FaqScreenState extends State<FaqScreen> {
                           onTap: () => setState(() => _openIdx = isOpen ? null : idx),
                           child: Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                            color: isOpen ? DsrpColors.green : const Color(0xFFF9F9F9),
-                            child: Text(
-                              item.question,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                fontSize: 14.5,
-                                color: isOpen ? Colors.black87 : const Color(0xFF333333),
-                              ),
+                            color: isOpen ? DsrpColors.forest : const Color(0xFFF9F9F9),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.question,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 14,
+                                      color: isOpen ? Colors.white : const Color(0xFF333333),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Icon(
+                                  isOpen ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                  color: isOpen ? Colors.white : Colors.grey.shade600,
+                                ),
+                              ],
                             ),
                           ),
                         ),

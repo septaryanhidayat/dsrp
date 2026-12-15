@@ -25,8 +25,12 @@ class DsrpFormat {
     }
 
     final bytes = await ApiService.instance.downloadInvoicePdfBytes(donation.id);
+    if (bytes.isEmpty) {
+      throw ApiException('File kuitansi PDF gagal diunduh dari server.');
+    }
+    final safeInvoice = donation.invoiceNumber.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
     final dir = await getTemporaryDirectory();
-    final file = File('${dir.path}/Invoice_${donation.invoiceNumber}.pdf');
+    final file = File('${dir.path}/Invoice_$safeInvoice.pdf');
     await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
       ShareParams(

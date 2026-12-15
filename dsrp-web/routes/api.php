@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json(['ok' => true, 'app' => 'DSRP Laravel 13 API']));
 Route::get('/app-meta', [DashboardController::class, 'appMeta']);
-Route::post('/login', [AuthController::class, 'login']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 Route::post('/tripay/callback', [PublicSiteController::class, 'tripayCallback']);
 
 // Signed download routes for Flutter Web / iOS Safari without exposing bearer tokens in URLs
@@ -21,7 +21,7 @@ Route::get('/pembina/halaqahs/pdf-download', [PembinaController::class, 'reportP
     ->name('api.pembina.halaqahs.pdf-signed')
     ->middleware('signed');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/profile', [AuthController::class, 'updateProfile']);
@@ -43,10 +43,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('role:admin,pembina')->group(function () {
         Route::get('/pembina/halaqahs', [PembinaController::class, 'halaqahs']);
         Route::get('/pembina/halaqahs/pdf', [PembinaController::class, 'reportPdf']);
-        Route::post('/ai/halaqah-insight', [AiController::class, 'halaqahInsight']);
+        Route::post('/ai/halaqah-insight', [AiController::class, 'halaqahInsight'])->middleware('throttle:ai-action');
     });
 
     Route::get('/ai/status', [AiController::class, 'status']);
-    Route::post('/ai/analyze-proof', [AiController::class, 'analyzeProof']);
-    Route::get('/ai/volunteer-coaching', [AiController::class, 'volunteerCoaching']);
+    Route::post('/ai/analyze-proof', [AiController::class, 'analyzeProof'])->middleware('throttle:ai-action');
+    Route::get('/ai/volunteer-coaching', [AiController::class, 'volunteerCoaching'])->middleware('throttle:ai-action');
 });

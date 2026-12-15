@@ -6,7 +6,16 @@ use Illuminate\Support\Str;
 
 class RichText
 {
-    private const ALLOWED_TAGS = '<p><br><b><strong><i><em><u><s><ul><ol><li><h1><h2><h3><h4><blockquote><div><span>';
+    private const ALLOWED_TAG_NAMES = [
+        'p', 'br', 'b', 'strong', 'i', 'em', 'u', 's',
+        'ul', 'ol', 'li', 'h1', 'h2', 'h3', 'h4',
+        'blockquote', 'div', 'span', 'a',
+    ];
+
+    private const DROP_SUBTREE_TAGS = [
+        'script', 'style', 'iframe', 'object', 'embed',
+        'svg', 'math', 'template', 'noscript', 'form',
+    ];
 
     /**
      * Sanitizes rich HTML saved from the Admin WYSIWYG editor while preserving formatting & text alignment.
@@ -18,31 +27,99 @@ class RichText
             return '';
         }
 
-        // Remove dangerous scripts/styles completely before strip_tags
-        $raw = preg_replace('/<(script|style|iframe|object|embed)\b[^>]*>.*?<\/\1>/is', '', $raw) ?? $raw;
-        $clean = strip_tags($raw, self::ALLOWED_TAGS);
+        $dom = new \DOMDocument('1.0', 'UTF-8');
+        $prevErrors = libxml_use_internal_errors(true);
+        $wrapped = '<?xml encoding="utf-8" ?><div id="__dsrp_root">' . $raw . '</div>';
+        $loaded = $dom->loadHTML($wrapped, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErrors);
 
-        // Strip all attributes except safe text-align CSS on block/inline tags
-        $clean = preg_replace_callback(
-            '/<([a-z0-9]+)\b([^>]*)>/i',
-            static function (array $m): string {
-                $tag = strtolower($m[1]);
-                $attrs = $m[2] ?? '';
-                if (preg_match('/style\s*=\s*(["\'])(.*?)\1/is', $attrs, $styleMatch)) {
-                    $styleVal = $styleMatch[2];
-                    if (preg_match('/text-align\s*:\s*(left|center|right|justify)\b/i', $styleVal, $alignMatch)) {
-                        $align = strtolower($alignMatch[1]);
+        if (! $loaded) {
+            return e(strip_tags($raw));
+        }
 
-                        return "<{$tag} style=\"text-align: {$align};\">";
-                    }
+        $root = $dom->getElementById('__dsrp_root');
+        if (! $root) {
+            return e(strip_tags($raw));
+        }
+
+        self::sanitizeDomNode($root);
+
+        $output = '';
+        foreach ($root->childNodes as $child) {
+            $output .= $dom->saveHTML($child);
+        }
+
+        return trim($output);
+    }
+
+    private static function sanitizeDomNode(\DOMNode $parent): void
+    {
+        $children = [];
+        foreach ($parent->childNodes as $child) {
+            $children[] = $child;
+        }
+
+        foreach ($children as $node) {
+            if ($node->nodeType === XML_COMMENT_NODE || $node->nodeType === XML_PI_NODE) {
+                $parent->removeChild($node);
+                continue;
+            }
+
+            if (! ($node instanceof \DOMElement)) {
+                continue;
+            }
+
+            $tag = strtolower($node->tagName);
+
+            if (in_array($tag, self::DROP_SUBTREE_TAGS, true)) {
+                $parent->removeChild($node);
+                continue;
+            }
+
+            self::sanitizeDomNode($node);
+
+            if (! in_array($tag, self::ALLOWED_TAG_NAMES, true)) {
+                while ($node->firstChild) {
+                    $parent->insertBefore($node->firstChild, $node);
                 }
+                $parent->removeChild($node);
+                continue;
+            }
 
-                return "<{$tag}>";
-            },
-            $clean
-        ) ?? $clean;
+            $safeAlign = null;
+            if ($node->hasAttribute('style')) {
+                $styleVal = $node->getAttribute('style');
+                if (preg_match('/(?:^|;)\s*text-align\s*:\s*(left|center|right|justify)\b/i', $styleVal, $m)) {
+                    $safeAlign = strtolower($m[1]);
+                }
+            }
 
-        return trim($clean);
+            $safeHref = null;
+            if ($tag === 'a' && $node->hasAttribute('href')) {
+                $hrefVal = trim($node->getAttribute('href'));
+                if (preg_match('#^(https?://|mailto:|/(?!/))#i', $hrefVal) === 1) {
+                    $safeHref = $hrefVal;
+                }
+            }
+
+            $attrNames = [];
+            foreach ($node->attributes as $attr) {
+                $attrNames[] = $attr->nodeName;
+            }
+            foreach ($attrNames as $attrName) {
+                $node->removeAttribute($attrName);
+            }
+
+            if ($safeAlign !== null) {
+                $node->setAttribute('style', "text-align: {$safeAlign};");
+            }
+
+            if ($safeHref !== null) {
+                $node->setAttribute('href', $safeHref);
+                $node->setAttribute('rel', 'noopener noreferrer');
+            }
+        }
     }
 
     /**
@@ -148,6 +225,7 @@ class RichText
     {
         $text = strip_tags((string) $content);
         $text = preg_replace('/^#{1,6}\s*/m', '', $text) ?? $text;
+        $text = preg_replace('/^\s*(?:[\*\-\•]|\d+[.)])\s+/mu', '', $text) ?? $text;
         $text = str_replace(['**', '__', '~~', '`'], '', $text);
         $text = preg_replace('/(?<!\S)\*([^*\n]+)\*(?!\S)/', '$1', $text) ?? $text;
         $text = preg_replace('/\s+/', ' ', html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?? $text;

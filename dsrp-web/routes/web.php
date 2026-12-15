@@ -18,8 +18,15 @@ Route::get('/relawan', [PublicSiteController::class, 'volunteers'])->name('publi
 Route::get('/relawan-dsrp', [PublicSiteController::class, 'volunteers'])->name('public.volunteers.legacy');
 Route::get('/program', [PublicSiteController::class, 'campaigns'])->name('public.campaigns.index');
 Route::get('/program/{campaign:slug}', [PublicSiteController::class, 'campaignShow'])->name('public.campaigns.show');
-Route::post('/program/{campaign:slug}/donasi', [PublicSiteController::class, 'storePublicDonation'])->name('public.donations.store');
+Route::post('/program/{campaign:slug}/donasi', [PublicSiteController::class, 'storePublicDonation'])
+    ->middleware('throttle:public-donation')
+    ->name('public.donations.store');
 Route::get('/donasi/status/{invoiceNumber}', [PublicSiteController::class, 'donationStatus'])->name('public.donations.status');
+Route::post('/donasi/status/{invoiceNumber}/bukti', [PublicSiteController::class, 'uploadPublicProof'])
+    ->middleware('throttle:public-donation')
+    ->name('public.donations.upload-proof');
+Route::get('/donasi/status/{invoiceNumber}/kuitansi', [PublicSiteController::class, 'publicInvoicePdf'])
+    ->name('public.donations.invoice');
 Route::get('/artikel', [PublicSiteController::class, 'articles'])->name('public.articles.index');
 Route::get('/artikel/{article:slug}', [PublicSiteController::class, 'articleShow'])->name('public.articles.show');
 Route::get('/kalkulator-zakat', [PublicSiteController::class, 'zakatCalculator'])->name('public.zakat');
@@ -29,19 +36,28 @@ Route::get('/sw.js', [PublicSiteController::class, 'serviceWorker'])->name('pwa.
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:login')
+        ->name('login.attempt');
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function () {
+Route::middleware(['auth', 'active'])->prefix('portal')->name('portal.')->group(function () {
     Route::get('/', [PortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/donasi/baru', [PortalController::class, 'createDonation'])->name('donations.create');
     Route::post('/donasi', [PortalController::class, 'storeDonation'])->name('donations.store');
+    Route::post('/donasi/ocr-bukti', [PortalController::class, 'analyzeDraftProof'])
+        ->middleware('throttle:ai-action')
+        ->name('donations.ocr');
     Route::get('/donasi/{donation}/edit', [PortalController::class, 'editDonation'])->name('donations.edit');
     Route::put('/donasi/{donation}', [PortalController::class, 'updateDonation'])->name('donations.update');
+    Route::delete('/donasi/{donation}', [PortalController::class, 'destroyDonation'])->name('donations.destroy');
+    Route::post('/ai-coaching', [PortalController::class, 'volunteerAiCoaching'])
+        ->middleware('throttle:ai-action')
+        ->name('ai.coaching');
     Route::get('/riwayat', [PortalController::class, 'history'])->name('history');
     Route::get('/ranking', [PortalController::class, 'ranking'])->name('ranking');
     Route::get('/profil', [PortalController::class, 'profile'])->name('profile');
@@ -54,14 +70,18 @@ Route::middleware(['auth'])->prefix('portal')->name('portal.')->group(function (
     Route::middleware('role:admin,pembina')->group(function () {
         Route::get('/pembina', [PortalController::class, 'pembina'])->name('pembina');
         Route::get('/pembina/pdf', [PortalController::class, 'pembinaPdf'])->name('pembina.pdf');
-        Route::post('/pembina/ai-insight', [PortalController::class, 'pembinaAiInsight'])->name('pembina.ai');
+        Route::post('/pembina/ai-insight', [PortalController::class, 'pembinaAiInsight'])
+            ->middleware('throttle:ai-action')
+            ->name('pembina.ai');
     });
 });
 
-Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['auth', 'active', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/rekap', [RekapController::class, 'index'])->name('rekap.index');
     Route::patch('/rekap/{donation}/verify', [RekapController::class, 'verify'])->name('rekap.verify');
-    Route::post('/rekap/{donation}/analyze-proof', [RekapController::class, 'analyzeProof'])->name('rekap.analyze-proof');
+    Route::post('/rekap/{donation}/analyze-proof', [RekapController::class, 'analyzeProof'])
+        ->middleware('throttle:ai-action')
+        ->name('rekap.analyze-proof');
     Route::delete('/rekap/{donation}', [RekapController::class, 'destroy'])->name('rekap.destroy');
     Route::get('/rekap/export-csv', [RekapController::class, 'exportCsv'])->name('rekap.export-csv');
 
@@ -111,12 +131,16 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::patch('/master/about', [MasterContentController::class, 'updateAbout'])->name('master.about.update');
 
     Route::get('/ai-insights', [AiInsightController::class, 'index'])->name('ai.index');
-    Route::post('/ai-insights/generate', [AiInsightController::class, 'generate'])->name('ai.generate');
+    Route::post('/ai-insights/generate', [AiInsightController::class, 'generate'])
+        ->middleware('throttle:ai-action')
+        ->name('ai.generate');
 
     Route::get('/logs', [ActivityLogController::class, 'index'])->name('logs.index');
 
     Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
     Route::post('/settings', [SettingController::class, 'update'])->name('settings.update');
-    Route::post('/settings/test-gemini', [SettingController::class, 'testGemini'])->name('settings.test-gemini');
+    Route::post('/settings/test-gemini', [SettingController::class, 'testGemini'])
+        ->middleware('throttle:ai-action')
+        ->name('settings.test-gemini');
     Route::post('/settings/test-tripay', [SettingController::class, 'testTripay'])->name('settings.test-tripay');
 });

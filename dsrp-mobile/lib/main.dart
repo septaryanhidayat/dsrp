@@ -45,7 +45,18 @@ class _AuthGateState extends State<_AuthGate> {
   @override
   void initState() {
     super.initState();
+    ApiService.instance.onUnauthorized = () {
+      if (mounted) {
+        setState(() => _user = null);
+      }
+    };
     _restoreSession();
+  }
+
+  @override
+  void dispose() {
+    ApiService.instance.onUnauthorized = null;
+    super.dispose();
   }
 
   Future<void> _restoreSession() async {
@@ -54,8 +65,20 @@ class _AuthGateState extends State<_AuthGate> {
         final me = await ApiService.instance.me();
         if (mounted) setState(() => _user = me);
       }
+    } on ApiException catch (e) {
+      if (e.isUnauthorized) {
+        await ApiService.instance.clearLocalSession();
+      } else {
+        final cached = await ApiService.instance.getCachedUser();
+        if (mounted && cached != null) {
+          setState(() => _user = cached);
+        }
+      }
     } catch (_) {
-      await ApiService.instance.logout();
+      final cached = await ApiService.instance.getCachedUser();
+      if (mounted && cached != null) {
+        setState(() => _user = cached);
+      }
     } finally {
       if (mounted) setState(() => _checking = false);
     }

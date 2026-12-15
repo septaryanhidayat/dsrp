@@ -53,12 +53,24 @@
                 <div class="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-12 gap-2.5">
                     @foreach($volunteersPreview as $vp)
                         <a href="{{ route('public.volunteers') }}" title="{{ $vp['name'] }} ({{ $vp['formatted_code'] }})" class="group block text-center">
-                            @if(!empty($vp['avatar_image_url']))
+                            @if(!empty($vp['avatar_image_url']) && ($vp['avatar_image_url'] !== ($vp['card_image_url'] ?? '')))
                                 <img src="{{ $vp['avatar_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy"
-                                     class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover border-2 border-[#4caf50] group-hover:scale-105 transition">
+                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                                     class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover object-top border-2 border-[#4caf50] group-hover:scale-105 transition">
+                                <div class="hidden w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full bg-[#f1f8e9] border-2 border-[#4caf50] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm">
+                                    {{ strtoupper(substr($vp['name'], 0, 1)) }}
+                                </div>
+                            @elseif(!empty($vp['avatar_image_url']))
+                                <img src="{{ $vp['avatar_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy"
+                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                                     class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover object-top border-2 border-[#4caf50] group-hover:scale-105 transition">
+                                <div class="hidden w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full bg-[#f1f8e9] border-2 border-[#4caf50] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm">
+                                    {{ strtoupper(substr($vp['name'], 0, 1)) }}
+                                </div>
                             @else
-                                <img src="{{ $vp['card_image_url'] }}" alt="{{ $vp['name'] }}" loading="lazy"
-                                     class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full object-cover border-2 border-[#4caf50] group-hover:scale-105 transition">
+                                <div class="w-12 h-12 sm:w-14 sm:h-14 mx-auto rounded-full bg-[#f1f8e9] border-2 border-[#4caf50] text-[#1a5d1a] flex items-center justify-center font-extrabold text-sm group-hover:scale-105 transition">
+                                    {{ strtoupper(substr($vp['name'], 0, 1)) }}
+                                </div>
                             @endif
                         </a>
                     @endforeach

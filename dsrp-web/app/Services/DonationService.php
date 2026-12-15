@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\ActivityLog;
+use App\Models\Campaign;
 use App\Models\Donation;
 use App\Models\DonationItem;
 use App\Models\DonationPackage;
@@ -52,12 +53,34 @@ class DonationService
         return $candidate;
     }
 
+    public function adjustCampaignCollected(?int $campaignId, int $delta): void
+    {
+        if (! $campaignId || $delta === 0) {
+            return;
+        }
+
+        $campaign = Campaign::query()->lockForUpdate()->find($campaignId);
+        if (! $campaign) {
+            return;
+        }
+
+        $campaign->update([
+            'collected_amount' => max(0, (int) $campaign->collected_amount + $delta),
+        ]);
+    }
+
     public function saveRelawanDonation(
         User $actor,
         array $payload,
         ?UploadedFile $proofFile = null,
         ?Donation $existing = null
     ): Donation {
+        if ($existing && ! $actor->isAdmin()) {
+            if ((int) $existing->user_id !== (int) $actor->id || $existing->isLockedForRelawan()) {
+                abort(403, 'Transaksi yang telah diverifikasi admin tidak dapat diubah.');
+            }
+        }
+
         $packages = DonationPackage::query()->get()->keyBy('id');
         $packagesByName = $packages->keyBy('name');
         $channels = PaymentChannel::query()->get()->keyBy('id');
@@ -124,13 +147,32 @@ class DonationService
             $existing
         ) {
             $donationDate = Carbon::parse($payload['donation_date'] ?? now()->toDateString());
-            $ownerId = $existing?->user_id ?? (int) ($payload['user_id'] ?? $actor->id);
+            $requestedUserId = $actor->isAdmin() && ! empty($payload['user_id'])
+                ? (int) $payload['user_id']
+                : null;
+            $ownerId = $requestedUserId ?? ($existing?->user_id ?? $actor->id);
             $owner = User::query()->find($ownerId) ?? $actor;
+
+            $wasCounted = $existing ? $existing->isCountable() : false;
+            $oldAmount = $existing ? (int) $existing->total_amount : 0;
+
+            if ($isPending) {
+                $verificationStatus = Donation::STATUS_PENDING;
+            } elseif ($actor->isAdmin()) {
+                $verificationStatus = $payload['verification_status']
+                    ?? ($existing?->verification_status ?? Donation::STATUS_VERIFIED);
+            } elseif ($existing && $existing->verification_status === Donation::STATUS_REJECTED) {
+                $verificationStatus = Donation::STATUS_PENDING;
+            } else {
+                $verificationStatus = $existing?->verification_status ?? Donation::STATUS_VERIFIED;
+            }
 
             $attributes = [
                 'source_channel' => $existing?->source_channel ?? Donation::SOURCE_RELAWAN,
                 'user_id' => $owner->id,
-                'relawan_name_snapshot' => $existing?->relawan_name_snapshot ?? $owner->name,
+                'relawan_name_snapshot' => ($actor->isAdmin() && $requestedUserId)
+                    ? $owner->name
+                    : ($existing?->relawan_name_snapshot ?? $owner->name),
                 'donation_date' => $donationDate->toDateString(),
                 'sumber_donasi' => $payload['sumber_donasi'] ?? 'Eksternal',
                 'payment_channel_id' => $channel?->id,
@@ -141,10 +183,13 @@ class DonationService
                 'donor_email' => $payload['donor_email'] ?? null,
                 'notes' => $payload['notes'] ?? null,
                 'proof_image_path' => $proofPath,
-                'verification_status' => $isPending
-                    ? Donation::STATUS_PENDING
-                    : ($payload['verification_status'] ?? Donation::STATUS_VERIFIED),
+                'verification_status' => $verificationStatus,
             ];
+
+            if (! $actor->isAdmin() && $existing && $existing->verification_status === Donation::STATUS_REJECTED) {
+                $attributes['verified_by'] = null;
+                $attributes['verified_at'] = null;
+            }
 
             if ($existing) {
                 $existing->update($attributes);
@@ -153,11 +198,19 @@ class DonationService
                 $action = $actor->isAdmin() ? 'admin_update_donation' : 'update_donation';
                 $desc = "Edit Donasi {$donation->invoice_number} (Donatur: {$donation->donor_name}) - Total Rp " . number_format($totalAmount, 0, ',', '.');
             } else {
-                $attributes['invoice_number'] = $payload['invoice_number'] ?? $this->generateInvoiceNumber($owner->id, $donationDate);
+                $attributes['invoice_number'] = ($actor->isAdmin() && ! empty($payload['invoice_number']))
+                    ? $payload['invoice_number']
+                    : $this->generateInvoiceNumber($owner->id, $donationDate);
                 $attributes['input_at'] = now();
                 $donation = Donation::query()->create($attributes);
                 $action = 'create_donation';
                 $desc = "Input Donasi {$donation->invoice_number} (Donatur: {$donation->donor_name}) - Total Rp " . number_format($totalAmount, 0, ',', '.');
+            }
+
+            if ($donation->campaign_id) {
+                $isNowCounted = $donation->isCountable();
+                $delta = ($isNowCounted ? $totalAmount : 0) - ($wasCounted ? $oldAmount : 0);
+                $this->adjustCampaignCollected($donation->campaign_id, $delta);
             }
 
             foreach ($normalizedItems as $item) {
@@ -179,14 +232,32 @@ class DonationService
 
     public function deleteDonation(User $actor, Donation $donation): void
     {
-        $invoice = $donation->invoice_number;
-        $donor = $donation->donor_name;
-
-        if ($donation->proof_image_path && ! str_starts_with($donation->proof_image_path, 'http')) {
-            Storage::disk('public')->delete($donation->proof_image_path);
+        if (! $actor->isAdmin()) {
+            if ((int) $donation->user_id !== (int) $actor->id || $donation->isLockedForRelawan()) {
+                abort(403, 'Transaksi yang telah diverifikasi admin tidak dapat dihapus.');
+            }
         }
 
-        $donation->delete();
+        $invoice = $donation->invoice_number;
+        $donor = $donation->donor_name;
+        $proofPath = $donation->proof_image_path;
+
+        DB::transaction(function () use ($donation): void {
+            $locked = Donation::query()->lockForUpdate()->find($donation->id);
+            if (! $locked) {
+                return;
+            }
+
+            if ($locked->campaign_id && $locked->isCountable()) {
+                $this->adjustCampaignCollected($locked->campaign_id, -(int) $locked->total_amount);
+            }
+
+            $locked->delete();
+        });
+
+        if ($proofPath && ! str_starts_with($proofPath, 'http')) {
+            Storage::disk('public')->delete($proofPath);
+        }
 
         ActivityLog::record(
             $actor,
@@ -201,7 +272,7 @@ class DonationService
     {
         return (int) Cache::remember('dsrp.global_total', 60, function (): int {
             return (int) Donation::query()
-                ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+                ->countable()
                 ->sum('total_amount');
         });
     }
@@ -214,7 +285,7 @@ class DonationService
             $totalsByUser = Donation::query()
                 ->selectRaw('user_id, SUM(total_amount) as total_collected, COUNT(*) as transaction_count')
                 ->whereNotNull('user_id')
-                ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+                ->countable()
                 ->groupBy('user_id')
                 ->get()
                 ->keyBy('user_id');
@@ -310,7 +381,7 @@ class DonationService
         $totalsByMember = Donation::query()
             ->selectRaw('user_id, SUM(total_amount) as total_collected, COUNT(*) as transaction_count')
             ->whereIn('user_id', $allMemberIds)
-            ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+            ->countable()
             ->groupBy('user_id')
             ->get()
             ->keyBy('user_id');
@@ -359,6 +430,9 @@ class DonationService
         $purchasedItems = [];
         foreach ($donation->items as $item) {
             $purchasedItems[$item->item_name] = ($purchasedItems[$item->item_name] ?? 0) + $item->subtotal;
+            if (! in_array($item->item_name, $allPackages, true)) {
+                $allPackages[] = $item->item_name;
+            }
         }
 
         return Pdf::loadView('pdf.invoice', [
@@ -442,7 +516,23 @@ class DonationService
 
         $rows[] = ['', '', '', '', '', '', '', '', 'TOTAL FILTER:', '', '', $grandTotal, '', '', '', ''];
 
-        return $rows;
+        return array_map(
+            fn (array $row): array => array_map([$this, 'sanitizeCsvCell'], $row),
+            $rows
+        );
+    }
+
+    private function sanitizeCsvCell(mixed $value): mixed
+    {
+        if (! is_string($value) || $value === '') {
+            return $value;
+        }
+
+        if (preg_match('/^[=+\-@\t\r]/', $value) === 1) {
+            return "'" . $value;
+        }
+
+        return $value;
     }
 
     /**

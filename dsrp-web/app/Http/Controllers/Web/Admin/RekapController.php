@@ -15,6 +15,7 @@ use App\Services\GeminiAnalysisService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -44,16 +45,21 @@ class RekapController extends Controller
             ->where('verification_status', Donation::STATUS_PENDING)
             ->sum('total_amount');
 
+        $pendingCountableTotal = (int) Donation::query()
+            ->countable()
+            ->where('verification_status', Donation::STATUS_PENDING)
+            ->sum('total_amount');
+
         $programStats = DonationItem::query()
             ->selectRaw('item_name, SUM(subtotal) as total, SUM(qty) as qty')
-            ->whereHas('donation', fn ($q) => $q->where('verification_status', '!=', Donation::STATUS_REJECTED))
+            ->whereHas('donation', fn ($q) => $q->countable())
             ->groupBy('item_name')
             ->orderByDesc('total')
             ->get();
 
         $globalTotal = $this->donationService->getGlobalTotal();
         $globalTarget = (int) Setting::getValue('global_target', 150000000);
-        $realTotal = max(0, $globalTotal - $pendingTotal);
+        $realTotal = max(0, $globalTotal - $pendingCountableTotal);
 
         $pendingDonations = Donation::query()
             ->with('user:id,name')
@@ -77,21 +83,37 @@ class RekapController extends Controller
         $monthEnd = (clone $monthStart)->endOfMonth();
 
         $dailyGrouped = Donation::query()
-            ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+            ->countable()
             ->whereBetween('donation_date', [$monthStart->toDateString(), $monthEnd->toDateString()])
             ->orderBy('donation_date')
             ->get(['donation_date', 'total_amount'])
             ->groupBy(fn (Donation $d) => $d->donation_date->format('d/m'))
             ->map(fn ($rows) => (int) $rows->sum('total_amount'));
 
-        $monthOptions = collect(range(0, 2))->map(function (int $offset) {
-            $m = now()->subMonths($offset);
+        $recentMonthKeys = collect(range(0, 5))
+            ->map(fn (int $offset) => now()->subMonths($offset)->format('Y-m'));
 
-            return [
-                'value' => $m->format('Y-m'),
-                'label' => $m->translatedFormat('F Y'),
-            ];
-        });
+        $dbMonthKeys = Donation::query()
+            ->select('donation_date')
+            ->orderByDesc('donation_date')
+            ->get()
+            ->map(fn (Donation $d) => $d->donation_date->format('Y-m'))
+            ->unique();
+
+        $monthOptions = $recentMonthKeys
+            ->merge($dbMonthKeys)
+            ->unique()
+            ->sortDesc()
+            ->take(24)
+            ->values()
+            ->map(function (string $ym): array {
+                $m = Carbon::createFromFormat('Y-m', $ym)->startOfMonth();
+
+                return [
+                    'value' => $ym,
+                    'label' => $m->translatedFormat('F Y'),
+                ];
+            });
 
         return view('admin.rekap.index', [
             'donations' => $donations,
@@ -122,11 +144,26 @@ class RekapController extends Controller
             'verification_status' => ['required', 'in:pending,verified,rejected'],
         ]);
 
-        $donation->update([
-            'verification_status' => $validated['verification_status'],
-            'verified_by' => $request->user()->id,
-            'verified_at' => now(),
-        ]);
+        DB::transaction(function () use ($request, $donation, $validated): void {
+            $locked = Donation::query()->lockForUpdate()->findOrFail($donation->id);
+            $wasCounted = $locked->isCountable();
+            $amount = (int) $locked->total_amount;
+
+            $locked->update([
+                'verification_status' => $validated['verification_status'],
+                'verified_by' => $request->user()->id,
+                'verified_at' => now(),
+            ]);
+
+            if ($locked->campaign_id) {
+                $isNowCounted = $locked->isCountable();
+                if (! $wasCounted && $isNowCounted) {
+                    $this->donationService->adjustCampaignCollected($locked->campaign_id, $amount);
+                } elseif ($wasCounted && ! $isNowCounted) {
+                    $this->donationService->adjustCampaignCollected($locked->campaign_id, -$amount);
+                }
+            }
+        });
 
         ActivityLog::record(
             $request->user(),

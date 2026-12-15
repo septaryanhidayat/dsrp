@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../config/app_config.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
@@ -66,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
     FocusScope.of(context).unfocus();
 
     if (_emailCtrl.text.trim().isEmpty || _passCtrl.text.isEmpty) {
-      setState(() => _error = 'Username / Email dan password wajib diisi.');
+      setState(() => _error = 'Email / ID Relawan dan kata sandi wajib diisi.');
       return;
     }
 
@@ -76,7 +77,11 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final user = await ApiService.instance.login(_emailCtrl.text.trim(), _passCtrl.text);
+      final user = await ApiService.instance.login(
+        _emailCtrl.text.trim(),
+        _passCtrl.text,
+        rememberMe: _remember,
+      );
       if (mounted) widget.onLoggedIn(user);
     } catch (e) {
       if (mounted) setState(() => _error = e.toString());
@@ -210,6 +215,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           side: const BorderSide(color: Color(0xFFFFCC80)),
                           onPressed: () async {
                             final reset = await AppConfig.resetApiBaseUrl();
+                            await ApiService.instance.clearLocalSession();
                             ctrl.text = reset;
                             setSheetState(() => testMsg = null);
                           },
@@ -290,7 +296,11 @@ class _LoginScreenState extends State<LoginScreen> {
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                             onPressed: () async {
-                              await AppConfig.setApiBaseUrl(ctrl.text);
+                              final next = AppConfig.normalizeApiUrl(ctrl.text);
+                              if (next != current) {
+                                await ApiService.instance.clearLocalSession();
+                              }
+                              await AppConfig.setApiBaseUrl(next);
                               if (ctx.mounted) Navigator.pop(ctx, true);
                             },
                             child: const Text('Simpan & Gunakan', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -476,7 +486,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             children: [
                               _HeroPillTag(icon: Icons.verified_user_rounded, text: 'Amanah'),
                               _HeroPillTag(icon: Icons.bolt_rounded, text: 'Real-time'),
-                              _HeroPillTag(icon: Icons.auto_awesome_rounded, text: 'AI Terintegrasi'),
+                              _HeroPillTag(icon: Icons.favorite_rounded, text: 'Transparan'),
                             ],
                           ),
                           const SizedBox(height: 8),
@@ -604,7 +614,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
 
                       const Text(
-                        'Email Akun',
+                        'Email atau ID Relawan',
                         style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
@@ -614,13 +624,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       const SizedBox(height: 6),
                       TextField(
                         controller: _emailCtrl,
-                        keyboardType: TextInputType.emailAddress,
+                        keyboardType: TextInputType.text,
                         textInputAction: TextInputAction.next,
                         onSubmitted: (_) => _passFocus.requestFocus(),
                         decoration: InputDecoration(
-                          hintText: 'relawan@dsrp.or.id',
+                          hintText: 'relawan@dsrp.or.id atau DS22-04',
                           hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13.5),
-                          prefixIcon: const Icon(Icons.alternate_email_rounded, color: DsrpColors.forest, size: 20),
+                          prefixIcon: const Icon(Icons.badge_outlined, color: DsrpColors.forest, size: 20),
                           filled: true,
                           fillColor: const Color(0xFFF7FAF6),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -708,19 +718,40 @@ class _LoginScreenState extends State<LoginScreen> {
                               ],
                             ),
                           ),
-                          TextButton.icon(
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              foregroundColor: DsrpColors.forest,
-                            ),
-                            onPressed: _openServerSettings,
-                            icon: const Icon(Icons.cloud_done_outlined, size: 15, color: DsrpColors.green),
-                            label: const Text(
-                              'Atur Server',
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                            ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  foregroundColor: DsrpColors.orange,
+                                ),
+                                onPressed: () async {
+                                  final web = await AppConfig.getWebBaseUrl();
+                                  await launchUrl(Uri.parse('$web/relawan'), mode: LaunchMode.externalApplication);
+                                },
+                                child: const Text(
+                                  'Cek ID Relawan',
+                                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                  foregroundColor: DsrpColors.forest,
+                                ),
+                                onPressed: _openServerSettings,
+                                icon: const Icon(Icons.cloud_done_outlined, size: 15, color: DsrpColors.green),
+                                label: const Text(
+                                  'Atur Server',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),

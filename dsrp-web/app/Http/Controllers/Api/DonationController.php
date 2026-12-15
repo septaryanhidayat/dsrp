@@ -124,6 +124,7 @@ class DonationController extends Controller
     {
         $donation->setAttribute('proof_image_url', $donation->proof_image_url);
         $donation->setAttribute('item_summary', $donation->item_summary);
+        $donation->setAttribute('is_locked', $donation->isLockedForRelawan());
 
         return $donation;
     }

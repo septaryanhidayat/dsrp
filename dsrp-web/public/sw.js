@@ -1,6 +1,6 @@
-const SHELL_CACHE = 'dsrp-shell-v1';
-const ASSETS_CACHE = 'dsrp-assets-v1';
-const PAGES_CACHE = 'dsrp-pages-v1';
+const SHELL_CACHE = 'dsrp-shell-v2';
+const ASSETS_CACHE = 'dsrp-assets-v2';
+const PAGES_CACHE = 'dsrp-pages-v2';
 const ALLOWED_CACHES = new Set([SHELL_CACHE, ASSETS_CACHE, PAGES_CACHE]);
 
 const PRECACHE_URLS = [
@@ -18,6 +18,8 @@ const BYPASS_PREFIXES = [
     '/login',
     '/logout',
     '/donasi',
+    '/program',
+    '/storage/proofs',
     '/up',
     '/sanctum'
 ];
@@ -27,6 +29,9 @@ function shouldBypassCache(pathname) {
 }
 
 function isStaticAsset(pathname) {
+    if (pathname.startsWith('/storage/proofs/')) {
+        return false;
+    }
     return pathname.startsWith('/build/')
         || pathname.startsWith('/images/')
         || /\.(css|js|png|jpg|jpeg|webp|svg|ico|woff2?|ttf)$/i.test(pathname);
@@ -126,14 +131,22 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
-    // Public informational HTML pages: Network-First with Offline fallback
+    // Public informational HTML pages: Network-First with Offline fallback (never cache authenticated pages)
     if (request.mode === 'navigate') {
         event.respondWith(
             fetch(request)
                 .then((response) => {
                     if (response && response.ok && response.type === 'basic') {
                         const clone = response.clone();
-                        caches.open(PAGES_CACHE).then((cache) => cache.put(request, clone));
+                        clone.text().then((html) => {
+                            if (!html.includes('data-auth="1"')) {
+                                caches.open(PAGES_CACHE).then((cache) => cache.put(request, new Response(html, {
+                                    status: response.status,
+                                    statusText: response.statusText,
+                                    headers: response.headers
+                                })));
+                            }
+                        }).catch(() => {});
                     }
                     return response;
                 })

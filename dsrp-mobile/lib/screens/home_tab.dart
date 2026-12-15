@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/app_config.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
@@ -135,6 +136,10 @@ class _HomeTabState extends State<HomeTab> {
         _dashboard = dash;
         _aiEnabled = results[1] as bool;
         _bannerUrls = remoteBanners;
+        final activeCount = remoteBanners.isNotEmpty ? remoteBanners.length : _banners.length;
+        if (_bannerIndex >= activeCount) {
+          _bannerIndex = 0;
+        }
         if (remoteCards.isNotEmpty) {
           _infoCards = remoteCards;
         }
@@ -377,9 +382,21 @@ class _HomeTabState extends State<HomeTab> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Card(
                   color: Colors.red.shade50,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   child: Padding(
                     padding: const EdgeInsets.all(14),
-                    child: Text(_error!, style: TextStyle(color: Colors.red.shade800)),
+                    child: Column(
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: Colors.red.shade800, fontSize: 12.5)),
+                        const SizedBox(height: 10),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(backgroundColor: DsrpColors.forest),
+                          onPressed: _loadData,
+                          icon: const Icon(Icons.refresh, size: 16),
+                          label: const Text('Coba Lagi'),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               )
@@ -442,13 +459,18 @@ class _HomeTabState extends State<HomeTab> {
                             kind: DsrpMenuIconKind.zakat,
                             label: 'Hitung Zakat',
                             onTap: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (_) => const ZakatScreen()),
+                              MaterialPageRoute(
+                                builder: (_) => ZakatScreen(onPayDonation: widget.onQuickInput),
+                              ),
                             ),
                           ),
                           _MenuTile(
                             kind: DsrpMenuIconKind.relawan,
                             label: 'Relawan',
-                            onTap: () => launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication),
+                            onTap: () async {
+                              final web = await AppConfig.getWebBaseUrl();
+                              await launchUrl(Uri.parse('$web/relawan'), mode: LaunchMode.externalApplication);
+                            },
                           ),
                           _MenuTile(
                             kind: DsrpMenuIconKind.info,
@@ -704,6 +726,14 @@ class _HomeTabState extends State<HomeTab> {
                           final rd = Map<String, dynamic>.from(raw as Map);
                           final status = rd['verification_status']?.toString() ?? 'verified';
                           final isPending = status == 'pending';
+                          final isRejected = status == 'rejected';
+                          final badgeBg = isRejected
+                              ? const Color(0xFFFEF2F2)
+                              : (isPending ? const Color(0xFFFFF3E0) : DsrpColors.bgLight);
+                          final badgeFg = isRejected
+                              ? const Color(0xFFDC2626)
+                              : (isPending ? const Color(0xFFE65100) : DsrpColors.primaryDark);
+                          final badgeLabel = isRejected ? 'Ditolak' : (isPending ? 'Pending' : 'Verified');
                           return Padding(
                             padding: const EdgeInsets.symmetric(vertical: 7),
                             child: Row(
@@ -728,15 +758,15 @@ class _HomeTabState extends State<HomeTab> {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: isPending ? const Color(0xFFFFF3E0) : DsrpColors.bgLight,
+                                        color: badgeBg,
                                         borderRadius: BorderRadius.circular(10),
                                       ),
                                       child: Text(
-                                        isPending ? 'Pending' : 'Verified',
+                                        badgeLabel,
                                         style: TextStyle(
                                           fontSize: 10,
                                           fontWeight: FontWeight.w800,
-                                          color: isPending ? const Color(0xFFE65100) : DsrpColors.primaryDark,
+                                          color: badgeFg,
                                         ),
                                       ),
                                     ),
@@ -860,7 +890,10 @@ class _HomeTabState extends State<HomeTab> {
                           style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w800, color: Color(0xFF1F2937)),
                         ),
                         TextButton(
-                          onPressed: () => launchUrl(Uri.parse('https://dsrp.or.id/program'), mode: LaunchMode.externalApplication),
+                          onPressed: () async {
+                            final web = await AppConfig.getWebBaseUrl();
+                            await launchUrl(Uri.parse('$web/program'), mode: LaunchMode.externalApplication);
+                          },
                           child: const Text('Semua Program →', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: DsrpColors.green)),
                         ),
                       ],
@@ -916,30 +949,30 @@ class _HomeTabState extends State<HomeTab> {
 class _DynamicPosterImage extends StatelessWidget {
   final String imageUrl;
   final String fallbackAsset;
-  const _DynamicPosterImage({required this.imageUrl, required this.fallbackAsset});
+  const _DynamicPosterImage({
+    required this.imageUrl,
+    required this.fallbackAsset,
+  });
 
   @override
   Widget build(BuildContext context) {
     final fallback = Image.asset(
       fallbackAsset,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       width: double.infinity,
-      height: double.infinity,
     );
     if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
       return Image.network(
         imageUrl,
-        fit: BoxFit.cover,
+        fit: BoxFit.contain,
         width: double.infinity,
-        height: double.infinity,
         errorBuilder: (_, _, _) => fallback,
       );
     }
     return Image.asset(
       imageUrl,
-      fit: BoxFit.cover,
+      fit: BoxFit.contain,
       width: double.infinity,
-      height: double.infinity,
       errorBuilder: (_, _, _) => fallback,
     );
   }

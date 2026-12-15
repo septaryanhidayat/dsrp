@@ -322,5 +322,47 @@ SQL;
         $this->assertStringContainsString('<strong>Total:</strong>', $renderedAi);
         $this->assertStringNotContainsString('##', $renderedAi);
         $this->assertStringNotContainsString('**', $renderedAi);
+
+        // Event handler attributes & javascript: links are stripped by DOM sanitizer
+        $sanitized = \App\Support\RichText::sanitizeHtml('<div onclick="alert(1)" style="color:red; text-align:right"><a href="javascript:alert(2)">Klik</a></div>');
+        $this->assertStringNotContainsString('onclick', $sanitized);
+        $this->assertStringNotContainsString('javascript:', $sanitized);
+        $this->assertStringContainsString('text-align: right;', $sanitized);
+    }
+
+    public function test_csv_formula_injection_is_escaped_and_admin_can_deactivate_user(): void
+    {
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+        $relawan = User::query()->where('email', 'relawan2@dsrp.or.id')->firstOrFail();
+
+        $donation = Donation::query()->create([
+            'invoice_number' => 'DSRP-CSV-01',
+            'source_channel' => Donation::SOURCE_RELAWAN,
+            'user_id' => $relawan->id,
+            'donation_date' => now()->toDateString(),
+            'sumber_donasi' => 'Eksternal',
+            'payment_channel_name' => 'Tunai',
+            'total_amount' => 50000,
+            'donor_name' => '=CMD|\' /C calc\'!A0',
+            'verification_status' => Donation::STATUS_VERIFIED,
+        ]);
+
+        $csv = $this->actingAs($admin)->get('/admin/rekap/export-csv')->assertOk()->streamedContent();
+        $this->assertStringContainsString("'=CMD|", $csv);
+        $donation->delete();
+
+        // Admin unchecking is_active (hidden input 0) deactivates the user
+        $this->actingAs($admin)->put(route('admin.users.update', $relawan), [
+            'name' => $relawan->name,
+            'email' => $relawan->email,
+            'role' => 'relawan',
+            'personal_target' => 2500000,
+            'is_active' => '0',
+        ])->assertRedirect(route('admin.users.index'));
+
+        $this->assertFalse($relawan->fresh()->is_active);
+
+        // Deactivated web user is logged out & redirected on /portal
+        $this->actingAs($relawan->fresh())->get('/portal')->assertRedirect(route('login'));
     }
 }

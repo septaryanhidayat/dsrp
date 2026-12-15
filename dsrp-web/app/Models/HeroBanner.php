@@ -37,7 +37,11 @@ class HeroBanner extends Model
         if ($link === '') {
             return route('public.campaigns.index');
         }
-        if (str_starts_with($link, 'http://') || str_starts_with($link, 'https://') || str_starts_with($link, '/')) {
+        if (
+            str_starts_with($link, 'http://')
+            || str_starts_with($link, 'https://')
+            || (str_starts_with($link, '/') && ! str_starts_with($link, '//'))
+        ) {
             return $link;
         }
 

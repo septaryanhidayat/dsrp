@@ -14,7 +14,7 @@
         @foreach($articles as $article)
             <a href="{{ route('public.articles.show', $article) }}" class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs overflow-hidden hover:border-[#4caf50] transition flex flex-col">
                 @if($article->cover_image_url)
-                    <div class="aspect-[4/5] bg-white overflow-hidden border-b border-slate-100 p-1.5">
+                    <div class="aspect-video bg-[#f8faf7] overflow-hidden border-b border-slate-100 p-1.5">
                         <img src="{{ $article->cover_image_url }}" alt="{{ $article->title }}" loading="lazy" class="w-full h-full object-contain">
                     </div>
                 @endif

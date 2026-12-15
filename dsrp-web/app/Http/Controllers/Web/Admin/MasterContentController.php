@@ -95,7 +95,7 @@ class MasterContentController extends Controller
             'title' => ['required', 'string', 'max:180'],
             'link_url' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'image' => ['required', 'image', 'max:4096'],
+            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $path = $request->file('image')->store('banners', 'public');
@@ -120,7 +120,7 @@ class MasterContentController extends Controller
             'link_url' => ['nullable', 'string', 'max:255'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
-            'image' => ['nullable', 'image', 'max:4096'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
         $imagePath = $banner->image_path;
@@ -175,7 +175,7 @@ class MasterContentController extends Controller
 
         DonationPackage::query()->create([
             'name' => $v['name'],
-            'slug' => Str::slug($v['name']),
+            'slug' => $this->uniquePackageSlug($v['name']),
             'default_price' => $v['default_price'],
             'category' => $v['category'],
             'description' => RichText::sanitizeHtml($v['description'] ?? '') ?: null,
@@ -201,7 +201,7 @@ class MasterContentController extends Controller
 
         $package->update([
             'name' => $v['name'],
-            'slug' => Str::slug($v['name']),
+            'slug' => $this->uniquePackageSlug($v['name'], $package->id),
             'default_price' => $v['default_price'],
             'category' => $v['category'],
             'description' => RichText::sanitizeHtml($v['description'] ?? '') ?: null,
@@ -313,7 +313,7 @@ class MasterContentController extends Controller
             'collected_amount' => ['nullable', 'integer', 'min:0'],
             'summary' => ['nullable', 'string', 'max:500'],
             'content' => ['nullable', 'string'],
-            'cover_image' => ['nullable', 'image', 'max:4096'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'is_featured' => ['nullable', 'boolean'],
         ]);
 
@@ -353,7 +353,7 @@ class MasterContentController extends Controller
             'collected_amount' => ['nullable', 'integer', 'min:0'],
             'summary' => ['nullable', 'string', 'max:500'],
             'content' => ['nullable', 'string'],
-            'cover_image' => ['nullable', 'image', 'max:4096'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'is_featured' => ['nullable', 'boolean'],
             'is_active' => ['nullable', 'boolean'],
         ]);
@@ -412,7 +412,7 @@ class MasterContentController extends Controller
             'category' => ['required', 'string', 'max:80'],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string'],
-            'cover_image' => ['nullable', 'image', 'max:4096'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'status' => ['nullable', 'in:published,draft'],
         ]);
 
@@ -446,7 +446,7 @@ class MasterContentController extends Controller
             'category' => ['required', 'string', 'max:80'],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'content' => ['required', 'string'],
-            'cover_image' => ['nullable', 'image', 'max:4096'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
             'status' => ['required', 'in:published,draft'],
         ]);
 
@@ -504,8 +504,8 @@ class MasterContentController extends Controller
             'volunteer_code' => ['required', 'string', 'max:50'],
             'role_label' => ['nullable', 'string', 'max:120'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
-            'card_image' => ['required', 'image', 'max:4096'],
-            'avatar_image' => ['nullable', 'image', 'max:3072'],
+            'card_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'avatar_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ]);
 
         $cardPath = $request->file('card_image')->store('relawan/cards', 'public');
@@ -537,8 +537,8 @@ class MasterContentController extends Controller
             'role_label' => ['nullable', 'string', 'max:120'],
             'sort_order' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
-            'card_image' => ['nullable', 'image', 'max:4096'],
-            'avatar_image' => ['nullable', 'image', 'max:3072'],
+            'card_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+            'avatar_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:3072'],
         ]);
 
         $cardPath = $volunteerCard->card_image_path;
@@ -610,6 +610,25 @@ class MasterContentController extends Controller
         ActivityLog::record($request->user(), 'admin_update_about', 'Memperbarui konten halaman Tentang Kami & profil lembaga');
 
         return redirect()->route('admin.master.index', ['tab' => 'about'])->with('success', 'Konten Tentang Kami & profil lembaga diperbarui.');
+    }
+
+    private function uniquePackageSlug(string $name, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($name) ?: 'program-donasi';
+        $candidate = $base;
+        $suffix = 2;
+
+        while (
+            DonationPackage::query()
+                ->where('slug', $candidate)
+                ->when($ignoreId !== null, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $candidate = "{$base}-{$suffix}";
+            $suffix++;
+        }
+
+        return $candidate;
     }
 
     private function deleteCustomPublicFile(?string $path): void

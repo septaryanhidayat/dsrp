@@ -92,7 +92,7 @@ class DashboardController extends Controller
                     'title' => $article->title,
                     'subtitle' => RichText::plainSummary($article->excerpt ?: $article->content, 95),
                     'detail' => RichText::plainSummary($article->content ?: $article->excerpt, 420),
-                    'image_url' => $article->cover_image_url ?: asset('images/programs/info-grafis.png'),
+                    'image_url' => $article->cover_image_url ?: asset('images/info-grafis-2026.png'),
                 ];
             }
         }
@@ -179,10 +179,10 @@ class DashboardController extends Controller
     private function buildAppMetaPayload(): array
     {
         return [
-            'latest_version' => Setting::getValue('mobile_latest_version', '2.0.2'),
+            'latest_version' => Setting::getValue('mobile_latest_version', '2.0.3'),
             'min_version' => Setting::getValue('mobile_min_version', '2.0.0'),
             'apk_download_url' => Setting::getValue('mobile_apk_url', 'https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-relawan.apk'),
-            'release_notes' => Setting::getValue('mobile_release_notes', 'Dukungan patch otomatis Shorebird di dalam aplikasi serta konten dinamis langsung dari dashboard admin.'),
+            'release_notes' => Setting::getValue('mobile_release_notes', 'Pembaruan fitur otomatis serta sinkronisasi program dan berita langsung dari dashboard admin DSRP.'),
             'server_time' => now()->toIso8601String(),
         ];
     }

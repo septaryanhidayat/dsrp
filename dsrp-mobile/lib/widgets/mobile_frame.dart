@@ -126,7 +126,9 @@ class DsrpPortalHeader extends StatelessWidget {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            user.isPembina ? 'PEMBINA' : 'RELAWAN',
+                            user.role.toLowerCase() == 'admin'
+                                ? 'ADMIN'
+                                : (user.isPembina ? 'PEMBINA' : 'RELAWAN'),
                             style: const TextStyle(color: Colors.white, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.3),
                           ),
                         ),

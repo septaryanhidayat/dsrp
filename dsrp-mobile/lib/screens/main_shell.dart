@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../config/app_config.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../services/app_updater_service.dart';
@@ -149,7 +150,16 @@ class _MainShellState extends State<MainShell> {
                       label: 'Kalkulator Zakat',
                       onTap: () {
                         Navigator.pop(ctx);
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ZakatScreen()));
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ZakatScreen(
+                              onPayDonation: () => setState(() {
+                                _editingDonation = null;
+                                _currentIndex = 1;
+                              }),
+                            ),
+                          ),
+                        );
                       },
                     ),
                     _DrawerTile(
@@ -163,17 +173,19 @@ class _MainShellState extends State<MainShell> {
                     _DrawerTile(
                       icon: Icons.badge_outlined,
                       label: 'Galeri Relawan DSRP',
-                      onTap: () {
+                      onTap: () async {
                         Navigator.pop(ctx);
-                        launchUrl(Uri.parse('https://dsrp.or.id/relawan'), mode: LaunchMode.externalApplication);
+                        final web = await AppConfig.getWebBaseUrl();
+                        await launchUrl(Uri.parse('$web/relawan'), mode: LaunchMode.externalApplication);
                       },
                     ),
                     _DrawerTile(
                       icon: Icons.public_rounded,
-                      label: 'Lihat Web Utama (dsrp.or.id)',
-                      onTap: () {
+                      label: 'Lihat Web Utama',
+                      onTap: () async {
                         Navigator.pop(ctx);
-                        launchUrl(Uri.parse('https://dsrp.or.id'), mode: LaunchMode.externalApplication);
+                        final web = await AppConfig.getWebBaseUrl();
+                        await launchUrl(Uri.parse(web), mode: LaunchMode.externalApplication);
                       },
                     ),
                     _DrawerTile(
@@ -245,17 +257,30 @@ class _MainShellState extends State<MainShell> {
       ),
       HistoryTab(
         key: ValueKey('history-$_refreshNonce'),
+        isAdmin: widget.user.role.toLowerCase() == 'admin',
+        onChanged: _triggerRefresh,
         onEdit: (donation) => setState(() {
           _editingDonation = donation;
           _currentIndex = 1;
         }),
       ),
       LeaderboardTab(key: ValueKey('rank-$_refreshNonce'), currentUserId: widget.user.id),
-      if (showPembina) PembinaTab(key: ValueKey('pembina-$_refreshNonce')),
+      if (showPembina)
+        PembinaTab(
+          key: ValueKey('pembina-$_refreshNonce'),
+          isAdmin: widget.user.role.toLowerCase() == 'admin',
+        ),
       ProfileTab(
         user: widget.user,
         userStats: _userStats,
-        onUserUpdated: widget.onUserUpdated,
+        onUserUpdated: (u) {
+          widget.onUserUpdated(u);
+          _triggerRefresh();
+        },
+        onQuickInput: () => setState(() {
+          _editingDonation = null;
+          _currentIndex = 1;
+        }),
         onLoggedOut: widget.onLoggedOut,
       ),
     ];

@@ -15,14 +15,13 @@ use RuntimeException;
 class GeminiAnalysisService
 {
     private const BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
-    private const DEFAULT_MODEL = 'gemini-3.6-flash';
+    private const DEFAULT_MODEL = 'gemini-2.5-flash';
     private const FALLBACK_MODELS = [
-        'gemini-3.6-flash',
-        'gemini-3.5-flash',
-        'gemini-3.5-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite',
+        'gemini-2.0-flash',
+        'gemini-flash-latest',
         'gemini-flash-lite-latest',
-        'gemini-3-flash-preview',
-        'gemini-3.8-flash',
     ];
 
     public function isEnabled(): bool
@@ -49,9 +48,9 @@ class GeminiAnalysisService
             ];
         }
 
-        $response = Http::timeout(20)->get(self::BASE_URL . '/models', [
-            'key' => $apiKey,
-        ]);
+        $response = Http::withHeaders(['x-goog-api-key' => $apiKey])
+            ->timeout(20)
+            ->get(self::BASE_URL . '/models');
 
         if (! $response->successful()) {
             $err = $response->json('error.message') ?? ('HTTP ' . $response->status());
@@ -94,7 +93,7 @@ class GeminiAnalysisService
         $since = now()->subDays($days)->toDateString();
         $donationQuery = Donation::query()
             ->where('donation_date', '>=', $since)
-            ->where('verification_status', '!=', Donation::STATUS_REJECTED);
+            ->countable();
 
         $memberIds = null;
         if ($halaqah) {
@@ -104,13 +103,17 @@ class GeminiAnalysisService
 
         $totalAmount = (int) (clone $donationQuery)->sum('total_amount');
         $txCount = (int) (clone $donationQuery)->count();
-        $pendingCount = (int) (clone $donationQuery)->where('verification_status', Donation::STATUS_PENDING)->count();
+        $pendingCount = (int) Donation::query()
+            ->where('donation_date', '>=', $since)
+            ->when($memberIds !== null, fn ($q) => $q->whereIn('user_id', $memberIds))
+            ->where('verification_status', Donation::STATUS_PENDING)
+            ->count();
 
         $topPrograms = DonationItem::query()
             ->selectRaw('item_name, SUM(subtotal) as total, SUM(qty) as total_qty')
             ->whereHas('donation', function ($q) use ($since, $memberIds) {
                 $q->where('donation_date', '>=', $since)
-                    ->where('verification_status', '!=', Donation::STATUS_REJECTED);
+                    ->countable();
                 if ($memberIds !== null) {
                     $q->whereIn('user_id', $memberIds);
                 }
@@ -149,12 +152,13 @@ class GeminiAnalysisService
                 $collected = (int) Donation::query()
                     ->whereIn('user_id', $ids)
                     ->where('donation_date', '>=', $since)
-                    ->where('verification_status', '!=', Donation::STATUS_REJECTED)
+                    ->countable()
                     ->sum('total_amount');
 
                 $activeCount = (int) Donation::query()
                     ->whereIn('user_id', $ids)
                     ->where('donation_date', '>=', $since)
+                    ->countable()
                     ->distinct('user_id')
                     ->count('user_id');
 
@@ -235,7 +239,7 @@ class GeminiAnalysisService
 
         $favoritePrograms = DonationItem::query()
             ->selectRaw('item_name, SUM(subtotal) as total, COUNT(*) as freq')
-            ->whereHas('donation', fn ($q) => $q->where('user_id', $volunteer->id))
+            ->whereHas('donation', fn ($q) => $q->where('user_id', $volunteer->id)->countable())
             ->groupBy('item_name')
             ->orderByDesc('total')
             ->limit(5)
@@ -308,13 +312,21 @@ class GeminiAnalysisService
         $model = $this->activeModel();
         $promptHash = hash('sha256', 'transfer_ocr|' . $model . '|' . sha1((string) $bytes) . '|' . ($expectedAmount ?? 'none'));
 
+        $cached = AiAnalysisLog::query()
+            ->where('prompt_hash', $promptHash)
+            ->where('status', 'success')
+            ->whereNotNull('response_json')
+            ->where('created_at', '>=', now()->subHours(6))
+            ->latest('id')
+            ->first();
+
         $prompt = 'Ekstrak informasi dari gambar bukti transfer pembayaran di Indonesia berikut. '
             . 'Kembalikan HANYA JSON valid tanpa markdown dengan struktur: '
             . '{"detected_amount": integer_or_null, "payment_channel": "BSI|DANA|OVO|GoPay|ShopeePay|Lainnya|null", '
             . '"transfer_date": "YYYY-MM-DD or null", "sender_name": "string or null", '
             . '"confidence": "high|medium|low", "summary": "ringkasan singkat Bahasa Indonesia"}.';
 
-        $log = $this->executeAndLog(
+        $log = $cached ?: $this->executeAndLog(
             type: 'transfer_ocr',
             requester: $requester,
             promptHash: $promptHash,
@@ -424,10 +436,12 @@ class GeminiAnalysisService
             }
 
             try {
-                $attempt = Http::timeout(45)->post(
-                    self::BASE_URL . "/models/{$candidateModel}:generateContent?key={$apiKey}",
-                    $payload
-                );
+                $attempt = Http::withHeaders(['x-goog-api-key' => $apiKey])
+                    ->timeout(45)
+                    ->post(
+                        self::BASE_URL . "/models/{$candidateModel}:generateContent",
+                        $payload
+                    );
             } catch (\Throwable $e) {
                 $lastError = $e->getMessage();
                 $errorsByModel[] = "{$candidateModel}: {$lastError}";
@@ -476,11 +490,27 @@ class GeminiAnalysisService
         $tokens = (int) data_get($response->json(), 'usageMetadata.totalTokenCount', 0);
 
         $decodedJson = null;
-        if ($expectJson && $text !== '') {
-            $cleaned = preg_replace('/^```json\s*|\s*```$/m', '', trim($text));
+        if ($expectJson) {
+            $cleaned = preg_replace('/^```(?:json)?\s*|\s*```$/m', '', trim($text));
             $candidate = json_decode((string) $cleaned, true);
             if (is_array($candidate)) {
                 $decodedJson = $candidate;
+            } else {
+                AiAnalysisLog::query()->create([
+                    'analysis_type' => $type,
+                    'requested_by' => $requester->id,
+                    'halaqah_id' => $halaqahId,
+                    'donation_id' => $donationId,
+                    'model_name' => $usedModel,
+                    'prompt_hash' => $promptHash,
+                    'input_summary' => $inputSummary,
+                    'response_text' => $text,
+                    'tokens_used' => $tokens ?: null,
+                    'status' => 'failed',
+                    'error_message' => 'Respons model tidak berformat JSON valid.',
+                ]);
+
+                throw new RuntimeException('Format hasil baca bukti transfer belum valid. Silakan coba lagi.');
             }
         }
 

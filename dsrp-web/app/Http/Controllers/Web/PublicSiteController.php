@@ -20,8 +20,10 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Throwable;
 
 class PublicSiteController extends Controller
@@ -196,6 +198,8 @@ class PublicSiteController extends Controller
 
     public function storePublicDonation(Request $request, Campaign $campaign): RedirectResponse
     {
+        abort_unless($campaign->is_active, 404);
+
         $validated = $request->validate([
             'donor_name' => ['required', 'string', 'max:180'],
             'donor_phone' => ['required', 'string', 'max:40'],
@@ -203,19 +207,25 @@ class PublicSiteController extends Controller
             'amount' => ['required', 'integer', 'min:10000'],
             'notes' => ['nullable', 'string', 'max:1000'],
             'payment_method' => ['required', 'string', 'max:60'],
-            'proof_image' => ['nullable', 'image', 'max:5120'],
+            'proof_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $useTripay = str_starts_with($validated['payment_method'], 'tripay:') && $this->tripayService->isEnabled();
         $tripayMethod = $useTripay ? substr($validated['payment_method'], 7) : null;
+        $manualChannel = ! $useTripay
+            ? PaymentChannel::query()
+                ->where('is_active', true)
+                ->where('name', $validated['payment_method'])
+                ->first()
+            : null;
 
         $proofPath = $request->hasFile('proof_image')
             ? $request->file('proof_image')->store('proofs/' . now()->format('Y/m'), 'public')
             : null;
 
-        $donation = DB::transaction(function () use ($campaign, $validated, $useTripay, $tripayMethod, $proofPath) {
+        $donation = DB::transaction(function () use ($campaign, $validated, $useTripay, $tripayMethod, $manualChannel, $proofPath) {
             $invoice = 'WEB-' . now()->format('ymdHis') . '-' . random_int(100, 999);
-            $channelName = $useTripay ? ('Tripay-' . $tripayMethod) : $validated['payment_method'];
+            $channelName = $useTripay ? ('Tripay-' . $tripayMethod) : ($manualChannel?->name ?? $validated['payment_method']);
             $packageName = $campaign->donationPackage?->name ?? $campaign->title;
 
             $donation = Donation::query()->create([
@@ -225,6 +235,7 @@ class PublicSiteController extends Controller
                 'donation_date' => now()->toDateString(),
                 'input_at' => now(),
                 'sumber_donasi' => 'Publik Web',
+                'payment_channel_id' => $manualChannel?->id,
                 'payment_channel_name' => $channelName,
                 'total_amount' => (int) $validated['amount'],
                 'donor_name' => $validated['donor_name'],
@@ -275,15 +286,75 @@ class PublicSiteController extends Controller
     public function donationStatus(string $invoiceNumber): View
     {
         $donation = Donation::query()
-            ->with(['items', 'campaign'])
+            ->with(['items', 'campaign', 'paymentChannel'])
             ->where('invoice_number', $invoiceNumber)
+            ->where('source_channel', Donation::SOURCE_PUBLIC_WEB)
             ->firstOrFail();
 
         return view('public.campaigns.status', [
             'donation' => $donation,
             'bankInfo' => Setting::getValue('institution_bank_info', 'Bank Syariah Indonesia : 7303215284 a.n Dompet Sosial Robbani Peduli'),
             'whatsapp' => Setting::getValue('institution_whatsapp', '6285384499599'),
+            'manualChannels' => PaymentChannel::query()
+                ->where('is_active', true)
+                ->where('is_pending_status', false)
+                ->where('code', '!=', 'tripay')
+                ->whereNotNull('account_number')
+                ->orderBy('sort_order')
+                ->get(),
         ]);
+    }
+
+    public function uploadPublicProof(Request $request, string $invoiceNumber): RedirectResponse
+    {
+        $donation = Donation::query()
+            ->where('invoice_number', $invoiceNumber)
+            ->where('source_channel', Donation::SOURCE_PUBLIC_WEB)
+            ->firstOrFail();
+
+        if ($donation->verification_status === Donation::STATUS_VERIFIED) {
+            return redirect()
+                ->route('public.donations.status', $donation->invoice_number)
+                ->with('error', 'Donasi ini telah terverifikasi sehingga bukti transfer tidak perlu diubah.');
+        }
+
+        $request->validate([
+            'proof_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        if ($donation->proof_image_path && ! str_starts_with($donation->proof_image_path, 'http')) {
+            Storage::disk('public')->delete($donation->proof_image_path);
+        }
+
+        $path = $request->file('proof_image')->store('proofs/' . now()->format('Y/m'), 'public');
+        $donation->update([
+            'proof_image_path' => $path,
+            'verification_status' => Donation::STATUS_PENDING,
+        ]);
+
+        ActivityLog::record(null, 'public_upload_proof', "Unggah bukti transfer donasi publik {$donation->invoice_number}");
+
+        return redirect()
+            ->route('public.donations.status', $donation->invoice_number)
+            ->with('success', 'Bukti transfer berhasil diunggah dan sedang menunggu verifikasi admin.');
+    }
+
+    public function publicInvoicePdf(string $invoiceNumber): Response
+    {
+        $donation = Donation::query()
+            ->where('invoice_number', $invoiceNumber)
+            ->where('source_channel', Donation::SOURCE_PUBLIC_WEB)
+            ->firstOrFail();
+
+        abort_unless(
+            $donation->verification_status === Donation::STATUS_VERIFIED,
+            403,
+            'Tanda terima resmi tersedia setelah donasi diverifikasi oleh admin.'
+        );
+
+        return $this->donationService
+            ->buildInvoicePdf($donation)
+            ->stream("Invoice_{$donation->invoice_number}.pdf");
     }
 
     public function tripayCallback(Request $request): JsonResponse
@@ -319,13 +390,22 @@ class PublicSiteController extends Controller
 
     public function zakatCalculator(): View
     {
+        $zakatCampaign = Campaign::query()
+            ->where('is_active', true)
+            ->where(function ($q): void {
+                $q->where('slug', 'zakat-maal-dsrp')
+                    ->orWhere('title', 'like', '%Zakat%');
+            })
+            ->orderByRaw("CASE WHEN slug = 'zakat-maal-dsrp' THEN 0 ELSE 1 END")
+            ->first();
+
         return view('public.zakat', [
             'skReference' => Setting::getValue('zakat_sk_reference', 'SK BAZNAS RI No. 15 Tahun 2026'),
             'monthlyNisab' => (int) Setting::getValue('zakat_monthly_nisab', 7640144),
             'yearlyNisab' => (int) Setting::getValue('zakat_yearly_nisab', 91681728),
             'goldPrice' => (int) Setting::getValue('zakat_gold_price_per_gram', 1350000),
             'whatsapp' => Setting::getValue('institution_whatsapp', '6285384499599'),
-            'zakatCampaign' => Campaign::query()->where('slug', 'zakat-maal-dsrp')->where('is_active', true)->first(),
+            'zakatCampaign' => $zakatCampaign,
         ]);
     }
 

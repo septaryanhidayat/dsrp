@@ -147,7 +147,11 @@
             <div class="flex items-center gap-3 mb-3">
                 @if($user->profile_photo_url)
                     <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"
+                         onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                          class="w-10 h-10 rounded-full object-cover border-2 border-[#8bc34a] bg-white shrink-0">
+                    <div class="hidden w-10 h-10 rounded-full bg-[#4caf50] border-2 border-[#8bc34a] flex items-center justify-center font-extrabold text-sm text-white shrink-0">
+                        {{ strtoupper(substr($user->name, 0, 1)) }}
+                    </div>
                 @else
                     <div class="w-10 h-10 rounded-full bg-[#4caf50] border-2 border-[#8bc34a] flex items-center justify-center font-extrabold text-sm text-white shrink-0">
                         {{ strtoupper(substr($user->name, 0, 1)) }}
@@ -255,7 +259,7 @@
         </div>
         <div class="p-6 text-center">
             <h3 id="dsrp-modal-title" class="text-lg font-extrabold text-[#1a5d1a] mb-2"></h3>
-            <div id="dsrp-modal-body" class="text-sm text-slate-600 leading-relaxed mb-5"></div>
+            <div id="dsrp-modal-body" class="text-sm text-slate-600 leading-relaxed mb-5 whitespace-pre-line"></div>
             <button type="button" onclick="closeDsrpModal()"
                     class="w-full py-2.5 rounded-xl bg-gradient-to-r from-[#1a5d1a] to-[#4caf50] text-white font-bold text-sm shadow-sm cursor-pointer">
                 Tutup
@@ -284,8 +288,8 @@ function dsrpPopup(title, message, imageUrl) {
     const modal = document.getElementById('dsrp-modal');
     const imgWrap = document.getElementById('dsrp-modal-img-wrap');
     const imgEl = document.getElementById('dsrp-modal-img');
-    document.getElementById('dsrp-modal-title').innerText = title || '';
-    document.getElementById('dsrp-modal-body').innerHTML = message || '';
+    document.getElementById('dsrp-modal-title').textContent = title || '';
+    document.getElementById('dsrp-modal-body').textContent = message || '';
     if (imageUrl) {
         imgEl.src = imageUrl;
         imgWrap.classList.remove('hidden');
@@ -298,6 +302,15 @@ function dsrpPopup(title, message, imageUrl) {
 function closeDsrpModal() {
     document.getElementById('dsrp-modal').classList.add('hidden');
 }
+document.addEventListener('click', function (e) {
+    const trigger = e.target.closest('[data-dsrp-popup]');
+    if (!trigger) return;
+    dsrpPopup(
+        trigger.dataset.popupTitle || '',
+        trigger.dataset.popupMsg || '',
+        trigger.dataset.popupImg || ''
+    );
+});
 </script>
 @endpush
 @endsection

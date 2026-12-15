@@ -25,10 +25,13 @@
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @foreach($logs as $log)
-                    <tr>
+                    @php
+                        $actLabel = ucwords(str_replace('_', ' ', (string) $log->action));
+                    @endphp
+                    <tr class="hover:bg-[#f8faf7]">
                         <td class="px-4 py-3 whitespace-nowrap text-slate-500">{{ optional($log->logged_at)->format('d M Y H:i:s') }}</td>
                         <td class="px-4 py-3 font-semibold">{{ $log->username }}</td>
-                        <td class="px-4 py-3"><span class="px-2 py-0.5 rounded-lg bg-[#f1f8e9] text-[#1a5d1a] font-mono font-bold">{{ $log->action }}</span></td>
+                        <td class="px-4 py-3"><span class="px-2.5 py-0.5 rounded-lg bg-[#f1f8e9] text-[#1a5d1a] font-bold">{{ $actLabel }}</span></td>
                         <td class="px-4 py-3 text-slate-700">{{ $log->description }}</td>
                     </tr>
                 @endforeach

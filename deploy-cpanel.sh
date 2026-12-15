@@ -3,24 +3,32 @@ set -euo pipefail
 
 # ==============================================================================
 # DSRP cPanel Deployment & Update Script (AMAN: Tidak menyentuh public_html)
+# Penggunaan:
+#   bash ~/repositories/dsrp/deploy-cpanel.sh ~/repositories/dsrp
+#   bash ~/repositories/dsrp/deploy-cpanel.sh ~/repositories/dsrp --migrate-wp
 # ==============================================================================
 
 REPO_URL="https://github.com/septaryanhidayat/dsrp.git"
 PWA_ZIP_URL="https://github.com/septaryanhidayat/dsrp/releases/latest/download/dsrp-web-pwa.zip"
-APP_DIR="${1:-$HOME/dsrp-ta}"
+APP_DIR="${1:-$HOME/repositories/dsrp}"
+FORCE_WP_MIGRATE="${2:-}"
 WEB_DIR="$APP_DIR/dsrp-web"
 PWA_DIR="$APP_DIR/dsrp-pwa"
 TOOLS_DIR="$HOME/.dsrp-tools"
 
-echo "==> [1/6] Menyiapkan direktori di: $APP_DIR (public_html tetap aman)"
+echo "==> [1/6] Menyiapkan direktori & sinkronisasi Git di: $APP_DIR (public_html tetap aman)"
 if [ ! -d "$APP_DIR/.git" ]; then
     git clone --branch main "$REPO_URL" "$APP_DIR"
 else
+    # Buka kunci .htaccess lokal sebelum git pull agar tidak pernah konflik dengan MultiPHP cPanel
+    chmod 644 "$WEB_DIR/.htaccess" "$WEB_DIR/public/.htaccess" 2>/dev/null || true
+    git -C "$APP_DIR" update-index --no-skip-worktree dsrp-web/public/.htaccess 2>/dev/null || true
+    git -C "$APP_DIR" checkout -- dsrp-web/public/.htaccess 2>/dev/null || true
     git -C "$APP_DIR" fetch origin main
     git -C "$APP_DIR" pull --ff-only origin main
 fi
 
-echo "==> [2/6] Mendeteksi PHP 8.3 / 8.4 di server cPanel..."
+echo "==> [2/6] Mendeteksi PHP 8.4 / 8.3 di server cPanel..."
 PHP_BIN=""
 PHP_EA_PKG=""
 for candidate in \
@@ -37,13 +45,14 @@ do
     if command -v "$candidate" >/dev/null 2>&1 || [ -x "$candidate" ]; then
         if "$candidate" -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' 2>/dev/null; then
             VER=$("$candidate" -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+            FULL_VER=$("$candidate" -r 'echo PHP_VERSION;')
             PHP_BIN="$candidate"
             if [[ "$VER" == "8.4" ]]; then
                 PHP_EA_PKG="ea-php84"
             elif [[ "$VER" == "8.3" ]]; then
                 PHP_EA_PKG="ea-php83"
             fi
-            echo "    PHP ditemukan: $PHP_BIN (versi $VER)"
+            echo "    PHP ditemukan: $PHP_BIN (versi $FULL_VER)"
             break
         fi
     fi
@@ -69,43 +78,75 @@ if [ ! -s "$TOOLS_DIR/composer.phar" ]; then
 fi
 "$PHP_BIN" "$TOOLS_DIR/composer.phar" install --no-dev --prefer-dist --optimize-autoloader --no-interaction
 
-echo "==> [4/6] Menyiapkan .env, handler PHP web & storage symlink..."
+echo "==> [4/6] Menyiapkan .env produksi, handler PHP web & proteksi folder upload..."
 if [ ! -f "$WEB_DIR/.env" ]; then
     cp "$WEB_DIR/.env.example" "$WEB_DIR/.env"
+    sed -i 's/^APP_ENV=.*/APP_ENV=production/' "$WEB_DIR/.env" || true
+    sed -i 's/^APP_DEBUG=.*/APP_DEBUG=false/' "$WEB_DIR/.env" || true
+    sed -i 's|^APP_URL=.*|APP_URL=https://dsrp.or.id|' "$WEB_DIR/.env" || true
     "$PHP_BIN" artisan key:generate --force
-    echo "    File .env baru dibuat dari .env.example."
+    echo "    File .env produksi baru dibuat dari .env.example (APP_DEBUG=false)."
 fi
 
-# Set PHP handler pada parent dsrp-web/.htaccess agar konsisten dengan MultiPHP cPanel
+# Pasang handler PHP tanpa penanda cPanel-generated agar tidak mudah ditimpa otomatis ke ea-php82
 if [ -n "$PHP_EA_PKG" ] && [ -d /opt/cpanel/ea-php84 -o -d /opt/cpanel/ea-php83 ]; then
-    cat > "$WEB_DIR/.htaccess" <<EOF
-# php -- BEGIN cPanel-generated handler, do not edit
-# Set the “${PHP_EA_PKG}” package as the default “PHP” programming language.
+    HANDLER_BLOCK=$(cat <<EOF
+
+# Force ${PHP_EA_PKG} untuk Laravel 13 DSRP
 <IfModule mime_module>
   AddHandler application/x-httpd-${PHP_EA_PKG} .php .php8 .phtml
-  AddHandler application/x-httpd-${PHP_EA_PKG}___lsphp .php
+  AddHandler application/x-httpd-${PHP_EA_PKG}___lsphp .php .php8 .phtml
 </IfModule>
-# php -- END cPanel-generated handler, do not edit
 EOF
-    echo "    Handler web PHP diatur ke $PHP_EA_PKG di $WEB_DIR/.htaccess"
+)
+    chmod 644 "$WEB_DIR/.htaccess" "$WEB_DIR/public/.htaccess" 2>/dev/null || true
+    printf "%s\n" "$HANDLER_BLOCK" > "$WEB_DIR/.htaccess"
+    if [ -f "$WEB_DIR/public/.htaccess" ]; then
+        sed -i '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/d' "$WEB_DIR/public/.htaccess" || true
+        sed -i '/# Force ea-php.* untuk Laravel 13 DSRP/,/<\/IfModule>/d' "$WEB_DIR/public/.htaccess" || true
+    fi
+    printf "%s\n" "$HANDLER_BLOCK" >> "$WEB_DIR/public/.htaccess"
+    git -C "$APP_DIR" update-index --skip-worktree dsrp-web/public/.htaccess 2>/dev/null || true
+    chmod 444 "$WEB_DIR/public/.htaccess" 2>/dev/null || true
+    echo "    Handler web PHP dikunci ke $PHP_EA_PKG di $WEB_DIR/.htaccess & public/.htaccess"
 fi
+
+# Nonaktifkan eksekusi skrip di dalam direktori upload publik
+mkdir -p "$WEB_DIR/storage/app/public"
+cat > "$WEB_DIR/storage/app/public/.htaccess" <<'EOF'
+Options -Indexes -ExecCGI
+<FilesMatch "\.(php|php[0-9]?|phtml|phar|pl|py|cgi|sh|shtml|svg)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+EOF
 
 "$PHP_BIN" artisan storage:link >/dev/null 2>&1 || true
 chmod 755 "$APP_DIR" "$WEB_DIR" "$WEB_DIR/public" || true
 chmod -R 775 "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache" || true
 
-echo "==> [5/6] Migrasi database, update konten master & optimalkan cache Laravel..."
+echo "==> [5/6] Migrasi database, seed master awal (tanpa menimpa data live) & optimasi cache..."
 "$PHP_BIN" artisan migrate --force
 "$PHP_BIN" artisan db:seed --class=MasterDataSeeder --force
-if [ -f "$APP_DIR/Database/berandad_wp848.sql" ]; then
-    echo "    Menarik data historis dari Database/berandad_wp848.sql..."
-    "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --sql-file="$APP_DIR/Database/berandad_wp848.sql" || true
-elif [ -f "$WEB_DIR/storage/app/berandad_wp848.sql" ]; then
-    echo "    Menarik data historis dari storage/app/berandad_wp848.sql..."
-    "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --sql-file="$WEB_DIR/storage/app/berandad_wp848.sql" || true
+
+HAS_WP_DATA=$("$PHP_BIN" artisan tinker --execute="echo \App\Models\Donation::whereNotNull('wp_donation_id')->exists() ? '1' : '0';" 2>/dev/null | tr -d '[:space:]' || echo "1")
+if [[ "$FORCE_WP_MIGRATE" == "--migrate-wp" || "$HAS_WP_DATA" == "0" ]]; then
+    if [ -f "$APP_DIR/Database/berandad_wp848.sql" ]; then
+        echo "    Menarik data historis awal dari Database/berandad_wp848.sql..."
+        "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --sql-file="$APP_DIR/Database/berandad_wp848.sql" || true
+    elif [ -f "$WEB_DIR/storage/app/berandad_wp848.sql" ]; then
+        echo "    Menarik data historis awal dari storage/app/berandad_wp848.sql..."
+        "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --sql-file="$WEB_DIR/storage/app/berandad_wp848.sql" || true
+    fi
 else
-    "$PHP_BIN" -d memory_limit=512M artisan dsrp:migrate-wordpress --database=berandad_wp848 --quiet >/dev/null 2>&1 || true
+    echo "    Data historis WordPress sudah terimpor sebelumnya (dilewati agar edit profil/user live tetap aman)."
 fi
+
 "$PHP_BIN" artisan optimize:clear >/dev/null 2>&1 || true
 "$PHP_BIN" artisan config:cache
 "$PHP_BIN" artisan route:cache
@@ -114,7 +155,7 @@ fi
 echo "==> [6/6] Mengambil bundle Web PWA (opsional)..."
 if command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
     mkdir -p "$PWA_DIR"
-    if curl -fsSL "$PWA_ZIP_URL" -o "$TOOLS_DIR/dsrp-web-pwa.zip"; then
+    if curl -fsSL "$PWA_ZIP_URL" -o "$TOOLS_DIR/dsrp-web-pwa.zip" 2>/dev/null; then
         rm -rf "$PWA_DIR"/*
         unzip -oq "$TOOLS_DIR/dsrp-web-pwa.zip" -d "$PWA_DIR"
         cat > "$PWA_DIR/.htaccess" <<'EOF'
@@ -126,11 +167,9 @@ if command -v curl >/dev/null 2>&1 && command -v unzip >/dev/null 2>&1; then
 EOF
         echo "    Bundle Flutter Web PWA terpasang di: $PWA_DIR"
     else
-        echo "    Catatan: Bundle PWA belum diunduh (opsional)."
+        echo "    Catatan: Bundle PWA opsional dilewati."
     fi
 fi
 
 echo ""
 echo "DEPLOY / PULL SELESAI!"
-echo "Jika database belum dimigrasi, jalankan:"
-echo "  cd $WEB_DIR && $PHP_BIN artisan migrate --seed --force"

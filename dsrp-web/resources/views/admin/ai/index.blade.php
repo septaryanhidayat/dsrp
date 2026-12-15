@@ -44,10 +44,18 @@
 
 <div class="space-y-4">
     @forelse($logs as $log)
+        @php
+            $aiTypeLabel = match ($log->analysis_type) {
+                'halaqah_summary' => 'Evaluasi Kelompok & Lembaga',
+                'volunteer_coaching' => 'Saran Strategi Relawan',
+                'transfer_ocr' => 'Pembacaan Bukti Transfer',
+                default => ucwords(str_replace('_', ' ', (string) $log->analysis_type)),
+            };
+        @endphp
         <div class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-3 text-xs">
                 <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full font-bold bg-[#f1f8e9] text-[#1a5d1a]">{{ $log->analysis_type }}</span>
+                    <span class="px-2.5 py-0.5 rounded-full font-bold bg-[#f1f8e9] text-[#1a5d1a]">{{ $aiTypeLabel }}</span>
                     <span class="font-bold text-[#4caf50]">{{ $log->model_name }}</span>
                     @if($log->halaqah)
                         <span class="text-slate-500">&bull; {{ $log->halaqah->name }}</span>

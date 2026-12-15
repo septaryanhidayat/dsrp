@@ -7,6 +7,7 @@ use App\Models\ActivityLog;
 use App\Models\Setting;
 use App\Services\GeminiAnalysisService;
 use App\Services\TripayService;
+use App\Support\RichText;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ class SettingController extends Controller
                 'zakat_yearly_nisab' => Setting::getValue('zakat_yearly_nisab', '91681728'),
                 'zakat_gold_price_per_gram' => Setting::getValue('zakat_gold_price_per_gram', '1350000'),
                 'gemini_enabled' => Setting::getValue('gemini_enabled', '0'),
-                'gemini_model' => Setting::getValue('gemini_model', 'gemini-3.6-flash'),
+                'gemini_model' => Setting::getValue('gemini_model', 'gemini-2.5-flash'),
                 'gemini_daily_limit' => Setting::getValue('gemini_daily_limit', '50'),
                 'tripay_enabled' => Setting::getValue('tripay_enabled', '0'),
                 'tripay_mode' => Setting::getValue('tripay_mode', 'sandbox'),
@@ -64,7 +65,7 @@ class SettingController extends Controller
             'zakat_monthly_nisab' => ['required', 'integer', 'min:0'],
             'zakat_yearly_nisab' => ['required', 'integer', 'min:0'],
             'zakat_gold_price_per_gram' => ['required', 'integer', 'min:0'],
-            'gemini_model' => ['required', 'string', 'max:100'],
+            'gemini_model' => ['required', 'string', 'max:100', 'regex:/^[a-zA-Z0-9._-]+$/'],
             'gemini_daily_limit' => ['required', 'integer', 'min:1', 'max:5000'],
             'gemini_api_key' => ['nullable', 'string', 'max:500'],
             'tripay_mode' => ['required', 'in:sandbox,production'],
@@ -72,6 +73,10 @@ class SettingController extends Controller
             'tripay_api_key' => ['nullable', 'string', 'max:500'],
             'tripay_private_key' => ['nullable', 'string', 'max:500'],
         ]);
+
+        if (isset($validated['about_description'])) {
+            $validated['about_description'] = RichText::sanitizeHtml($validated['about_description']);
+        }
 
         $plainMap = [
             'general' => [

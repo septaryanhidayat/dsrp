@@ -44,7 +44,7 @@
     </style>
     @stack('head')
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col" data-sw-url="{{ asset('sw.js') }}">
+<body class="text-slate-800 antialiased min-h-screen flex flex-col" data-sw-url="{{ asset('sw.js') }}" data-auth="{{ auth()->check() ? '1' : '0' }}">
     {{-- Offline Network Indicator (PWA) --}}
     <div id="dsrp-offline-bar" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)]">
         <div class="rounded-full bg-[#fff3e0] border border-[#ffcc80] text-[#b45309] px-4 py-2 text-xs font-bold shadow-lg flex items-center justify-center gap-2">

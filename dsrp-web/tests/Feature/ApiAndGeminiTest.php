@@ -162,9 +162,9 @@ class ApiAndGeminiTest extends TestCase
                     'status' => 'UNAVAILABLE',
                 ],
             ], 503),
-            'generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent*' => Http::response([
+            'generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent*' => Http::response([
                 'candidates' => [[
-                    'content' => ['parts' => [['text' => 'Analisa berhasil via fallback gemini-3.6-flash.']]],
+                    'content' => ['parts' => [['text' => 'Analisa berhasil via fallback gemini-2.5-flash.']]],
                 ]],
                 'usageMetadata' => ['totalTokenCount' => 95],
             ], 200),
@@ -176,8 +176,8 @@ class ApiAndGeminiTest extends TestCase
             ->postJson('/api/ai/halaqah-insight', ['days' => 30, 'refresh' => true])
             ->assertOk();
 
-        $this->assertSame('gemini-3.6-flash', $res->json('model'));
-        $this->assertStringContainsString('fallback gemini-3.6-flash', $res->json('analysis'));
+        $this->assertSame('gemini-2.5-flash', $res->json('model'));
+        $this->assertStringContainsString('fallback gemini-2.5-flash', $res->json('analysis'));
     }
 
     public function test_public_app_meta_and_dynamic_master_data(): void
@@ -227,5 +227,63 @@ class ApiAndGeminiTest extends TestCase
             ->assertOk();
 
         $this->assertCount(10, $res->json('top_leaderboard'));
+    }
+
+    public function test_login_with_volunteer_code_and_security_guards_for_idor_and_deactivated_users(): void
+    {
+        $relawan = User::query()->where('email', 'relawan@dsrp.or.id')->firstOrFail();
+        $other = User::query()->where('email', 'relawan2@dsrp.or.id')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+
+        $relawan->update(['volunteer_code' => 'DS24-88']);
+
+        // 1. Login using ID Relawan (with or without 'ID ' prefix)
+        $loginByCode = $this->postJson('/api/login', [
+            'email' => 'ID ds24-88',
+            'password' => 'password123',
+        ])->assertOk();
+
+        $token = $loginByCode->json('token');
+        $this->assertSame($relawan->id, $loginByCode->json('user.id'));
+
+        // 2. Non-admin cannot spoof user_id when creating a donation (IDOR guard)
+        $pkg = DonationPackage::query()->where('name', 'Fidyah')->firstOrFail();
+        $ch = PaymentChannel::query()->where('code', 'bsi')->firstOrFail();
+
+        $created = $this->withToken($token)->postJson('/api/donations', [
+            'donation_date' => '2026-12-10',
+            'sumber_donasi' => 'Eksternal',
+            'payment_channel_id' => $ch->id,
+            'donor_name' => 'Donatur Uji IDOR',
+            'user_id' => $other->id,
+            'items' => [
+                ['donation_package_id' => $pkg->id, 'unit_price' => 45000, 'qty' => 1],
+            ],
+        ])->assertCreated();
+
+        $donation = Donation::query()->findOrFail($created->json('data.id'));
+        $this->assertSame($relawan->id, $donation->user_id);
+
+        // 3. Once Admin audits & verifies a donation, relawan cannot tamper with or delete it
+        $donation->update([
+            'verification_status' => Donation::STATUS_VERIFIED,
+            'verified_by' => $admin->id,
+            'verified_at' => now(),
+        ]);
+
+        $this->withToken($token)->deleteJson("/api/donations/{$donation->id}")->assertForbidden();
+
+        // 4. Changing password requires current_password
+        $this->withToken($token)->postJson('/api/profile', [
+            'name' => $relawan->name,
+            'email' => $relawan->email,
+            'password' => 'newpass123',
+            'password_confirmation' => 'newpass123',
+        ])->assertStatus(422);
+
+        // 5. Deactivated user with existing token is immediately blocked with 403
+        $relawan->update(['is_active' => false]);
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/dashboard')->assertForbidden();
     }
 }

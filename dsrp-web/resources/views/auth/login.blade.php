@@ -4,6 +4,10 @@
 @section('hide_footer', '1')
 
 @section('content')
+@php
+    $rawWa = preg_replace('/\D+/', '', (string) \App\Models\Setting::getValue('institution_whatsapp', '6285384499599')) ?: '6285384499599';
+    $waAdmin = str_starts_with($rawWa, '0') ? ('62' . substr($rawWa, 1)) : $rawWa;
+@endphp
 <div class="min-h-[calc(100vh-4rem)] bg-gradient-to-br from-[#f1f8e9] via-[#f8faf8] to-[#fff8ed] flex items-center justify-center p-4 sm:p-8">
     <div class="w-full max-w-4xl bg-white rounded-[28px] shadow-[0_20px_60px_rgba(20,77,23,0.12)] border border-[#dce8d8] overflow-hidden grid grid-cols-1 md:grid-cols-12">
 
@@ -36,11 +40,11 @@
                     </li>
                     <li class="flex items-center gap-2.5">
                         <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center shrink-0"><i class="fas fa-trophy text-[#ff8a00] text-[11px]"></i></span>
-                        <span>Leaderboard &amp; monitor halaqah transparan</span>
+                        <span>Peringkat &amp; monitor kelompok relawan transparan</span>
                     </li>
                     <li class="flex items-center gap-2.5">
                         <span class="w-6 h-6 rounded-lg bg-white/15 flex items-center justify-center shrink-0"><i class="fas fa-wand-magic-sparkles text-[#7ed321] text-[11px]"></i></span>
-                        <span>Analisa strategi cerdas berbasis Gemini AI</span>
+                        <span>Rekomendasi strategi cerdas berbasis data real-time</span>
                     </li>
                 </ul>
             </div>
@@ -58,7 +62,7 @@
             <div class="mb-6">
                 <div class="h-1 w-12 rounded-full bg-gradient-to-r from-[#144d17] to-[#ff8a00] mb-3"></div>
                 <h1 class="text-2xl font-extrabold text-[#144d17] tracking-tight">LOGIN RELAWAN</h1>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">Masuk sebagai Relawan, Pembina Halaqah, atau Administrator</p>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">Masuk sebagai Relawan, Pembina Kelompok, atau Administrator</p>
             </div>
 
             @if($errors->any())
@@ -71,12 +75,12 @@
             <form method="POST" action="{{ route('login.attempt') }}" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email Akun</label>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Email atau ID Relawan</label>
                     <div class="relative">
                         <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#1a5d1a] text-sm">
-                            <i class="fas fa-envelope"></i>
+                            <i class="fas fa-id-badge"></i>
                         </span>
-                        <input type="email" name="email" value="{{ old('email') }}" required autofocus placeholder="nama@dsrp.or.id"
+                        <input type="text" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" placeholder="nama@dsrp.or.id atau DS22-04"
                                class="w-full rounded-xl border-[1.5px] border-slate-200 bg-[#f8faf7] focus:bg-white focus:border-[#4caf50] focus:outline-none pl-10 pr-4 py-3 text-sm sm:text-base transition">
                     </div>
                 </div>
@@ -117,7 +121,11 @@
                 <a href="{{ route('home') }}" class="text-[#144d17] hover:text-[#4caf50] font-bold inline-flex items-center gap-1.5">
                     <i class="fas fa-arrow-left text-[11px]"></i> Kembali ke Beranda
                 </a>
-                <span class="text-slate-400">dsrp.or.id</span>
+                <a href="https://wa.me/{{ $waAdmin }}?text={{ urlencode('Assalamualaikum Admin DSRP, saya membutuhkan bantuan reset kata sandi akun Relawan DSRP.') }}"
+                   target="_blank" rel="noopener"
+                   class="text-[#2e7d32] hover:underline font-semibold inline-flex items-center gap-1">
+                    <i class="fab fa-whatsapp"></i> Lupa Sandi? Hubungi Admin
+                </a>
             </div>
         </div>
     </div>

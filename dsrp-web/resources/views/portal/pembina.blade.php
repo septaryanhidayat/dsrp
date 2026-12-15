@@ -17,20 +17,35 @@
         <div class="flex flex-wrap items-center justify-between gap-4">
             <div>
                 <span class="text-[11px] font-extrabold uppercase tracking-wider text-[#4caf50]">Dashboard Pembina &amp; Monitoring</span>
-                <h2 class="text-lg sm:text-xl font-extrabold text-[#1a5d1a]">Monitor Kelompok Halaqah</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Pantau capaian setiap anggota halaqah secara real-time beserta analisis performa.</p>
+                <h2 class="text-lg sm:text-xl font-extrabold text-[#1a5d1a]">Monitor Kelompok Relawan</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Pantau capaian setiap anggota kelompok secara real-time beserta evaluasi performa.</p>
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('portal.pembina.pdf') }}" target="_blank"
                    class="inline-flex items-center gap-1.5 bg-[#1a5d1a] hover:bg-[#134616] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition">
                     <i class="fas fa-file-pdf"></i> Download Laporan PDF
                 </a>
-                @if($geminiEnabled)
-                    <form method="POST" action="{{ route('portal.pembina.ai') }}">
+                @if($geminiEnabled && $groups->isNotEmpty())
+                    <form method="POST" action="{{ route('portal.pembina.ai') }}" class="flex flex-wrap items-center gap-2">
                         @csrf
+                        @if(auth()->user()->isAdmin() || $groups->count() > 1)
+                            <select name="halaqah_id" class="rounded-xl border border-[#dce8d8] bg-[#f8faf7] px-3 py-2 text-xs font-bold text-[#144d17]">
+                                @if(auth()->user()->isAdmin())
+                                    <option value="">Seluruh Kelompok DSRP</option>
+                                @endif
+                                @foreach($groups as $gOpt)
+                                    <option value="{{ $gOpt['id'] }}">{{ $gOpt['name'] }}</option>
+                                @endforeach
+                            </select>
+                        @else
+                            <input type="hidden" name="halaqah_id" value="{{ $groups->first()['id'] }}">
+                        @endif
+                        @if(session('ai_insight'))
+                            <input type="hidden" name="refresh" value="1">
+                        @endif
                         <button type="submit"
                                 class="inline-flex items-center gap-1.5 bg-[#ff8a00] hover:bg-[#e67800] text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-xs transition cursor-pointer">
-                            <i class="fas fa-wand-magic-sparkles"></i> Analisa Cerdas Kelompok
+                            <i class="fas fa-wand-magic-sparkles"></i> {{ session('ai_insight') ? 'Perbarui Analisa' : 'Analisa Cerdas Kelompok' }}
                         </button>
                     </form>
                 @endif
@@ -85,7 +100,11 @@
                         <div class="flex items-center gap-3.5 min-w-0">
                             @if(!empty($group['pembina_photo_url']))
                                 <img src="{{ $group['pembina_photo_url'] }}" alt="{{ $group['pembina_name'] }}"
+                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                      class="w-12 h-12 rounded-2xl object-cover border-2 border-[#4caf50] bg-white shrink-0">
+                                <div class="hidden w-12 h-12 rounded-2xl bg-[#1a5d1a] text-white flex items-center justify-center font-extrabold text-base shrink-0">
+                                    {{ strtoupper(substr($group['pembina_name'] ?: $group['name'], 0, 1)) }}
+                                </div>
                             @else
                                 <div class="w-12 h-12 rounded-2xl bg-[#1a5d1a] text-white flex items-center justify-center font-extrabold text-base shrink-0">
                                     {{ strtoupper(substr($group['pembina_name'] ?: $group['name'], 0, 1)) }}
@@ -142,7 +161,11 @@
                                         <div class="flex items-center gap-3">
                                             @if(!empty($m['profile_photo_url']))
                                                 <img src="{{ $m['profile_photo_url'] }}" alt="{{ $m['name'] }}"
+                                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                                                      class="w-9 h-9 rounded-full object-cover border border-[#8bc34a] shrink-0">
+                                                <div class="hidden w-9 h-9 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs shrink-0">
+                                                    {{ strtoupper(substr($m['name'], 0, 1)) }}
+                                                </div>
                                             @else
                                                 <div class="w-9 h-9 rounded-full bg-[#f1f8e9] border border-[#cde6be] text-[#1a5d1a] flex items-center justify-center font-extrabold text-xs shrink-0">
                                                     {{ strtoupper(substr($m['name'], 0, 1)) }}

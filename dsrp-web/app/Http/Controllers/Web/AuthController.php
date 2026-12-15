@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -23,25 +25,25 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email' => ['required', 'email'],
+            'email' => ['required', 'string', 'max:150'],
             'password' => ['required', 'string'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        $user = User::findForLogin($credentials['email']);
+
+        if (! $user || ! Hash::check($credentials['password'], $user->password)) {
             return back()
-                ->withErrors(['email' => 'Email atau kata sandi tidak valid.'])
+                ->withErrors(['email' => 'Email / ID Relawan atau kata sandi tidak valid.'])
                 ->onlyInput('email');
         }
 
-        $user = Auth::user();
         if (! $user->is_active) {
-            Auth::logout();
-
             return back()
                 ->withErrors(['email' => 'Akun Anda sedang dinonaktifkan oleh administrator.'])
                 ->onlyInput('email');
         }
 
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
         ActivityLog::record($user, 'web_login', 'Login ke portal web');
 

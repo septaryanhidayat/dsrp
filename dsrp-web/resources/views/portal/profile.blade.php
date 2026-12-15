@@ -30,7 +30,11 @@
                 <div class="w-28 h-28 mx-auto mb-3 rounded-full p-1 bg-white shadow-lg border-2 border-[#4caf50]">
                     @if($user->profile_photo_url)
                         <img src="{{ $user->profile_photo_url }}" alt="{{ $user->name }}"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
                              class="w-full h-full rounded-full object-cover object-top">
+                        <div class="hidden w-full h-full bg-gradient-to-br from-[#144d17] to-[#4caf50] rounded-full flex items-center justify-center text-white text-3xl font-extrabold">
+                            {{ strtoupper(substr($user->name, 0, 1)) }}
+                        </div>
                     @else
                         <div class="w-full h-full bg-gradient-to-br from-[#144d17] to-[#4caf50] rounded-full flex items-center justify-center text-white text-3xl font-extrabold">
                             {{ strtoupper(substr($user->name, 0, 1)) }}
@@ -155,7 +159,19 @@
             </div>
 
             <div class="pt-4 border-t border-slate-100 space-y-4">
-                <div class="text-xs font-extrabold uppercase tracking-wider text-[#ff8a00]">Keamanan Akun (Opsional)</div>
+                <div class="text-xs font-extrabold uppercase tracking-wider text-[#ff8a00]">Ganti Kata Sandi (Opsional)</div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1.5">Kata Sandi Saat Ini (Wajib diisi jika mengganti kata sandi)</label>
+                    <div class="relative">
+                        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"><i class="fas fa-key"></i></span>
+                        <input id="prof-cur-pass" type="password" name="current_password" autocomplete="current-password" placeholder="Masukkan kata sandi lama bila ingin ganti sandi"
+                               class="w-full rounded-xl border-[1.5px] border-slate-200 bg-[#f8faf7] focus:bg-white pl-10 pr-10 py-3 text-sm focus:border-[#4caf50] focus:outline-none">
+                        <button type="button" onclick="toggleProfPass('prof-cur-pass', 'prof-eye-0')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#144d17] cursor-pointer">
+                            <i id="prof-eye-0" class="fas fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>

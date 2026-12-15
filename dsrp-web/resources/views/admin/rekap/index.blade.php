@@ -179,6 +179,24 @@
                             <td class="p-3 font-extrabold text-[#e65100] whitespace-nowrap">Rp {{ number_format($pl->total_amount, 0, ',', '.') }}</td>
                             <td class="p-3 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
+                                    @if($pl->proof_image_url)
+                                        <button type="button" title="Lihat Bukti"
+                                                data-dsrp-popup="1"
+                                                data-popup-title="Bukti Transfer ({{ $pl->invoice_number }})"
+                                                data-popup-msg="Donatur: {{ $pl->donor_name }} — Rp {{ number_format($pl->total_amount, 0, ',', '.') }}"
+                                                data-popup-img="{{ $pl->proof_image_url }}"
+                                                class="px-2.5 py-1 rounded-lg bg-[#64b620] hover:bg-[#529a19] text-white text-[11px] font-bold cursor-pointer">
+                                            <i class="fas fa-image"></i> Bukti
+                                        </button>
+                                    @endif
+                                    @if($geminiEnabled && $pl->proof_image_path)
+                                        <form method="POST" action="{{ route('admin.rekap.analyze-proof', $pl) }}" class="inline">
+                                            @csrf
+                                            <button type="submit" title="Cek Bukti Otomatis" class="px-2.5 py-1 rounded-lg bg-[#fff3e0] text-[#e65100] border border-[#ffcc80] text-[11px] font-bold cursor-pointer">
+                                                <i class="fas fa-robot"></i>
+                                            </button>
+                                        </form>
+                                    @endif
                                     <a href="{{ route('portal.donations.edit', [$pl, 'admin_edit' => 1]) }}"
                                        class="px-2.5 py-1 rounded-lg bg-[#ff8a00] hover:bg-[#e67800] text-white text-[11px] font-bold">Proses</a>
                                     <form method="POST" action="{{ route('admin.rekap.verify', $pl) }}" class="inline">
@@ -186,9 +204,14 @@
                                         <input type="hidden" name="verification_status" value="verified">
                                         <button type="submit" class="px-2.5 py-1 rounded-lg bg-[#4caf50] hover:bg-[#3d9441] text-white text-[11px] font-bold cursor-pointer">Verifikasi</button>
                                     </form>
+                                    <form method="POST" action="{{ route('admin.rekap.verify', $pl) }}" class="inline" onsubmit="return confirm('Tolak laporan donasi ini?')">
+                                        @csrf @method('PATCH')
+                                        <input type="hidden" name="verification_status" value="rejected">
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg bg-red-600 hover:bg-red-700 text-white text-[11px] font-bold cursor-pointer">Tolak</button>
+                                    </form>
                                     <a href="{{ route('portal.invoice', $pl) }}" target="_blank"
                                        class="px-2.5 py-1 rounded-lg bg-[#1a5d1a] hover:bg-[#134616] text-white text-[11px] font-bold">
-                                        <i class="fas fa-file-pdf"></i> Invoice
+                                        <i class="fas fa-file-pdf"></i>
                                     </a>
                                 </div>
                             </td>
@@ -382,6 +405,13 @@
                                             <button type="submit" title="Verifikasi" class="px-2 py-1.5 rounded-lg bg-[#4caf50] hover:bg-[#3d9441] text-white text-[11px] font-bold cursor-pointer"><i class="fas fa-check"></i></button>
                                         </form>
                                     @endif
+                                    @if($d->verification_status !== 'rejected')
+                                        <form method="POST" action="{{ route('admin.rekap.verify', $d) }}" class="inline" onsubmit="return confirm('Tolak transaksi {{ $d->invoice_number }} ini?')">
+                                            @csrf @method('PATCH')
+                                            <input type="hidden" name="verification_status" value="rejected">
+                                            <button type="submit" title="Tolak" class="px-2 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer"><i class="fas fa-ban"></i></button>
+                                        </form>
+                                    @endif
                                     @if($geminiEnabled && $d->proof_image_path)
                                         <form method="POST" action="{{ route('admin.rekap.analyze-proof', $d) }}" class="inline">
                                             @csrf
@@ -390,7 +420,10 @@
                                     @endif
                                     @if($d->proof_image_url)
                                         <button type="button" title="Lihat Bukti"
-                                                onclick="dsrpPopup('Bukti Transfer', 'Donatur: {{ addslashes($d->donor_name) }}', '{{ $d->proof_image_url }}')"
+                                                data-dsrp-popup="1"
+                                                data-popup-title="Bukti Transfer ({{ $d->invoice_number }})"
+                                                data-popup-msg="Donatur: {{ $d->donor_name }} — Rp {{ number_format($d->total_amount, 0, ',', '.') }}"
+                                                data-popup-img="{{ $d->proof_image_url }}"
                                                 class="px-2 py-1.5 rounded-lg bg-[#64b620] hover:bg-[#529a19] text-white text-[11px] font-bold cursor-pointer"><i class="fas fa-image"></i></button>
                                     @endif
                                     <a href="{{ route('portal.invoice', $d) }}" target="_blank" title="Invoice PDF"
