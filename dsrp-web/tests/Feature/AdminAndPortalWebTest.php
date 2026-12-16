@@ -443,4 +443,51 @@ SQL;
             ->assertSee('MUDA - IKHWAN 1')
             ->assertDontSee('Manajemen Halaqah');
     }
+
+    public function test_portal_ai_card_renders_once_with_countdown_and_about_cards_are_editable(): void
+    {
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+        $pembina = User::query()->where('email', 'pembina@dsrp.or.id')->firstOrFail();
+
+        \App\Models\Setting::setValue('gemini_enabled', '1', 'gemini', false);
+        \App\Models\Setting::setValue('gemini_api_key', 'TEST-GEMINI-KEY', 'gemini', true);
+
+        // 1. Portal dashboard renders AI coaching card ONCE (no duplicate) + countdown loader attributes
+        $dashboardHtml = $this->actingAs($pembina)->get('/portal')->assertOk()->getContent();
+        $this->assertSame(1, substr_count((string) $dashboardHtml, 'Evaluasi &amp; Saran Strategi Saya'));
+        $this->assertStringContainsString('id="dsrp-ai-loader"', (string) $dashboardHtml);
+        $this->assertStringContainsString('data-ai-loader="1"', (string) $dashboardHtml);
+
+        // Pembina group monitoring page also renders AI block once with countdown loader
+        $pembinaHtml = $this->actingAs($pembina)->get('/portal/pembina')->assertOk()->getContent();
+        $this->assertSame(1, substr_count((string) $pembinaHtml, 'Analisa Cerdas Kelompok'));
+        $this->assertStringContainsString('data-ai-loader="1"', (string) $pembinaHtml);
+
+        // 2. Admin can edit Daftar Program ZISWAF & Strategi Pemenangan ZISWAF titles, descriptions, and images
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $this->actingAs($admin)->patch(route('admin.master.about.update'), [
+            'about_cards_present' => '1',
+            'institution_name' => 'Dompet Sosial Robbani Peduli',
+            'about_headline' => 'Menyalurkan Amanah Kebaikan',
+            'about_description' => '<p>Profil resmi DSRP.</p>',
+            'institution_address' => 'Indralaya Utara, Ogan Ilir',
+            'institution_whatsapp' => '6285384499599',
+            'institution_bank_info' => 'BSI 7303215284',
+            'about_program_card_enabled' => '1',
+            'about_program_card_title' => 'Daftar Program ZISWAF DSRP 1448 H Terbaru',
+            'about_program_card_description' => '<p><strong>16 Program Kebaikan</strong> unggulan umat.</p>',
+            'about_program_card_image_file' => \Illuminate\Http\UploadedFile::fake()->image('poster-program-baru.png', 600, 800),
+            'about_strategy_card_enabled' => '1',
+            'about_strategy_card_title' => 'Strategi Optimalisasi ZISWAF 2027',
+            'about_strategy_card_description' => '<p>Sinergi relawan dan digitalisasi layanan.</p>',
+            'about_strategy_card_image_file' => \Illuminate\Http\UploadedFile::fake()->image('infografis-strategi.jpg', 800, 600),
+        ])->assertRedirect(route('admin.master.index', ['tab' => 'about']));
+
+        $this->get('/tentang-kami')
+            ->assertOk()
+            ->assertSee('Daftar Program ZISWAF DSRP 1448 H Terbaru')
+            ->assertSee('<strong>16 Program Kebaikan</strong>', false)
+            ->assertSee('Strategi Optimalisasi ZISWAF 2027')
+            ->assertSee('Sinergi relawan dan digitalisasi layanan.');
+    }
 }

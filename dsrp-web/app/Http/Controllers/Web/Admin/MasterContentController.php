@@ -11,6 +11,7 @@ use App\Models\HeroBanner;
 use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\VolunteerCard;
+use App\Support\MediaUrl;
 use App\Support\RichText;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,6 +77,14 @@ class MasterContentController extends Controller
                 'institution_address' => Setting::getValue('institution_address', ''),
                 'institution_whatsapp' => Setting::getValue('institution_whatsapp', ''),
                 'institution_bank_info' => Setting::getValue('institution_bank_info', ''),
+                'about_program_card_enabled' => Setting::getValue('about_program_card_enabled', '1'),
+                'about_program_card_title' => Setting::getValue('about_program_card_title', 'Daftar Program ZISWAF DSRP 1447 H'),
+                'about_program_card_description' => Setting::getValue('about_program_card_description', ''),
+                'about_program_card_image_url' => MediaUrl::resolve(Setting::getValue('about_program_card_image', 'images/program-ziswaf-1447h.jpeg')) ?: asset('images/program-ziswaf-1447h.jpeg'),
+                'about_strategy_card_enabled' => Setting::getValue('about_strategy_card_enabled', '1'),
+                'about_strategy_card_title' => Setting::getValue('about_strategy_card_title', 'Strategi Pemenangan ZISWAF'),
+                'about_strategy_card_description' => Setting::getValue('about_strategy_card_description', ''),
+                'about_strategy_card_image_url' => MediaUrl::resolve(Setting::getValue('about_strategy_card_image', 'images/info-grafis-2026.png')) ?: asset('images/info-grafis-2026.png'),
             ],
             'editBanner' => $editBanner,
             'editPackage' => $editPackage,
@@ -588,23 +597,80 @@ class MasterContentController extends Controller
     }
 
     // =========================================================================
-    // ABOUT / TENTANG KAMI COPY
+    // ABOUT / TENTANG KAMI COPY & FEATURED INFOGRAPHIC CARDS
     // =========================================================================
     public function updateAbout(Request $request): RedirectResponse
     {
         $v = $request->validate([
             'institution_name' => ['required', 'string', 'max:180'],
             'about_headline' => ['required', 'string', 'max:255'],
-            'about_description' => ['required', 'string', 'max:3000'],
+            'about_description' => ['required', 'string', 'max:5000'],
             'institution_address' => ['required', 'string', 'max:500'],
             'institution_whatsapp' => ['required', 'string', 'max:40'],
             'institution_bank_info' => ['required', 'string', 'max:255'],
+            'about_program_card_title' => ['nullable', 'string', 'max:180'],
+            'about_program_card_description' => ['nullable', 'string', 'max:5000'],
+            'about_program_card_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+            'about_strategy_card_title' => ['nullable', 'string', 'max:180'],
+            'about_strategy_card_description' => ['nullable', 'string', 'max:5000'],
+            'about_strategy_card_image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
-        $v['about_description'] = RichText::sanitizeHtml($v['about_description']);
+        $coreSettings = [
+            'institution_name' => $v['institution_name'],
+            'about_headline' => $v['about_headline'],
+            'about_description' => RichText::sanitizeHtml($v['about_description']),
+            'institution_address' => $v['institution_address'],
+            'institution_whatsapp' => $v['institution_whatsapp'],
+            'institution_bank_info' => $v['institution_bank_info'],
+        ];
 
-        foreach ($v as $key => $val) {
+        foreach ($coreSettings as $key => $val) {
             Setting::setValue($key, $val, 'general', false);
+        }
+
+        if ($request->boolean('about_cards_present') || $request->hasAny([
+            'about_program_card_title',
+            'about_strategy_card_title',
+            'about_program_card_image_file',
+            'about_strategy_card_image_file',
+        ])) {
+            if ($request->boolean('about_cards_present')) {
+                Setting::setValue('about_program_card_enabled', $request->boolean('about_program_card_enabled') ? '1' : '0', 'general', false);
+                Setting::setValue('about_strategy_card_enabled', $request->boolean('about_strategy_card_enabled') ? '1' : '0', 'general', false);
+            }
+
+            if (array_key_exists('about_program_card_title', $v) && trim((string) $v['about_program_card_title']) !== '') {
+                Setting::setValue('about_program_card_title', trim((string) $v['about_program_card_title']), 'general', false);
+            }
+            if ($request->has('about_program_card_description')) {
+                Setting::setValue('about_program_card_description', RichText::sanitizeHtml((string) ($v['about_program_card_description'] ?? '')), 'general', false);
+            }
+
+            if ($request->boolean('reset_program_card_image')) {
+                $this->deleteCustomPublicFile(Setting::getValue('about_program_card_image'));
+                Setting::setValue('about_program_card_image', 'images/program-ziswaf-1447h.jpeg', 'general', false);
+            } elseif ($request->hasFile('about_program_card_image_file')) {
+                $this->deleteCustomPublicFile(Setting::getValue('about_program_card_image'));
+                $progImg = $request->file('about_program_card_image_file')->store('about', 'public');
+                Setting::setValue('about_program_card_image', $progImg, 'general', false);
+            }
+
+            if (array_key_exists('about_strategy_card_title', $v) && trim((string) $v['about_strategy_card_title']) !== '') {
+                Setting::setValue('about_strategy_card_title', trim((string) $v['about_strategy_card_title']), 'general', false);
+            }
+            if ($request->has('about_strategy_card_description')) {
+                Setting::setValue('about_strategy_card_description', RichText::sanitizeHtml((string) ($v['about_strategy_card_description'] ?? '')), 'general', false);
+            }
+
+            if ($request->boolean('reset_strategy_card_image')) {
+                $this->deleteCustomPublicFile(Setting::getValue('about_strategy_card_image'));
+                Setting::setValue('about_strategy_card_image', 'images/info-grafis-2026.png', 'general', false);
+            } elseif ($request->hasFile('about_strategy_card_image_file')) {
+                $this->deleteCustomPublicFile(Setting::getValue('about_strategy_card_image'));
+                $stratImg = $request->file('about_strategy_card_image_file')->store('about', 'public');
+                Setting::setValue('about_strategy_card_image', $stratImg, 'general', false);
+            }
         }
 
         ActivityLog::record($request->user(), 'admin_update_about', 'Memperbarui konten halaman Tentang Kami & profil lembaga');

@@ -244,7 +244,14 @@ class _PembinaTabState extends State<PembinaTab> {
                                     onChanged: (val) => setState(() => _selectedGroupId = val),
                                   ),
                                 ],
-                                if (_aiText != null) ...[
+                                if (_loadingAi) ...[
+                                  const SizedBox(height: 10),
+                                  const DsrpAiLoadingCard(
+                                    title: 'Menganalisa Kinerja Kelompok Relawan...',
+                                    subtitle: 'Mohon tunggu sebentar, sedang merangkum data setoran anggota kelompok dan saran strategi.',
+                                    estimatedSeconds: 18,
+                                  ),
+                                ] else if (_aiText != null) ...[
                                   const Divider(height: 18),
                                   FormattedAiText(
                                     text: _aiText!,

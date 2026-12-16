@@ -124,4 +124,23 @@ void main() {
     expect(find.text('ID DS22-04'), findsOneWidget);
     expect(find.textContaining('PRATAMA'), findsNothing);
   });
+
+  testWidgets('DsrpAiLoadingCard displays live countdown timer while processing AI', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: DsrpAiLoadingCard(
+            title: 'Membaca Foto Bukti Transfer...',
+            estimatedSeconds: 15,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Membaca Foto Bukti Transfer...'), findsOneWidget);
+    expect(find.text('Hitung mundur 15 dtk'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Hitung mundur 14 dtk'), findsOneWidget);
+  });
 }

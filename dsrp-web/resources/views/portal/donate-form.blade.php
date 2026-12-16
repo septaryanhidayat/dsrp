@@ -265,9 +265,11 @@ function onChannelChange() {
     }
 }
 let lastOcrData = null;
+let ocrCountdownTimer = null;
 async function runDraftProofOcr() {
     const fileInput = document.getElementById('donate-proof-input');
     const box = document.getElementById('ocr-result-box');
+    const btn = document.getElementById('btn-ocr-proof');
     if (!fileInput || !fileInput.files || fileInput.files.length === 0) {
         alert('Pilih foto bukti transfer terlebih dahulu.');
         return;
@@ -277,9 +279,56 @@ async function runDraftProofOcr() {
     const expected = currentGrandTotal();
     if (expected > 0) fd.append('expected_amount', String(expected));
 
-    box.className = 'mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700';
-    box.textContent = 'Sedang membaca rincian dari foto bukti transfer...';
+    const totalSec = 15;
+    let elapsed = 0;
+    if (btn) btn.disabled = true;
+
+    box.className = 'mt-3 rounded-2xl border-2 border-[#ffcc80] bg-[#fff8ed] p-4 text-xs text-[#c75b00] space-y-2.5 shadow-xs';
+    box.textContent = '';
+    const headRow = document.createElement('div');
+    headRow.className = 'flex items-center justify-between gap-2 font-extrabold';
+    const headLeft = document.createElement('span');
+    headLeft.className = 'inline-flex items-center gap-2 text-[#144d17]';
+    const spinIcon = document.createElement('i');
+    spinIcon.className = 'fas fa-circle-notch fa-spin text-[#ff8a00] text-sm';
+    const headText = document.createElement('span');
+    headText.textContent = 'Membaca rincian otomatis dari foto bukti...';
+    headLeft.appendChild(spinIcon);
+    headLeft.appendChild(headText);
+
+    const timerBadge = document.createElement('span');
+    timerBadge.className = 'px-2.5 py-0.5 rounded-full bg-white border border-[#ffcc80] text-[#c75b00] text-[11px] font-extrabold shrink-0';
+    headRow.appendChild(headLeft);
+    headRow.appendChild(timerBadge);
+
+    const barTrack = document.createElement('div');
+    barTrack.className = 'h-2 w-full bg-white rounded-full overflow-hidden border border-[#ffe0b2]';
+    const barFill = document.createElement('div');
+    barFill.className = 'h-full bg-gradient-to-r from-[#144d17] via-[#4caf50] to-[#ff8a00] rounded-full transition-all duration-700';
+    barFill.style.width = '10%';
+    barTrack.appendChild(barFill);
+
+    const subNote = document.createElement('div');
+    subNote.className = 'text-[11px] text-slate-600';
+    subNote.textContent = 'Mohon tunggu beberapa detik hingga pembacaan nominal, tanggal, dan metode pembayaran selesai.';
+
+    box.appendChild(headRow);
+    box.appendChild(barTrack);
+    box.appendChild(subNote);
     box.classList.remove('hidden');
+
+    const tickOcr = function () {
+        const rem = totalSec - elapsed;
+        timerBadge.textContent = rem > 0 ? ('Hitung mundur ' + rem + ' dtk') : ('Merapikan (' + elapsed + ' dtk)');
+        barFill.style.width = (rem > 0 ? Math.min(92, Math.max(12, Math.round(((elapsed + 1) / totalSec) * 90))) : 95) + '%';
+        if (btn) {
+            btn.textContent = rem > 0 ? ('Membaca Foto (' + rem + ' dtk)...') : 'Menyelesaikan...';
+        }
+        elapsed++;
+    };
+    if (ocrCountdownTimer) clearInterval(ocrCountdownTimer);
+    tickOcr();
+    ocrCountdownTimer = setInterval(tickOcr, 1000);
 
     try {
         const res = await fetch('{{ route("portal.donations.ocr") }}', {
@@ -316,6 +365,19 @@ async function runDraftProofOcr() {
     } catch (err) {
         box.className = 'mt-3 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-700';
         box.textContent = err.message || 'Terjadi kesalahan jaringan.';
+    } finally {
+        if (ocrCountdownTimer) {
+            clearInterval(ocrCountdownTimer);
+            ocrCountdownTimer = null;
+        }
+        if (btn) {
+            btn.disabled = false;
+            btn.textContent = '';
+            const ic = document.createElement('i');
+            ic.className = 'fas fa-wand-magic-sparkles';
+            btn.appendChild(ic);
+            btn.appendChild(document.createTextNode(' Baca Otomatis dari Foto Bukti'));
+        }
     }
 }
 function applyOcrToForm() {

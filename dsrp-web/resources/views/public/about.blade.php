@@ -78,26 +78,52 @@
             </div>
         @endif
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100">
-                <h3 class="font-bold text-slate-800 text-sm mb-3">Daftar Program ZISWAF DSRP 1447 H</h3>
-                <img src="{{ asset('images/program-ziswaf-1447h.jpeg') }}" alt="Program ZISWAF 1447 H" class="w-full rounded-xl object-contain shadow-xs">
+        @php
+            $showProgCard = $programCard['enabled'] ?? true;
+            $showStratCard = $strategyCard['enabled'] ?? true;
+        @endphp
+
+        @if($showProgCard || $showStratCard)
+            <div class="grid grid-cols-1 {{ ($showProgCard && $showStratCard) ? 'md:grid-cols-2' : '' }} gap-6 pt-2">
+                @if($showProgCard)
+                    <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-100 space-y-3">
+                        <h3 class="font-bold text-slate-800 text-sm sm:text-base">{{ $programCard['title'] ?? 'Daftar Program ZISWAF DSRP 1447 H' }}</h3>
+                        <img src="{{ $programCard['image_url'] ?? asset('images/program-ziswaf-1447h.jpeg') }}"
+                             alt="{{ $programCard['title'] ?? 'Program ZISWAF' }}"
+                             class="w-full rounded-xl object-contain shadow-xs bg-white">
+                        @if(!empty($programCard['description']))
+                            <div class="dsrp-prose text-xs sm:text-sm text-slate-700 pt-1">
+                                {!! \App\Support\RichText::renderRichContent($programCard['description']) !!}
+                            </div>
+                        @endif
+                    </div>
+                @endif
+
+                @if($showStratCard)
+                    <div class="bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-100 flex flex-col justify-between gap-4">
+                        <div class="space-y-3">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base">{{ $strategyCard['title'] ?? 'Strategi Pemenangan ZISWAF' }}</h3>
+                            <img src="{{ $strategyCard['image_url'] ?? asset('images/info-grafis-2026.png') }}"
+                                 alt="{{ $strategyCard['title'] ?? 'Infografis ZISWAF DSRP' }}"
+                                 class="w-full rounded-xl object-contain shadow-xs bg-white">
+                            @if(!empty($strategyCard['description']))
+                                <div class="dsrp-prose text-xs sm:text-sm text-slate-700 pt-1">
+                                    {!! \App\Support\RichText::renderRichContent($strategyCard['description']) !!}
+                                </div>
+                            @endif
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <a href="{{ route('public.campaigns.index') }}" class="flex-1 text-center py-2.5 rounded-xl dsrp-grad text-white font-bold text-xs shadow-xs">
+                                Salurkan Donasi
+                            </a>
+                            <a href="{{ route('public.zakat') }}" class="flex-1 text-center py-2.5 rounded-xl bg-white border border-[#8bc34a] text-[#33691e] font-bold text-xs">
+                                Hitung Zakat
+                            </a>
+                        </div>
+                    </div>
+                @endif
             </div>
-            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 flex flex-col justify-between">
-                <div>
-                    <h3 class="font-bold text-slate-800 text-sm mb-3">Strategi Pemenangan ZISWAF</h3>
-                    <img src="{{ asset('images/info-grafis-2026.png') }}" alt="Infografis ZISWAF DSRP" class="w-full rounded-xl object-contain shadow-xs mb-4">
-                </div>
-                <div class="flex flex-wrap gap-2">
-                    <a href="{{ route('public.campaigns.index') }}" class="flex-1 text-center py-2.5 rounded-xl dsrp-grad text-white font-bold text-xs shadow-xs">
-                        Salurkan Donasi
-                    </a>
-                    <a href="{{ route('public.zakat') }}" class="flex-1 text-center py-2.5 rounded-xl bg-white border border-[#8bc34a] text-[#33691e] font-bold text-xs">
-                        Hitung Zakat
-                    </a>
-                </div>
-            </div>
-        </div>
+        @endif
     </div>
 </div>
 @endsection

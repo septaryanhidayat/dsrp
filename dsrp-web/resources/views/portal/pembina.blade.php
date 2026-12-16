@@ -26,7 +26,12 @@
                     <i class="fas fa-file-pdf"></i> Download Laporan PDF
                 </a>
                 @if($geminiEnabled && $groups->isNotEmpty())
-                    <form method="POST" action="{{ route('portal.pembina.ai') }}" class="flex flex-wrap items-center gap-2">
+                    <form method="POST" action="{{ route('portal.pembina.ai') }}"
+                          data-ai-loader="1"
+                          data-ai-title="Menganalisa Kinerja Kelompok Relawan..."
+                          data-ai-desc="Mohon tunggu sebentar, sedang merangkum data setoran anggota kelompok dan rekomendasi strategi."
+                          data-ai-seconds="18"
+                          class="flex flex-wrap items-center gap-2">
                         @csrf
                         @if(auth()->user()->isAdmin() || $groups->count() > 1)
                             <select name="halaqah_id" class="rounded-xl border border-[#dce8d8] bg-[#f8faf7] px-3 py-2 text-xs font-bold text-[#144d17]">

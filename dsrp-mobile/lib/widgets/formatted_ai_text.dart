@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../widgets/mobile_frame.dart';
 
@@ -190,5 +191,124 @@ class FormattedAiText extends StatelessWidget {
     }
 
     return spans;
+  }
+}
+
+/// Animated countdown & progress indicator shown while waiting for Gemini AI
+/// analysis or transfer proof OCR so volunteers clearly know processing is underway.
+class DsrpAiLoadingCard extends StatefulWidget {
+  final String title;
+  final String subtitle;
+  final int estimatedSeconds;
+
+  const DsrpAiLoadingCard({
+    super.key,
+    required this.title,
+    this.subtitle = 'Mohon tunggu sebentar, proses ini membutuhkan beberapa detik.',
+    this.estimatedSeconds = 15,
+  });
+
+  @override
+  State<DsrpAiLoadingCard> createState() => _DsrpAiLoadingCardState();
+}
+
+class _DsrpAiLoadingCardState extends State<DsrpAiLoadingCard> {
+  Timer? _timer;
+  int _elapsed = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) {
+        setState(() => _elapsed++);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.estimatedSeconds < 5 ? 5 : widget.estimatedSeconds;
+    final remaining = total - _elapsed;
+    final countdownText = remaining > 0
+        ? 'Hitung mundur $remaining dtk'
+        : 'Menyelesaikan (${_elapsed}s)';
+    final progressValue = remaining > 0
+        ? (((_elapsed + 1) / total) * 0.90).clamp(0.10, 0.92)
+        : null;
+
+    return Container(
+      padding: const EdgeInsets.all(13),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFFBF2),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFFFCC80), width: 1.3),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.3,
+                  color: DsrpColors.orange,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.title,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: DsrpColors.forest,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: const Color(0xFFFFCC80)),
+                ),
+                child: Text(
+                  countdownText,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFFC75B00),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 9),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: progressValue,
+              minHeight: 6,
+              backgroundColor: const Color(0xFFFFECB3),
+              valueColor: const AlwaysStoppedAnimation<Color>(DsrpColors.green),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            widget.subtitle,
+            style: TextStyle(fontSize: 11, color: Colors.grey.shade700, height: 1.35),
+          ),
+        ],
+      ),
+    );
   }
 }

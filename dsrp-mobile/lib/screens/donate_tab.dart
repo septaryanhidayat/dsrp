@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import '../models/dsrp_models.dart';
 import '../services/api_service.dart';
 import '../utils/formatters.dart';
+import '../widgets/formatted_ai_text.dart';
 import '../widgets/mobile_frame.dart';
 
 class _DraftItem {
@@ -715,10 +716,18 @@ class _DonateTabState extends State<DonateTab> {
                           FilledButton.tonalIcon(
                             onPressed: _analyzingAi ? null : _analyzeProofWithGemini,
                             icon: const Icon(Icons.auto_awesome, color: DsrpColors.orange),
-                            label: Text(_analyzingAi ? 'Membaca rincian bukti...' : 'Baca Otomatis dari Foto Bukti'),
+                            label: Text(_analyzingAi ? 'Sedang Membaca Foto Bukti...' : 'Baca Otomatis dari Foto Bukti'),
                           ),
                         ],
-                        if (_ocrResult != null) ...[
+                        if (_analyzingAi) ...[
+                          const SizedBox(height: 8),
+                          const DsrpAiLoadingCard(
+                            title: 'Membaca Foto Bukti Transfer...',
+                            subtitle: 'Mohon tunggu sebentar, sistem sedang membaca nominal, tanggal, dan metode pembayaran dari foto bukti Anda.',
+                            estimatedSeconds: 15,
+                          ),
+                        ],
+                        if (!_analyzingAi && _ocrResult != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.all(10),

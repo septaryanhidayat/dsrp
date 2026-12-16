@@ -673,7 +673,14 @@ class _HomeTabState extends State<HomeTab> {
                               ),
                             ],
                           ),
-                          if (_aiCoachingText != null) ...[
+                          if (_loadingAi) ...[
+                            const SizedBox(height: 10),
+                            const DsrpAiLoadingCard(
+                              title: 'Menyusun Analisa & Saran Strategi...',
+                              subtitle: 'Mohon tunggu sebentar, sedang menganalisa capaian pribadi dan rekomendasi program Anda.',
+                              estimatedSeconds: 15,
+                            ),
+                          ] else if (_aiCoachingText != null) ...[
                             const Divider(),
                             const SizedBox(height: 6),
                             FormattedAiText(

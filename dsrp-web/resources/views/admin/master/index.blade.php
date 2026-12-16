@@ -583,12 +583,13 @@
 
     {{-- TAB 7: TENTANG KAMI / PROFIL LEMBAGA --}}
     <section id="tab-about" class="master-tab-panel {{ $activeTab === 'about' ? '' : 'hidden' }}">
-        <div class="bg-white rounded-2xl border border-[#dce8d8] p-6 shadow-xs max-w-4xl">
+        <div class="bg-white rounded-2xl border border-[#dce8d8] p-6 shadow-xs max-w-5xl">
             <h2 class="font-extrabold text-[#144d17] text-base mb-1">Konten Halaman Tentang Kami &amp; Footer Website</h2>
-            <p class="text-xs text-slate-500 mb-5">Perubahan langsung tampil di halaman publik Tentang Kami dan informasi resmi lembaga.</p>
+            <p class="text-xs text-slate-500 mb-5">Perubahan langsung tampil di halaman publik Tentang Kami, termasuk kartu Daftar Program ZISWAF dan Strategi Pemenangan ZISWAF.</p>
 
-            <form method="POST" action="{{ route('admin.master.about.update') }}" class="space-y-4 text-sm">
+            <form method="POST" action="{{ route('admin.master.about.update') }}" enctype="multipart/form-data" class="space-y-5 text-sm">
                 @csrf @method('PATCH')
+                <input type="hidden" name="about_cards_present" value="1">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Nama Lembaga</label>
@@ -611,14 +612,105 @@
                                    :required="true"
                                    :value="old('about_description', $aboutSettings['about_description'])" />
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Alamat Kantor / Sekretariat</label>
-                    <input type="text" name="institution_address" value="{{ old('institution_address', $aboutSettings['institution_address']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Alamat Kantor / Sekretariat</label>
+                        <input type="text" name="institution_address" value="{{ old('institution_address', $aboutSettings['institution_address']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Rekening Resmi Utama</label>
+                        <input type="text" name="institution_bank_info" value="{{ old('institution_bank_info', $aboutSettings['institution_bank_info']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+                    </div>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Rekening Resmi Utama</label>
-                    <input type="text" name="institution_bank_info" value="{{ old('institution_bank_info', $aboutSettings['institution_bank_info']) }}" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5">
+
+                {{-- 2 Kartu Poster/Infografis Bawah Halaman Tentang Kami --}}
+                <div class="pt-4 border-t border-slate-200">
+                    <h3 class="font-extrabold text-[#144d17] text-sm mb-1">Kartu Poster &amp; Infografis Halaman Tentang Kami</h3>
+                    <p class="text-xs text-slate-500 mb-4">Kelola judul, gambar poster/infografis, keterangan tambahan, atau sembunyikan kartu di bagian bawah halaman Tentang Kami.</p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                        {{-- Kartu Kiri: Daftar Program ZISWAF --}}
+                        <div class="rounded-2xl border border-[#dce8d8] bg-[#f8faf7] p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-[#144d17]">Kartu 1 (Kiri)</span>
+                                <label class="inline-flex items-center gap-2 text-xs font-bold text-[#144d17] cursor-pointer">
+                                    <input type="checkbox" name="about_program_card_enabled" value="1"
+                                           @checked(old('about_program_card_enabled', $aboutSettings['about_program_card_enabled'] ?? '1') !== '0')
+                                           class="rounded border-slate-300 text-[#4caf50]">
+                                    Tampilkan di Publik
+                                </label>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Judul Kartu 1</label>
+                                <input type="text" name="about_program_card_title"
+                                       value="{{ old('about_program_card_title', $aboutSettings['about_program_card_title']) }}"
+                                       placeholder="Daftar Program ZISWAF DSRP 1447 H"
+                                       class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2">
+                            </div>
+                            <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+                                <div class="text-[11px] font-bold text-slate-500">Gambar Saat Ini:</div>
+                                <img src="{{ $aboutSettings['about_program_card_image_url'] }}" alt="Preview Kartu 1" class="max-h-44 mx-auto rounded-lg object-contain">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Ganti Gambar Poster (Opsional, JPG/PNG/WebP)</label>
+                                    <input type="file" name="about_program_card_image_file" accept="image/jpeg,image/png,image/webp"
+                                           class="w-full text-xs bg-[#f8faf7] border border-slate-300 rounded-lg p-1.5">
+                                </div>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer">
+                                    <input type="checkbox" name="reset_program_card_image" value="1" class="rounded border-slate-300">
+                                    Kembalikan ke gambar bawaan
+                                </label>
+                            </div>
+                            <div>
+                                <x-rich-editor name="about_program_card_description"
+                                               label="Keterangan / Rincian Tambahan Kartu 1 (Opsional)"
+                                               placeholder="Tambahkan penjelasan daftar program bila diperlukan..."
+                                               minHeight="100px"
+                                               :value="old('about_program_card_description', $aboutSettings['about_program_card_description'])" />
+                            </div>
+                        </div>
+
+                        {{-- Kartu Kanan: Strategi Pemenangan ZISWAF --}}
+                        <div class="rounded-2xl border border-[#dce8d8] bg-[#f8faf7] p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-[#e65100]">Kartu 2 (Kanan)</span>
+                                <label class="inline-flex items-center gap-2 text-xs font-bold text-[#144d17] cursor-pointer">
+                                    <input type="checkbox" name="about_strategy_card_enabled" value="1"
+                                           @checked(old('about_strategy_card_enabled', $aboutSettings['about_strategy_card_enabled'] ?? '1') !== '0')
+                                           class="rounded border-slate-300 text-[#4caf50]">
+                                    Tampilkan di Publik
+                                </label>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Judul Kartu 2</label>
+                                <input type="text" name="about_strategy_card_title"
+                                       value="{{ old('about_strategy_card_title', $aboutSettings['about_strategy_card_title']) }}"
+                                       placeholder="Strategi Pemenangan ZISWAF"
+                                       class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2">
+                            </div>
+                            <div class="bg-white rounded-xl border border-slate-200 p-2.5 space-y-2">
+                                <div class="text-[11px] font-bold text-slate-500">Gambar Saat Ini:</div>
+                                <img src="{{ $aboutSettings['about_strategy_card_image_url'] }}" alt="Preview Kartu 2" class="max-h-44 mx-auto rounded-lg object-contain">
+                                <div>
+                                    <label class="block text-[11px] font-bold text-slate-600 mb-1">Ganti Gambar Infografis (Opsional, JPG/PNG/WebP)</label>
+                                    <input type="file" name="about_strategy_card_image_file" accept="image/jpeg,image/png,image/webp"
+                                           class="w-full text-xs bg-[#f8faf7] border border-slate-300 rounded-lg p-1.5">
+                                </div>
+                                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 cursor-pointer">
+                                    <input type="checkbox" name="reset_strategy_card_image" value="1" class="rounded border-slate-300">
+                                    Kembalikan ke gambar bawaan
+                                </label>
+                            </div>
+                            <div>
+                                <x-rich-editor name="about_strategy_card_description"
+                                               label="Keterangan / Rincian Tambahan Kartu 2 (Opsional)"
+                                               placeholder="Tambahkan penjelasan strategi pemenangan ZISWAF bila diperlukan..."
+                                               minHeight="100px"
+                                               :value="old('about_strategy_card_description', $aboutSettings['about_strategy_card_description'])" />
+                            </div>
+                        </div>
+                    </div>
                 </div>
+
                 <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-[#144d17] to-[#4caf50] text-white font-bold text-xs cursor-pointer">
                     Simpan Konten Tentang Kami
                 </button>

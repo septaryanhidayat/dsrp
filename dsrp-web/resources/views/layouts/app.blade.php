@@ -80,6 +80,32 @@
         </div>
     </div>
 
+    {{-- Global Animated AI Processing & Countdown Overlay --}}
+    <div id="dsrp-ai-loader" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" role="status" aria-live="polite">
+        <div class="bg-white rounded-[24px] max-w-sm w-full p-6 shadow-2xl border-2 border-[#ffcc80] text-center space-y-4">
+            <div class="relative w-16 h-16 mx-auto flex items-center justify-center">
+                <span class="absolute inset-0 rounded-full border-4 border-[#f1f8e9] border-t-[#1a5d1a] border-r-[#ff8a00] animate-spin"></span>
+                <span class="w-11 h-11 rounded-full bg-gradient-to-br from-[#144d17] to-[#4caf50] text-white flex items-center justify-center shadow-md">
+                    <i class="fas fa-wand-magic-sparkles text-base text-[#ffcc80] animate-pulse"></i>
+                </span>
+            </div>
+            <div class="space-y-1">
+                <h3 id="dsrp-ai-loader-title" class="text-base font-extrabold text-[#144d17]">Memproses Analisa Cerdas...</h3>
+                <p id="dsrp-ai-loader-desc" class="text-xs text-slate-600 leading-relaxed">Mohon tunggu sebentar, sistem sedang mengolah data Anda.</p>
+            </div>
+            <div class="space-y-2">
+                <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#fff8ed] border border-[#ffcc80] text-[#c75b00] text-xs font-extrabold">
+                    <i class="fas fa-hourglass-half animate-pulse"></i>
+                    <span id="dsrp-ai-loader-timer">Estimasi ±15 detik</span>
+                </div>
+                <div class="h-2.5 w-full bg-[#eef5ec] rounded-full overflow-hidden">
+                    <div id="dsrp-ai-loader-bar" class="h-full bg-gradient-to-r from-[#144d17] via-[#4caf50] to-[#ff8a00] rounded-full transition-all duration-700" style="width: 12%"></div>
+                </div>
+                <p class="text-[11px] text-slate-400">Mohon tetap di halaman ini hingga proses selesai otomatis.</p>
+            </div>
+        </div>
+    </div>
+
     @stack('scripts')
 </body>
 </html>

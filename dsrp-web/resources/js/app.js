@@ -74,4 +74,82 @@
             navigator.serviceWorker.controller.postMessage({ type: 'CLEAR_PAGES_CACHE' });
         }
     });
+
+    // Global AI Processing & Countdown Overlay Controller
+    let aiTimerId = null;
+    window.dsrpShowAiLoader = function (opts) {
+        const modal = document.getElementById('dsrp-ai-loader');
+        if (!modal) return;
+        const total = Math.max(5, parseInt((opts && opts.seconds) || 16, 10));
+        const titleEl = document.getElementById('dsrp-ai-loader-title');
+        const descEl = document.getElementById('dsrp-ai-loader-desc');
+        const timerEl = document.getElementById('dsrp-ai-loader-timer');
+        const barEl = document.getElementById('dsrp-ai-loader-bar');
+
+        if (titleEl) titleEl.textContent = (opts && opts.title) || 'Memproses Analisa Cerdas...';
+        if (descEl) descEl.textContent = (opts && opts.desc) || 'Mohon tunggu sebentar, proses ini membutuhkan beberapa detik.';
+
+        let elapsed = 0;
+        const updateTick = function () {
+            const remaining = total - elapsed;
+            if (timerEl) {
+                timerEl.textContent = remaining > 0
+                    ? ('Mohon tunggu \u2022 Hitung mundur ' + remaining + ' detik...')
+                    : ('Menyusun hasil akhir... (' + elapsed + ' detik)');
+            }
+            if (barEl) {
+                const pct = remaining > 0
+                    ? Math.min(92, Math.max(10, Math.round(((elapsed + 1) / total) * 90)))
+                    : 95;
+                barEl.style.width = pct + '%';
+            }
+            elapsed++;
+        };
+
+        if (aiTimerId) clearInterval(aiTimerId);
+        updateTick();
+        modal.classList.remove('hidden');
+        aiTimerId = setInterval(updateTick, 1000);
+    };
+
+    window.dsrpHideAiLoader = function () {
+        if (aiTimerId) {
+            clearInterval(aiTimerId);
+            aiTimerId = null;
+        }
+        const modal = document.getElementById('dsrp-ai-loader');
+        if (modal) modal.classList.add('hidden');
+    };
+
+    document.addEventListener('submit', (e) => {
+        const form = e.target;
+        if (!form || !form.matches || !form.matches('form[data-ai-loader="1"]')) return;
+        if (form.dataset.aiSubmitting === '1') {
+            e.preventDefault();
+            return;
+        }
+        form.dataset.aiSubmitting = '1';
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('opacity-75');
+        }
+        window.dsrpShowAiLoader({
+            title: form.dataset.aiTitle || 'Memproses Analisa Cerdas...',
+            desc: form.dataset.aiDesc || 'Mohon tunggu sebentar, sistem sedang memproses permintaan Anda.',
+            seconds: parseInt(form.dataset.aiSeconds || '16', 10),
+        });
+    });
+
+    window.addEventListener('pageshow', () => {
+        window.dsrpHideAiLoader();
+        document.querySelectorAll('form[data-ai-submitting="1"]').forEach((f) => {
+            delete f.dataset.aiSubmitting;
+            const b = f.querySelector('button[type="submit"]');
+            if (b) {
+                b.disabled = false;
+                b.classList.remove('opacity-75');
+            }
+        });
+    });
 })();

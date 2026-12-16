@@ -190,7 +190,12 @@
                                         </button>
                                     @endif
                                     @if($geminiEnabled && $pl->proof_image_path)
-                                        <form method="POST" action="{{ route('admin.rekap.analyze-proof', $pl) }}" class="inline">
+                                        <form method="POST" action="{{ route('admin.rekap.analyze-proof', $pl) }}"
+                                              data-ai-loader="1"
+                                              data-ai-title="Membaca Foto Bukti Transfer..."
+                                              data-ai-desc="Mohon tunggu sebentar, sistem sedang memeriksa nominal, tanggal, dan bank pengirim dari bukti transfer."
+                                              data-ai-seconds="15"
+                                              class="inline">
                                             @csrf
                                             <button type="submit" title="Cek Bukti Otomatis" class="px-2.5 py-1 rounded-lg bg-[#fff3e0] text-[#e65100] border border-[#ffcc80] text-[11px] font-bold cursor-pointer">
                                                 <i class="fas fa-robot"></i>

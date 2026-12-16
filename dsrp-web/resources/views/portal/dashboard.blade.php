@@ -88,39 +88,6 @@
                     <i class="fas fa-chevron-right text-xs"></i>
                 </button>
             </div>
-
-            @if(($geminiEnabled ?? false) || session('ai_coaching'))
-                <div class="bg-[#fff8ed] rounded-[20px] p-5 sm:p-6 border border-[#ffcc80] shadow-xs">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2.5">
-                            <span class="w-9 h-9 rounded-xl bg-[#ff8a00] text-white flex items-center justify-center shrink-0">
-                                <i class="fas fa-wand-magic-sparkles text-sm"></i>
-                            </span>
-                            <div>
-                                <h2 class="text-sm sm:text-base font-extrabold text-[#c75b00]">Evaluasi &amp; Saran Strategi Saya</h2>
-                                <p class="text-[11px] text-slate-600">Tips praktis otomatis untuk mencapai target penghimpunan pribadi Anda</p>
-                            </div>
-                        </div>
-                        @if($geminiEnabled ?? false)
-                            <form method="POST" action="{{ route('portal.ai.coaching') }}">
-                                @csrf
-                                @if(session('ai_coaching'))
-                                    <input type="hidden" name="refresh" value="1">
-                                @endif
-                                <button type="submit"
-                                        class="px-3.5 py-2 rounded-xl bg-[#ff8a00] hover:bg-[#e67800] text-white text-xs font-extrabold shadow-xs transition cursor-pointer">
-                                    <i class="fas fa-bolt mr-1"></i> {{ session('ai_coaching') ? 'Perbarui Saran' : 'Minta Saran Strategi' }}
-                                </button>
-                            </form>
-                        @endif
-                    </div>
-                    @if(session('ai_coaching'))
-                        <div class="mt-4 pt-3.5 border-t border-[#ffe0b2] dsrp-prose text-xs sm:text-sm text-slate-800">
-                            {!! \App\Support\RichText::renderAiMarkdown(session('ai_coaching')) !!}
-                        </div>
-                    @endif
-                </div>
-            @endif
         </div>
         <div id="portal-dots" class="flex justify-center gap-1.5 mt-2.5">
             @foreach($banners as $idx => $b)
@@ -295,7 +262,11 @@
                             </div>
                         </div>
                         @if($geminiEnabled ?? false)
-                            <form method="POST" action="{{ route('portal.ai.coaching') }}">
+                            <form method="POST" action="{{ route('portal.ai.coaching') }}"
+                                  data-ai-loader="1"
+                                  data-ai-title="Menyusun Evaluasi & Saran Strategi..."
+                                  data-ai-desc="Mohon tunggu sebentar, sistem sedang menganalisa capaian pribadi dan program potensial Anda."
+                                  data-ai-seconds="15">
                                 @csrf
                                 @if(session('ai_coaching'))
                                     <input type="hidden" name="refresh" value="1">

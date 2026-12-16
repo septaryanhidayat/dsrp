@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\VolunteerCard;
 use App\Services\DonationService;
 use App\Services\TripayService;
+use App\Support\MediaUrl;
 use App\Support\QrCodeGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -56,6 +57,8 @@ class PublicSiteController extends Controller
     public function about(): View
     {
         $gallery = $this->loadRelawanGallery();
+        $progImgPath = Setting::getValue('about_program_card_image', 'images/program-ziswaf-1447h.jpeg');
+        $stratImgPath = Setting::getValue('about_strategy_card_image', 'images/info-grafis-2026.png');
 
         return view('public.about', [
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
@@ -66,6 +69,18 @@ class PublicSiteController extends Controller
             'institutionBank' => Setting::getValue('institution_bank_info', ''),
             'volunteersPreview' => array_slice($gallery, 0, 12),
             'volunteerTotalCount' => count($gallery),
+            'programCard' => [
+                'enabled' => Setting::getValue('about_program_card_enabled', '1') !== '0',
+                'title' => Setting::getValue('about_program_card_title', 'Daftar Program ZISWAF DSRP 1447 H'),
+                'description' => (string) Setting::getValue('about_program_card_description', ''),
+                'image_url' => MediaUrl::resolve($progImgPath) ?: asset('images/program-ziswaf-1447h.jpeg'),
+            ],
+            'strategyCard' => [
+                'enabled' => Setting::getValue('about_strategy_card_enabled', '1') !== '0',
+                'title' => Setting::getValue('about_strategy_card_title', 'Strategi Pemenangan ZISWAF'),
+                'description' => (string) Setting::getValue('about_strategy_card_description', ''),
+                'image_url' => MediaUrl::resolve($stratImgPath) ?: asset('images/info-grafis-2026.png'),
+            ],
         ]);
     }
 

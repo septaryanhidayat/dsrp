@@ -12,7 +12,12 @@
             <a href="{{ route('admin.settings.index') }}" class="font-bold underline">Pengaturan Sistem &amp; AI</a>.
         </div>
     @else
-        <form method="POST" action="{{ route('admin.ai.generate') }}" class="flex flex-wrap items-end gap-4 text-sm">
+        <form method="POST" action="{{ route('admin.ai.generate') }}"
+              data-ai-loader="1"
+              data-ai-title="Menjalankan Analisa Strategis DSRP..."
+              data-ai-desc="Mohon tunggu sebentar, sedang mengolah tren penghimpunan, kanal pembayaran, dan performa kelompok relawan."
+              data-ai-seconds="20"
+              class="flex flex-wrap items-end gap-4 text-sm">
             @csrf
             <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Cakupan Analisa</label>
