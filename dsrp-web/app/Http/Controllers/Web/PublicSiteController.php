@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Models\VolunteerCard;
 use App\Services\DonationService;
 use App\Services\TripayService;
+use App\Support\QrCodeGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -59,7 +60,7 @@ class PublicSiteController extends Controller
         return view('public.about', [
             'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
             'aboutHeadline' => Setting::getValue('about_headline', 'Menyalurkan Amanah Kebaikan untuk Umat'),
-            'aboutDescription' => Setting::getValue('about_description', 'Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok halaqah, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.'),
+            'aboutDescription' => str_ireplace('kelompok halaqah', 'kelompok relawan', (string) Setting::getValue('about_description', 'Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok relawan, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.')),
             'institutionAddress' => Setting::getValue('institution_address', ''),
             'institutionWhatsapp' => Setting::getValue('institution_whatsapp', ''),
             'institutionBank' => Setting::getValue('institution_bank_info', ''),
@@ -355,6 +356,36 @@ class PublicSiteController extends Controller
         return $this->donationService
             ->buildInvoicePdf($donation)
             ->stream("Invoice_{$donation->invoice_number}.pdf");
+    }
+
+    public function verifyInvoice(Request $request, string $invoiceNumber): View
+    {
+        $donation = Donation::query()
+            ->with(['items', 'user:id,name,volunteer_code'])
+            ->where('invoice_number', $invoiceNumber)
+            ->first();
+
+        $providedCode = (string) $request->query('kode', '');
+        $isValid = $donation !== null && $donation->hasValidVerificationCode($providedCode);
+
+        $maskedPhone = '-';
+        if ($isValid && ! empty($donation->donor_phone)) {
+            $digits = preg_replace('/[^0-9]/', '', (string) $donation->donor_phone) ?: '';
+            if (strlen($digits) >= 7) {
+                $maskedPhone = substr($digits, 0, 4) . '••••' . substr($digits, -3);
+            } else {
+                $maskedPhone = '••••';
+            }
+        }
+
+        return view('public.verify-invoice', [
+            'isValid' => $isValid,
+            'invoiceNumber' => $invoiceNumber,
+            'donation' => $isValid ? $donation : null,
+            'maskedPhone' => $maskedPhone,
+            'qrDataUri' => $isValid ? QrCodeGenerator::toDataUri($donation->verificationUrl(), 5, 2, [20, 77, 23]) : null,
+            'institutionName' => Setting::getValue('institution_name', 'Dompet Sosial Robbani Peduli'),
+        ]);
     }
 
     public function tripayCallback(Request $request): JsonResponse

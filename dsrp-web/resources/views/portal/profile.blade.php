@@ -49,9 +49,6 @@
                     <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#144d17] text-white text-xs font-extrabold">
                         <i class="fas fa-id-badge text-[#7ed321]"></i> ID {{ $user->displayVolunteerCode() }}
                     </span>
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#f1f8e9] border border-[#c5e1a5] text-[#1a5d1a] text-xs font-bold">
-                        <i class="fas fa-users"></i> {{ $user->halaqah?->name ?? 'Relawan Umum' }}
-                    </span>
                     <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-[#fff8ed] border border-[#ffcc80] text-[#e65100] text-[11px] font-extrabold uppercase">
                         {{ $user->role }}
                     </span>

@@ -59,7 +59,12 @@ class _MainShellState extends State<MainShell> {
     widget.onLoggedOut();
   }
 
-  void _openPortalMenuDrawer(bool showPembina, int? pembinaIdx, int profileIdx) {
+  void _openPortalMenuDrawer(bool showPembina) {
+    final pembinaIdx = showPembina ? 4 : null;
+    final zakatIdx = showPembina ? 5 : 4;
+    final faqIdx = showPembina ? null : 5;
+    const profileIdx = 6;
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
@@ -101,7 +106,19 @@ class _MainShellState extends State<MainShell> {
                     ),
                     _DrawerTile(
                       icon: Icons.send_rounded,
-                      label: 'Input Donasi',
+                      label: 'Input Data Donasi',
+                      active: _currentIndex == 3,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        setState(() {
+                          _editingDonation = null;
+                          _currentIndex = 3;
+                        });
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.history_rounded,
+                      label: 'Riwayat Laporan',
                       active: _currentIndex == 1,
                       onTap: () {
                         Navigator.pop(ctx);
@@ -109,27 +126,18 @@ class _MainShellState extends State<MainShell> {
                       },
                     ),
                     _DrawerTile(
-                      icon: Icons.history_rounded,
-                      label: 'Riwayat Laporan',
+                      icon: Icons.emoji_events_outlined,
+                      label: 'Papan Peringkat',
                       active: _currentIndex == 2,
                       onTap: () {
                         Navigator.pop(ctx);
                         _navigateTo(2);
                       },
                     ),
-                    _DrawerTile(
-                      icon: Icons.emoji_events_outlined,
-                      label: 'Papan Peringkat',
-                      active: _currentIndex == 3,
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        _navigateTo(3);
-                      },
-                    ),
                     if (showPembina && pembinaIdx != null)
                       _DrawerTile(
                         icon: Icons.groups_rounded,
-                        label: 'Monitor Kelompok',
+                        label: 'Monitor Kelompok Relawan',
                         active: _currentIndex == pembinaIdx,
                         onTap: () {
                           Navigator.pop(ctx);
@@ -137,37 +145,34 @@ class _MainShellState extends State<MainShell> {
                         },
                       ),
                     _DrawerTile(
+                      icon: Icons.calculate_outlined,
+                      label: 'Kalkulator Zakat',
+                      active: _currentIndex == zakatIdx,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        _navigateTo(zakatIdx);
+                      },
+                    ),
+                    _DrawerTile(
+                      icon: Icons.help_outline_rounded,
+                      label: 'Panduan & FAQ',
+                      active: faqIdx != null && _currentIndex == faqIdx,
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        if (faqIdx != null) {
+                          _navigateTo(faqIdx);
+                        } else {
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FaqScreen()));
+                        }
+                      },
+                    ),
+                    _DrawerTile(
                       icon: Icons.account_circle_outlined,
                       label: 'Profil Akun',
                       active: _currentIndex == profileIdx,
                       onTap: () {
                         Navigator.pop(ctx);
                         _navigateTo(profileIdx);
-                      },
-                    ),
-                    _DrawerTile(
-                      icon: Icons.calculate_outlined,
-                      label: 'Kalkulator Zakat',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ZakatScreen(
-                              onPayDonation: () => setState(() {
-                                _editingDonation = null;
-                                _currentIndex = 1;
-                              }),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                    _DrawerTile(
-                      icon: Icons.help_outline_rounded,
-                      label: 'Panduan FAQ',
-                      onTap: () {
-                        Navigator.pop(ctx);
-                        Navigator.of(context).push(MaterialPageRoute(builder: (_) => const FaqScreen()));
                       },
                     ),
                     _DrawerTile(
@@ -222,38 +227,23 @@ class _MainShellState extends State<MainShell> {
 
   @override
   Widget build(BuildContext context) {
-    final showPembina = widget.user.isPembina || widget.user.role == 'admin';
-    final pembinaIdx = showPembina ? 4 : null;
-    final profileIdx = showPembina ? 5 : 4;
+    final showPembina = widget.user.isPembina || widget.user.role.toLowerCase() == 'admin';
 
+    // Symmetrical 7-tab order: [0:Beranda, 1:Riwayat, 2:Ranking] + [3:INPUT DATA] + [4:Kelompok/Zakat, 5:Zakat/Panduan, 6:Profil]
     final pages = <Widget>[
       HomeTab(
         key: ValueKey('home-$_refreshNonce'),
         user: widget.user,
         onQuickInput: () => setState(() {
           _editingDonation = null;
-          _currentIndex = 1;
+          _currentIndex = 3;
         }),
-        onViewHistory: () => _navigateTo(2),
-        onViewRanking: () => _navigateTo(3),
-        onViewProfile: () => _navigateTo(profileIdx),
-        onViewPembina: pembinaIdx != null ? () => _navigateTo(pembinaIdx) : null,
+        onViewHistory: () => _navigateTo(1),
+        onViewRanking: () => _navigateTo(2),
+        onViewProfile: () => _navigateTo(6),
+        onViewPembina: showPembina ? () => _navigateTo(4) : null,
         onLogout: _handleLogout,
         onUserStatsLoaded: (stats) => setState(() => _userStats = stats),
-      ),
-      DonateTab(
-        key: ValueKey('donate-${_editingDonation?.id ?? 0}-$_refreshNonce'),
-        existing: _editingDonation,
-        onCancelEdit: _editingDonation != null
-            ? () => setState(() {
-                  _editingDonation = null;
-                  _currentIndex = 2;
-                })
-            : null,
-        onSaved: () {
-          _triggerRefresh();
-          _navigateTo(2);
-        },
       ),
       HistoryTab(
         key: ValueKey('history-$_refreshNonce'),
@@ -261,15 +251,47 @@ class _MainShellState extends State<MainShell> {
         onChanged: _triggerRefresh,
         onEdit: (donation) => setState(() {
           _editingDonation = donation;
-          _currentIndex = 1;
+          _currentIndex = 3;
         }),
       ),
       LeaderboardTab(key: ValueKey('rank-$_refreshNonce'), currentUserId: widget.user.id),
+      DonateTab(
+        key: ValueKey('donate-${_editingDonation?.id ?? 0}-$_refreshNonce'),
+        existing: _editingDonation,
+        onCancelEdit: _editingDonation != null
+            ? () => setState(() {
+                  _editingDonation = null;
+                  _currentIndex = 1;
+                })
+            : null,
+        onSaved: () {
+          _triggerRefresh();
+          _navigateTo(1);
+        },
+      ),
       if (showPembina)
         PembinaTab(
           key: ValueKey('pembina-$_refreshNonce'),
           isAdmin: widget.user.role.toLowerCase() == 'admin',
+        )
+      else
+        ZakatScreen(
+          embedded: true,
+          onPayDonation: () => setState(() {
+            _editingDonation = null;
+            _currentIndex = 3;
+          }),
         ),
+      if (showPembina)
+        ZakatScreen(
+          embedded: true,
+          onPayDonation: () => setState(() {
+            _editingDonation = null;
+            _currentIndex = 3;
+          }),
+        )
+      else
+        const FaqScreen(embedded: true),
       ProfileTab(
         user: widget.user,
         userStats: _userStats,
@@ -279,20 +301,39 @@ class _MainShellState extends State<MainShell> {
         },
         onQuickInput: () => setState(() {
           _editingDonation = null;
-          _currentIndex = 1;
+          _currentIndex = 3;
         }),
         onLoggedOut: widget.onLoggedOut,
       ),
     ];
 
-    final navItems = <BottomNavigationBarItem>[
-      const BottomNavigationBarItem(icon: Icon(Icons.home_rounded), label: 'Beranda'),
-      const BottomNavigationBarItem(icon: Icon(Icons.add_circle_outline), label: 'Input'),
-      const BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Riwayat'),
-      const BottomNavigationBarItem(icon: Icon(Icons.leaderboard), label: 'Ranking'),
-      if (showPembina) const BottomNavigationBarItem(icon: Icon(Icons.groups), label: 'Kelompok'),
-      const BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Profil'),
+    final leftItems = <_SymNavItem>[
+      const _SymNavItem(index: 0, icon: Icons.home_rounded, label: 'Beranda'),
+      const _SymNavItem(index: 1, icon: Icons.receipt_long, label: 'Riwayat'),
+      const _SymNavItem(index: 2, icon: Icons.leaderboard, label: 'Ranking'),
     ];
+
+    final rightItems = <_SymNavItem>[
+      if (showPembina) ...[
+        const _SymNavItem(index: 4, icon: Icons.groups, label: 'Kelompok'),
+        const _SymNavItem(index: 5, icon: Icons.calculate_rounded, label: 'Zakat'),
+      ] else ...[
+        const _SymNavItem(index: 4, icon: Icons.calculate_rounded, label: 'Zakat'),
+        const _SymNavItem(index: 5, icon: Icons.help_outline_rounded, label: 'Panduan'),
+      ],
+      const _SymNavItem(index: 6, icon: Icons.person_outline, label: 'Profil'),
+    ];
+
+    void handleNavSelect(int idx) {
+      if (idx != 3 && _editingDonation != null) {
+        setState(() {
+          _editingDonation = null;
+          _currentIndex = idx;
+        });
+      } else {
+        _navigateTo(idx);
+      }
+    }
 
     return Scaffold(
       backgroundColor: DsrpColors.bg,
@@ -312,7 +353,7 @@ class _MainShellState extends State<MainShell> {
                 children: [
                   Image.asset('assets/images/dsrp_logo.png', height: 38, fit: BoxFit.contain),
                   InkWell(
-                    onTap: () => _openPortalMenuDrawer(showPembina, pembinaIdx, profileIdx),
+                    onTap: () => _openPortalMenuDrawer(showPembina),
                     borderRadius: BorderRadius.circular(10),
                     child: Container(
                       width: 40,
@@ -334,26 +375,223 @@ class _MainShellState extends State<MainShell> {
         index: _currentIndex.clamp(0, pages.length - 1),
         children: pages,
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex.clamp(0, navItems.length - 1),
-        onTap: (idx) {
-          if (idx != 1 && _editingDonation != null) {
-            setState(() {
-              _editingDonation = null;
-              _currentIndex = idx;
-            });
-          } else {
-            _navigateTo(idx);
-          }
-        },
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        elevation: 8,
-        selectedItemColor: DsrpColors.green,
-        unselectedItemColor: const Color(0xFF9E9E9E),
-        selectedFontSize: 11,
-        unselectedFontSize: 11,
-        items: navItems,
+      bottomNavigationBar: _DsrpSymmetricalBottomBar(
+        currentIndex: _currentIndex,
+        leftItems: leftItems,
+        rightItems: rightItems,
+        onSelect: handleNavSelect,
+        onCenterTap: () => setState(() {
+          _editingDonation = null;
+          _currentIndex = 3;
+        }),
+      ),
+    );
+  }
+}
+
+class _SymNavItem {
+  final int index;
+  final IconData icon;
+  final String label;
+
+  const _SymNavItem({
+    required this.index,
+    required this.icon,
+    required this.label,
+  });
+}
+
+class _DsrpSymmetricalBottomBar extends StatelessWidget {
+  final int currentIndex;
+  final List<_SymNavItem> leftItems;
+  final List<_SymNavItem> rightItems;
+  final ValueChanged<int> onSelect;
+  final VoidCallback onCenterTap;
+
+  const _DsrpSymmetricalBottomBar({
+    required this.currentIndex,
+    required this.leftItems,
+    required this.rightItems,
+    required this.onSelect,
+    required this.onCenterTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final centerActive = currentIndex == 3;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: const Border(top: BorderSide(color: Color(0xFFE2EBE0))),
+        boxShadow: [
+          BoxShadow(
+            color: DsrpColors.forest.withValues(alpha: 0.08),
+            blurRadius: 18,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 64,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Row(
+                  children: [
+                    ...leftItems.map(
+                      (item) => Expanded(
+                        child: _SymNavSlot(
+                          item: item,
+                          active: currentIndex == item.index,
+                          onTap: () => onSelect(item.index),
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 68,
+                      child: InkWell(
+                        onTap: onCenterTap,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 6),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Input Data',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: centerActive ? DsrpColors.orange : DsrpColors.forest,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    ...rightItems.map(
+                      (item) => Expanded(
+                        child: _SymNavSlot(
+                          item: item,
+                          active: currentIndex == item.index,
+                          onTap: () => onSelect(item.index),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: -20,
+                child: GestureDetector(
+                  onTap: onCenterTap,
+                  child: Container(
+                    width: 60,
+                    height: 60,
+                    padding: const EdgeInsets.all(4.5),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: (centerActive ? DsrpColors.orange : DsrpColors.forest).withValues(alpha: 0.28),
+                          blurRadius: 14,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: centerActive
+                              ? const [Color(0xFFE65100), DsrpColors.orange]
+                              : const [DsrpColors.forest, DsrpColors.green],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Icon(
+                          Icons.send_rounded,
+                          color: Colors.white,
+                          size: 23,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SymNavSlot extends StatelessWidget {
+  final _SymNavItem item;
+  final bool active;
+  final VoidCallback onTap;
+
+  const _SymNavSlot({
+    required this.item,
+    required this.active,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fg = active ? DsrpColors.forest : const Color(0xFF7B8794);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              width: active ? 16 : 0,
+              height: 2.5,
+              margin: const EdgeInsets.only(bottom: 3),
+              decoration: BoxDecoration(
+                color: active ? DsrpColors.orange : Colors.transparent,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+            Icon(
+              item.icon,
+              size: 20.5,
+              color: active ? DsrpColors.green : fg,
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                item.label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontSize: 9.8,
+                  fontWeight: active ? FontWeight.w800 : FontWeight.w600,
+                  color: fg,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

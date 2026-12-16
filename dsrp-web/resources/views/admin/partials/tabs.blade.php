@@ -5,7 +5,7 @@
     </a>
     <a href="{{ route('admin.halaqahs.index') }}"
        class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition whitespace-nowrap {{ request()->routeIs('admin.halaqahs.*') ? 'bg-[#8bc34a] text-white border-[#8bc34a] shadow-[0_4px_10px_rgba(139,195,74,0.3)]' : 'bg-[#f0f0f0] text-slate-600 border-slate-200 hover:bg-slate-200/70' }}">
-        Manajemen Halaqah
+        Kelompok Relawan
     </a>
     <a href="{{ route('admin.users.index') }}"
        class="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold border transition whitespace-nowrap {{ request()->routeIs('admin.users.*') ? 'bg-[#8bc34a] text-white border-[#8bc34a] shadow-[0_4px_10px_rgba(139,195,74,0.3)]' : 'bg-[#f0f0f0] text-slate-600 border-slate-200 hover:bg-slate-200/70' }}">

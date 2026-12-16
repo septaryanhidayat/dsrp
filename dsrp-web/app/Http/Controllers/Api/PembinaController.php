@@ -42,6 +42,6 @@ class PembinaController extends Controller
 
         $groups = $this->donationService->getPembinaGroupsSummary($user);
 
-        return $this->donationService->buildHalaqahReportPdf($groups)->stream('Laporan_Halaqah_DSRP.pdf');
+        return $this->donationService->buildHalaqahReportPdf($groups)->stream('Laporan_Kelompok_Relawan_DSRP.pdf');
     }
 }

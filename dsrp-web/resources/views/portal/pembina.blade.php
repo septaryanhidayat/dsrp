@@ -1,6 +1,6 @@
 @extends('layouts.portal')
 
-@section('title', 'Monitor Kelompok Halaqah - DSRP')
+@section('title', 'Monitor Kelompok Relawan - DSRP')
 
 @section('content')
 @php
@@ -55,7 +55,7 @@
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-5 pt-5 border-t border-slate-100">
             <div class="rounded-2xl bg-[#f8faf7] border border-[#dce8d8] p-3.5">
                 <div class="text-[11px] font-bold uppercase text-slate-500">Kelompok Binaan</div>
-                <div class="text-xl font-extrabold text-[#1a5d1a] mt-0.5">{{ $totalHalaqah }} Halaqah</div>
+                <div class="text-xl font-extrabold text-[#1a5d1a] mt-0.5">{{ $totalHalaqah }} Kelompok</div>
             </div>
             <div class="rounded-2xl bg-[#f8faf7] border border-[#dce8d8] p-3.5">
                 <div class="text-[11px] font-bold uppercase text-slate-500">Total Anggota</div>

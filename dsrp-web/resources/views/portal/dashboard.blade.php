@@ -345,7 +345,7 @@
                         @endif
                         <div class="min-w-0 flex-1">
                             <div class="font-bold text-sm text-slate-800 truncate">{{ $row['name'] }}</div>
-                            <div class="text-[11px] text-slate-400 truncate">{{ $row['halaqah_name'] ?? 'Umum' }} &bull; {{ $row['transaction_count'] ?? 0 }}x</div>
+                            <div class="text-[11px] text-slate-400 truncate">ID {{ $row['volunteer_code'] ?? '-' }} &bull; {{ $row['transaction_count'] ?? 0 }} transaksi</div>
                         </div>
                         <div class="text-right shrink-0">
                             <div class="font-extrabold text-xs sm:text-sm text-[#1a5d1a]">Rp {{ number_format($row['total_collected'], 0, ',', '.') }}</div>

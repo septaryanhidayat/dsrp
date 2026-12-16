@@ -132,19 +132,28 @@
 
     <table>
         <tr>
-            <td class="sign-cell">
-                Yang Menerima
-                <div style="height:24px; color:#888; font-weight:normal; padding-top:8px;">(Digital)</div>
-                ( {{ $donation->user?->name ?? $donation->relawan_name_snapshot ?? 'Admin DSRP' }} )
+            <td class="sign-cell" style="vertical-align: top;">
+                <div>Yang Menerima</div>
+                @if(!empty($qrCodeDataUri))
+                    <div style="margin: 3px auto 2px; text-align: center;">
+                        <img src="{{ $qrCodeDataUri }}" alt="QR Validasi" style="width: 52px; height: 52px; border: 1px solid #1a5d1a; padding: 1px; background: #fff;">
+                        <div style="font-size: 6.5px; color: #144d17; font-weight: bold; line-height: 1.15; margin-top: 1px;">
+                            Scan Cek Keaslian &bull; {{ strtoupper(substr($verificationCode ?? '', 0, 8)) }}
+                        </div>
+                    </div>
+                @else
+                    <div style="height: 36px;"></div>
+                @endif
+                <div>( {{ $donation->user?->name ?? $donation->relawan_name_snapshot ?? 'Admin DSRP' }} )</div>
             </td>
             <td class="doa-cell">
                 "Semoga Allah memberi pahala kepada Bapak/Ibu atas apa yang telah diberikan dan semoga Allah memberikan apa saja yang masih tersisa dan mensucikannya."<br>
                 <small>*Insyaa Allah dana yang diberikan Muzaki bersumber dari dana yang halal*</small>
             </td>
-            <td class="sign-cell">
-                Donatur
-                <div style="height:24px;"></div>
-                ( {{ $donation->donor_name }} )
+            <td class="sign-cell" style="vertical-align: top;">
+                <div>Donatur</div>
+                <div style="height: 58px;"></div>
+                <div>( {{ $donation->donor_name }} )</div>
             </td>
         </tr>
     </table>

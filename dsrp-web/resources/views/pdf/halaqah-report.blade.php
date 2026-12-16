@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Laporan Kinerja Halaqah DSRP</title>
+    <title>Laporan Kinerja Kelompok Relawan DSRP</title>
     <style>
         @page { margin: 14mm; }
         body { font-family: DejaVu Sans, sans-serif; color: #1f2937; font-size: 10.5px; margin: 0; }
@@ -29,7 +29,7 @@
         @if($logoDataUri)
             <img src="{{ $logoDataUri }}" alt="DSRP" style="height: 36px; margin-bottom: 2px;">
         @endif
-        <h2>LAPORAN KINERJA HALAQAH</h2>
+        <h2>LAPORAN KINERJA KELOMPOK RELAWAN</h2>
         <p>{{ $institutionName }} | Per: {{ $printedAt }} WIB | Capaian Global: Rp {{ number_format($globalTotal, 0, ',', '.') }}</p>
     </div>
 

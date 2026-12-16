@@ -26,7 +26,7 @@
                         <option value="admin" @selected($editUser->role === 'admin')>Administrator</option>
                     </select>
                     <select name="halaqah_id" class="rounded-lg border border-slate-300 bg-white px-3 py-2">
-                        <option value="">-- Tanpa Halaqah --</option>
+                        <option value="">-- Tanpa Kelompok --</option>
                         @foreach($halaqahs as $h)
                             <option value="{{ $h->id }}" @selected($editUser->halaqah_id == $h->id)>{{ $h->name }}</option>
                         @endforeach
@@ -63,7 +63,7 @@
                                 <option value="admin">Admin</option>
                             </select>
                             <select name="halaqah_id" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-                                <option value="">-- Halaqah --</option>
+                                <option value="">-- Pilih Kelompok --</option>
                                 @foreach($halaqahs as $h)
                                     <option value="{{ $h->id }}">{{ $h->name }}</option>
                                 @endforeach
@@ -116,7 +116,7 @@
                         <th class="p-3">ID</th>
                         <th class="p-3">Nama</th>
                         <th class="p-3">Email</th>
-                        <th class="p-3">Halaqah</th>
+                        <th class="p-3">Kelompok Relawan</th>
                         <th class="p-3">Target</th>
                         <th class="p-3 text-right">Aksi</th>
                     </tr>
@@ -142,7 +142,7 @@
                             <td class="p-3 text-slate-600">{{ $u->email }}</td>
                             <td class="p-3">
                                 <span class="bg-slate-100 px-2 py-0.5 rounded text-[11px] font-medium">
-                                    {{ $u->halaqah?->name ?? 'Non-Halaqah' }}
+                                    {{ $u->halaqah?->name ?? 'Tanpa Kelompok' }}
                                 </span>
                             </td>
                             <td class="p-3 text-xs font-semibold">Rp {{ number_format($u->personal_target, 0, ',', '.') }}</td>

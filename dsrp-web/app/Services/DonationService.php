@@ -12,6 +12,7 @@ use App\Models\PaymentChannel;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\IndonesianNumber;
+use App\Support\QrCodeGenerator;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as DomPdfDocument;
 use Illuminate\Http\UploadedFile;
@@ -435,6 +436,10 @@ class DonationService
             }
         }
 
+        $verificationCode = $donation->verificationCode();
+        $verificationUrl = $donation->verificationUrl();
+        $qrCodeDataUri = QrCodeGenerator::toDataUri($verificationUrl, 4, 3, [20, 77, 23]);
+
         return Pdf::loadView('pdf.invoice', [
             'donation' => $donation,
             'purchasedItems' => $purchasedItems,
@@ -444,6 +449,9 @@ class DonationService
             'institutionAddress' => Setting::getValue('institution_address', 'Jl. Sarjana Blok A, No. 25 Timbangan, Indralaya Utara, Ogan Ilir, 30862'),
             'institutionWa' => Setting::getValue('institution_whatsapp', '0853-8449-9599'),
             'bankInfo' => Setting::getValue('institution_bank_info', 'Bank Syariah Indonesia : 7303215284 a.n Dompet Sosial Robbani Peduli'),
+            'qrCodeDataUri' => $qrCodeDataUri,
+            'verificationCode' => $verificationCode,
+            'verificationUrl' => $verificationUrl,
         ])->setPaper('a5', 'landscape');
     }
 

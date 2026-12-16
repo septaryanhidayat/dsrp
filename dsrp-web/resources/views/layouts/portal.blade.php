@@ -138,11 +138,6 @@
                             <span class="inline-flex items-center gap-1 bg-white text-[#144d17] px-2.5 py-0.5 rounded-full font-extrabold text-[11px]">
                                 ID {{ $user->displayVolunteerCode() }}
                             </span>
-                            @if($user->halaqah)
-                                <span class="inline-flex items-center gap-1.5 bg-white/15 border border-white/25 px-2.5 py-0.5 rounded-full font-semibold">
-                                    <i class="fas fa-users text-[10px]"></i> {{ $user->halaqah->name }}
-                                </span>
-                            @endif
                             <span class="text-white/75 text-[11px] hidden sm:inline">Portal Relawan &amp; Penghimpunan ZISWAF</span>
                         </div>
                     </div>
@@ -210,28 +205,54 @@
         </main>
     </div>
 
-    {{-- Clean Flat Mobile Bottom Bar matching main public site --}}
-    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-40 h-16 px-1 grid grid-cols-5 items-center shadow-[0_-2px_10px_rgba(0,0,0,0.04)]">
-        <a href="{{ route('portal.dashboard') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold {{ request()->routeIs('portal.dashboard') ? 'text-[#4caf50]' : 'text-slate-400' }}">
-            <i class="fas fa-home text-lg"></i>
-            <span>Beranda</span>
+    {{-- Symmetrical 7-Item Mobile Bottom Bar (3 Left + 1 Large Center Input Data + 3 Right) --}}
+    <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-[#e2ebe0] z-40 h-16 px-1 grid grid-cols-7 items-center shadow-[0_-4px_18px_rgba(20,77,23,0.08)]">
+        <a href="{{ route('portal.dashboard') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate {{ request()->routeIs('portal.dashboard') ? 'text-[#144d17]' : 'text-slate-400' }}">
+            <i class="fas fa-home text-base {{ request()->routeIs('portal.dashboard') ? 'text-[#4caf50]' : '' }}"></i>
+            <span class="truncate">Beranda</span>
         </a>
-        <a href="{{ route('portal.donations.create') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold {{ request()->routeIs('portal.donations.*') ? 'text-[#4caf50]' : 'text-slate-400' }}">
-            <i class="fas fa-plus-circle text-lg"></i>
-            <span>Input</span>
+        <a href="{{ route('portal.history') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate {{ request()->routeIs('portal.history') ? 'text-[#144d17]' : 'text-slate-400' }}">
+            <i class="fas fa-receipt text-base {{ request()->routeIs('portal.history') ? 'text-[#4caf50]' : '' }}"></i>
+            <span class="truncate">Riwayat</span>
         </a>
-        <a href="{{ route('portal.history') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold {{ request()->routeIs('portal.history') ? 'text-[#4caf50]' : 'text-slate-400' }}">
-            <i class="fas fa-receipt text-lg"></i>
-            <span>Riwayat</span>
+        <a href="{{ route('portal.ranking') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate {{ request()->routeIs('portal.ranking') ? 'text-[#144d17]' : 'text-slate-400' }}">
+            <i class="fas fa-trophy text-base {{ request()->routeIs('portal.ranking') ? 'text-[#4caf50]' : '' }}"></i>
+            <span class="truncate">Ranking</span>
         </a>
-        <a href="{{ ($user->isAdmin() || $user->isPembina()) ? route('portal.pembina') : route('portal.ranking') }}"
-           class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold {{ ($user->isAdmin() || $user->isPembina()) ? (request()->routeIs('portal.pembina*') ? 'text-[#4caf50]' : 'text-slate-400') : (request()->routeIs('portal.ranking') ? 'text-[#4caf50]' : 'text-slate-400') }}">
-            <i class="fas {{ ($user->isAdmin() || $user->isPembina()) ? 'fa-users' : 'fa-trophy' }} text-lg"></i>
-            <span>{{ ($user->isAdmin() || $user->isPembina()) ? 'Kelompok' : 'Ranking' }}</span>
+
+        {{-- Prominent Center Action Button --}}
+        <a href="{{ route('portal.donations.create') }}" class="relative flex flex-col items-center justify-end h-full pb-1.5">
+            <span class="-mt-7 w-13 h-13 rounded-full p-1 bg-white shadow-[0_6px_16px_rgba(20,77,23,0.25)] flex items-center justify-center">
+                <span class="w-full h-full rounded-full flex items-center justify-center text-white {{ request()->routeIs('portal.donations.*') ? 'bg-gradient-to-br from-[#e65100] to-[#ff8a00]' : 'bg-gradient-to-br from-[#144d17] to-[#4caf50]' }}">
+                    <i class="fas fa-paper-plane text-base"></i>
+                </span>
+            </span>
+            <span class="text-[9.5px] font-extrabold mt-0.5 whitespace-nowrap {{ request()->routeIs('portal.donations.*') ? 'text-[#ff8a00]' : 'text-[#144d17]' }}">Input Data</span>
         </a>
-        <a href="{{ route('portal.profile') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold {{ request()->routeIs('portal.profile') ? 'text-[#4caf50]' : 'text-slate-400' }}">
-            <i class="fas fa-user text-lg"></i>
-            <span>Profil</span>
+
+        @if($user->isAdmin() || $user->isPembina())
+            <a href="{{ route('portal.pembina') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate {{ request()->routeIs('portal.pembina*') ? 'text-[#144d17]' : 'text-slate-400' }}">
+                <i class="fas fa-users text-base {{ request()->routeIs('portal.pembina*') ? 'text-[#4caf50]' : '' }}"></i>
+                <span class="truncate">Kelompok</span>
+            </a>
+            <a href="{{ route('public.zakat') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate text-slate-400 hover:text-[#144d17]">
+                <i class="fas fa-calculator text-base"></i>
+                <span class="truncate">Zakat</span>
+            </a>
+        @else
+            <a href="{{ route('public.zakat') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate text-slate-400 hover:text-[#144d17]">
+                <i class="fas fa-calculator text-base"></i>
+                <span class="truncate">Zakat</span>
+            </a>
+            <a href="{{ route('portal.faq') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate {{ request()->routeIs('portal.faq') ? 'text-[#144d17]' : 'text-slate-400' }}">
+                <i class="fas fa-circle-question text-base {{ request()->routeIs('portal.faq') ? 'text-[#4caf50]' : '' }}"></i>
+                <span class="truncate">Panduan</span>
+            </a>
+        @endif
+
+        <a href="{{ route('portal.profile') }}" class="flex flex-col items-center justify-center gap-0.5 text-[9.5px] font-bold truncate {{ request()->routeIs('portal.profile') ? 'text-[#144d17]' : 'text-slate-400' }}">
+            <i class="fas fa-user text-base {{ request()->routeIs('portal.profile') ? 'text-[#4caf50]' : '' }}"></i>
+            <span class="truncate">Profil</span>
         </a>
     </nav>
 </div>

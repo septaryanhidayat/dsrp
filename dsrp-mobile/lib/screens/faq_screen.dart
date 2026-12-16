@@ -4,7 +4,8 @@ import '../services/api_service.dart';
 import '../widgets/mobile_frame.dart';
 
 class FaqScreen extends StatefulWidget {
-  const FaqScreen({super.key});
+  final bool embedded;
+  const FaqScreen({super.key, this.embedded = false});
 
   @override
   State<FaqScreen> createState() => _FaqScreenState();
@@ -57,17 +58,9 @@ class _FaqScreenState extends State<FaqScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF7FAF6),
-      appBar: AppBar(
-        title: const Text('Panduan & FAQ Relawan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        backgroundColor: DsrpColors.forest,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
+    final content = ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -140,7 +133,21 @@ class _FaqScreenState extends State<FaqScreen> {
             ),
           ),
         ],
+      );
+
+    if (widget.embedded) {
+      return SafeArea(top: false, child: content);
+    }
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF7FAF6),
+      appBar: AppBar(
+        title: const Text('Panduan & FAQ Relawan', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        backgroundColor: DsrpColors.forest,
+        foregroundColor: Colors.white,
+        elevation: 0,
       ),
+      body: content,
     );
   }
 }

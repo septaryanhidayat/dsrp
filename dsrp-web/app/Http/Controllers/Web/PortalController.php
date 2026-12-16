@@ -289,7 +289,7 @@ class PortalController extends Controller
     {
         $groups = $this->donationService->getPembinaGroupsSummary($request->user());
 
-        return $this->donationService->buildHalaqahReportPdf($groups)->stream('Laporan_Halaqah_DSRP.pdf');
+        return $this->donationService->buildHalaqahReportPdf($groups)->stream('Laporan_Kelompok_Relawan_DSRP.pdf');
     }
 
     public function pembinaAiInsight(Request $request): RedirectResponse

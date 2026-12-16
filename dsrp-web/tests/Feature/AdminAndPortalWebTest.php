@@ -365,4 +365,82 @@ SQL;
         // Deactivated web user is logged out & redirected on /portal
         $this->actingAs($relawan->fresh())->get('/portal')->assertRedirect(route('login'));
     }
+
+    public function test_invoice_qr_verification_and_group_name_privacy_rules(): void
+    {
+        $relawan = User::query()->where('email', 'relawan@dsrp.or.id')->firstOrFail();
+        $pembina = User::query()->where('email', 'pembina@dsrp.or.id')->firstOrFail();
+        $admin = User::query()->where('email', 'admin@dsrp.or.id')->firstOrFail();
+        $donation = Donation::query()->where('user_id', $relawan->id)->firstOrFail();
+
+        // 1. QR Code generator produces valid PNG/SVG data URI & Finder patterns
+        $matrix = \App\Support\QrCodeGenerator::encodeMatrix($donation->verificationUrl());
+        $this->assertGreaterThanOrEqual(29, count($matrix));
+        $this->assertTrue($matrix[0][0]);
+        $this->assertTrue($matrix[3][3]);
+        $dataUri = \App\Support\QrCodeGenerator::toDataUri($donation->verificationUrl());
+        $this->assertStringStartsWith('data:image/', $dataUri);
+
+        // 2. Invoice PDF embeds QR validation and removes old "(Digital)" placeholder
+        $invoiceHtml = view('pdf.invoice', [
+            'donation' => $donation->load(['items', 'user']),
+            'purchasedItems' => [],
+            'allPackages' => ['Zakat Fitrah'],
+            'terbilang' => 'Tujuh Puluh Lima Ribu Rupiah',
+            'institutionName' => 'Dompet Sosial Robbani Peduli',
+            'institutionAddress' => 'Indralaya Utara',
+            'institutionWa' => '085384499599',
+            'bankInfo' => 'BSI 7303215284',
+            'qrCodeDataUri' => $dataUri,
+            'verificationCode' => $donation->verificationCode(),
+        ])->render();
+        $this->assertStringContainsString('Scan Cek Keaslian', $invoiceHtml);
+        $this->assertStringNotContainsString('(Digital)', $invoiceHtml);
+
+        // 3. Public QR verification endpoint validates HMAC signature & masks donor phone
+        $this->get($donation->verificationUrl())
+            ->assertOk()
+            ->assertSee('TANDA TERIMA ASLI')
+            ->assertSee($donation->invoice_number)
+            ->assertDontSee($donation->donor_phone)
+            ->assertDontSee('MUDA - IKHWAN 1');
+
+        $this->get(route('public.donations.verify', ['invoiceNumber' => $donation->invoice_number, 'kode' => 'forged0000']))
+            ->assertOk()
+            ->assertSee('Kuitansi Tidak Valid');
+
+        // 4. Relawan portal hides group names (MUDA / PRATAMA) and "Halaqah" terminology
+        $this->actingAs($relawan)
+            ->get('/portal')
+            ->assertOk()
+            ->assertSee('Input Data')
+            ->assertDontSee('MUDA - IKHWAN 1')
+            ->assertDontSee('PRATAMA - AKHWAT 1');
+
+        $this->actingAs($relawan)
+            ->get('/portal/ranking')
+            ->assertOk()
+            ->assertDontSee('MUDA - IKHWAN 1')
+            ->assertDontSee('PRATAMA - AKHWAT 1');
+
+        $this->actingAs($relawan)
+            ->get('/portal/profil')
+            ->assertOk()
+            ->assertDontSee('MUDA - IKHWAN 1');
+
+        // 5. Pembina & Admin group pages DO show group names under "Kelompok Relawan"
+        $this->actingAs($pembina)
+            ->get('/portal/pembina')
+            ->assertOk()
+            ->assertSee('Monitor Kelompok Relawan')
+            ->assertSee('MUDA - IKHWAN 1')
+            ->assertDontSee('Halaqah');
+
+        $this->actingAs($admin)
+            ->get('/admin/halaqahs')
+            ->assertOk()
+            ->assertSee('Manajemen Kelompok Relawan')
+            ->assertSee('MUDA - IKHWAN 1')
+            ->assertDontSee('Manajemen Halaqah');
+    }
 }

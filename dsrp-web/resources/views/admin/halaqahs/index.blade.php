@@ -1,7 +1,7 @@
 @extends('layouts.admin')
 
-@section('title', 'Manajemen Kelompok Halaqah - Admin DSRP')
-@section('admin_title', 'Manajemen Kelompok Halaqah')
+@section('title', 'Manajemen Kelompok Relawan - Admin DSRP')
+@section('admin_title', 'Manajemen Kelompok Relawan')
 @section('admin_subtitle', 'Atur pembina, target kelompok, dan keanggotaan relawan')
 
 @section('content')
@@ -14,7 +14,7 @@
     {{-- Form Buat / Edit Halaqah (matching 9. Dashboard Admin Kelompok.png) --}}
     <div class="bg-white rounded-2xl border border-[#dce8d8] p-5 shadow-xs">
         <h4 class="font-extrabold text-[#1a5d1a] text-base border-b border-slate-100 pb-3 mb-4">
-            {{ $isEdit ? 'Edit Halaqah: ' . $editHalaqah->name : 'Buat Halaqah Baru' }}
+            {{ $isEdit ? 'Edit Kelompok: ' . $editHalaqah->name : 'Buat Kelompok Relawan Baru' }}
         </h4>
 
         <form method="POST"
@@ -26,9 +26,9 @@
             @endif
 
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Halaqah</label>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Kelompok Relawan</label>
                 <input type="text" name="name" value="{{ old('name', $editHalaqah?->name) }}" required
-                       placeholder="Contoh: MUDA - IKHWAN 1"
+                       placeholder="Contoh: KELOMPOK IKHWAN 1"
                        class="w-full rounded-lg border border-slate-300 px-3 py-2.5">
             </div>
 
@@ -85,7 +85,7 @@
     {{-- Daftar Halaqah (Accordion style matching 9. Dashboard Admin Kelompok.png) --}}
     <div class="lg:col-span-2 bg-white rounded-2xl border border-[#dce8d8] overflow-hidden shadow-xs">
         <div class="px-5 py-3.5 bg-[#f8faf7] border-b border-[#e5efe2] flex items-center justify-between font-extrabold text-sm text-[#1a5d1a]">
-            <span><i class="fas fa-users mr-1.5 text-[#4caf50]"></i> Daftar Halaqah</span>
+            <span><i class="fas fa-users mr-1.5 text-[#4caf50]"></i> Daftar Kelompok Relawan</span>
             <a href="{{ route('portal.pembina.pdf') }}" target="_blank"
                class="inline-flex items-center gap-1.5 bg-[#1a5d1a] hover:bg-[#134616] text-white px-3 py-1.5 rounded-xl text-xs font-bold">
                 <i class="fas fa-file-pdf"></i> Download PDF
@@ -151,7 +151,7 @@
                     </div>
                 </details>
             @empty
-                <div class="p-6 text-center text-slate-400 text-sm">Belum ada kelompok halaqah.</div>
+                <div class="p-6 text-center text-slate-400 text-sm">Belum ada kelompok relawan.</div>
             @endforelse
         </div>
     </div>

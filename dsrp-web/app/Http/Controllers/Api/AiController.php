@@ -76,13 +76,13 @@ class AiController extends Controller
         $halaqah = ! empty($validated['halaqah_id']) ? Halaqah::query()->find($validated['halaqah_id']) : null;
 
         if ($halaqah && ! $user->isAdmin() && $halaqah->pembina_id !== $user->id) {
-            return response()->json(['message' => 'Anda hanya dapat menganalisa halaqah binaan Anda.'], 403);
+            return response()->json(['message' => 'Anda hanya dapat menganalisa kelompok relawan binaan Anda.'], 403);
         }
 
         if (! $halaqah && ! $user->isAdmin()) {
             $halaqah = $user->managedHalaqahs()->first();
             if (! $halaqah) {
-                return response()->json(['message' => 'Tidak ditemukan kelompok halaqah binaan.'], 404);
+                return response()->json(['message' => 'Tidak ditemukan kelompok relawan binaan.'], 404);
             }
         }
 

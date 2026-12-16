@@ -2,7 +2,7 @@
 
 @section('title', 'Analisa AI Gemini - Admin DSRP')
 @section('admin_title', 'Analisa Cerdas Gemini AI')
-@section('admin_subtitle', 'Ringkasan eksekutif performa halaqah, tren penghimpunan, dan riwayat log analisa AI.')
+@section('admin_subtitle', 'Ringkasan eksekutif performa kelompok relawan, tren penghimpunan, dan riwayat log analisa AI.')
 
 @section('content')
 <div class="bg-white rounded-2xl border border-[#dce8d8] shadow-xs p-5 mb-6">

@@ -158,19 +158,6 @@ class DsrpPortalHeader extends StatelessWidget {
                               style: const TextStyle(color: DsrpColors.forest, fontSize: 10.5, fontWeight: FontWeight.w800),
                             ),
                           ),
-                        if (user.halaqahName != null && user.halaqahName!.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: Colors.white.withValues(alpha: 0.24)),
-                            ),
-                            child: Text(
-                              user.halaqahName!,
-                              style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w600),
-                            ),
-                          ),
                       ],
                     ),
                   ],

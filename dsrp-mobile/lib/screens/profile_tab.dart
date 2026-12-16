@@ -438,18 +438,6 @@ class _ProfileTabState extends State<ProfileTab> {
                           style: const TextStyle(color: DsrpColors.forest, fontSize: 11.5, fontWeight: FontWeight.w800),
                         ),
                       ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                      ),
-                      child: Text(
-                        widget.user.halaqahName ?? 'Relawan Umum',
-                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700),
-                      ),
-                    ),
                     if (widget.user.profilePhotoUrl != null)
                       InkWell(
                         onTap: _saving ? null : _deletePhoto,

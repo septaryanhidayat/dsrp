@@ -3,6 +3,7 @@ import 'package:dsrp_mobile/main.dart';
 import 'package:dsrp_mobile/models/dsrp_models.dart';
 import 'package:dsrp_mobile/services/app_updater_service.dart';
 import 'package:dsrp_mobile/widgets/formatted_ai_text.dart';
+import 'package:dsrp_mobile/widgets/mobile_frame.dart';
 import 'package:dsrp_mobile/widgets/update_patch_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -92,5 +93,35 @@ void main() {
     expect(find.text('Pembaruan Siap Digunakan'), findsOneWidget);
 
     AppUpdaterService.instance.state.value = const AppUpdateState();
+  });
+
+  testWidgets('DsrpPortalHeader hides volunteer group name and shows Volunteer ID', (WidgetTester tester) async {
+    final user = UserModel(
+      id: 7,
+      name: 'Septa Ryan Hidayat',
+      volunteerCode: 'DS22-04',
+      email: 'ryan@dsrp.or.id',
+      role: 'relawan',
+      isPembina: false,
+      personalTarget: 2500000,
+      halaqahName: 'PRATAMA - IKHWAN 2',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: DsrpPortalHeader(
+            user: user,
+            userStats: const {'total_collected': 1500000, 'percentage': 60, 'rank': 1},
+            onHomeTap: () {},
+            onLogoutTap: () {},
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('Septa Ryan Hidayat'), findsOneWidget);
+    expect(find.text('ID DS22-04'), findsOneWidget);
+    expect(find.textContaining('PRATAMA'), findsNothing);
   });
 }

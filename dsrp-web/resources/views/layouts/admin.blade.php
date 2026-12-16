@@ -21,7 +21,7 @@
             'label' => 'Manajemen Data',
             'items' => [
                 [
-                    'label' => 'Manajemen Halaqah',
+                    'label' => 'Kelompok Relawan',
                     'route' => route('admin.halaqahs.index'),
                     'active' => request()->routeIs('admin.halaqahs.*'),
                     'icon' => 'fa-people-group',

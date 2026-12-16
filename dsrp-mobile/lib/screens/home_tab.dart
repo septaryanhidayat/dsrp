@@ -818,7 +818,7 @@ class _HomeTabState extends State<HomeTab> {
                           final row = Map<String, dynamic>.from(raw as Map);
                           final rank = row['rank'] ?? '-';
                           final name = row['name']?.toString() ?? '';
-                          final halaqah = row['halaqah_name']?.toString() ?? 'Umum';
+                          final vCode = row['volunteer_code']?.toString() ?? '';
                           final txCount = row['transaction_count'] ?? 0;
                           final amount = (row['total_collected'] as num?) ?? 0;
                           final pct = row['percentage'] ?? 0;
@@ -851,7 +851,12 @@ class _HomeTabState extends State<HomeTab> {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: Color(0xFF1E293B))),
-                                      Text('$halaqah • ${txCount}x', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11, color: Colors.grey.shade500)),
+                                      Text(
+                                        '${vCode.isNotEmpty ? 'ID $vCode • ' : ''}$txCount transaksi',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                                      ),
                                     ],
                                   ),
                                 ),

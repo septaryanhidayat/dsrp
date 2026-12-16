@@ -27,6 +27,8 @@ Route::post('/donasi/status/{invoiceNumber}/bukti', [PublicSiteController::class
     ->name('public.donations.upload-proof');
 Route::get('/donasi/status/{invoiceNumber}/kuitansi', [PublicSiteController::class, 'publicInvoicePdf'])
     ->name('public.donations.invoice');
+Route::get('/cek-kuitansi/{invoiceNumber}', [PublicSiteController::class, 'verifyInvoice'])
+    ->name('public.donations.verify');
 Route::get('/artikel', [PublicSiteController::class, 'articles'])->name('public.articles.index');
 Route::get('/artikel/{article:slug}', [PublicSiteController::class, 'articleShow'])->name('public.articles.show');
 Route::get('/kalkulator-zakat', [PublicSiteController::class, 'zakatCalculator'])->name('public.zakat');

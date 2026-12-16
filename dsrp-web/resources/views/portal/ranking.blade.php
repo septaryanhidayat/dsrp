@@ -47,7 +47,7 @@
                             </div>
                         @endif
                         <h3 class="font-extrabold text-sm sm:text-base text-slate-800 line-clamp-1">{{ $top['name'] }}</h3>
-                        <p class="text-[11px] text-slate-500 mb-2 truncate max-w-full">{{ $top['halaqah_name'] ?? 'Umum' }}</p>
+                        <p class="text-[11px] text-slate-500 mb-2 truncate max-w-full">ID {{ $top['volunteer_code'] ?? '-' }}</p>
                         <div class="text-lg font-extrabold text-[#1a5d1a]">Rp {{ number_format($top['total_collected'], 0, ',', '.') }}</div>
                         <div class="mt-2 inline-flex items-center gap-2 text-[11px] font-bold text-[#4caf50] bg-[#f1f8e9] px-2.5 py-0.5 rounded-full">
                             <span>{{ $top['percentage'] }}% Target</span>
@@ -99,7 +99,7 @@
 
                         <div class="flex flex-wrap items-center justify-between gap-2 mt-1">
                             <span class="text-[11px] text-slate-500">
-                                {{ $row['halaqah_name'] ?? 'Non-Halaqah' }} &bull; {{ $row['transaction_count'] ?? 0 }} transaksi
+                                ID {{ $row['volunteer_code'] ?? '-' }} &bull; {{ $row['transaction_count'] ?? 0 }} transaksi
                             </span>
                             <div class="flex items-center gap-2">
                                 <span class="font-extrabold text-[#1a5d1a] text-sm sm:text-base">

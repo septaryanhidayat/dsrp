@@ -199,7 +199,7 @@ class _LeaderboardTabState extends State<LeaderboardTab> {
                                                 ),
                                                 const SizedBox(height: 2),
                                                 Text(
-                                                  '${r.halaqahName ?? 'Umum'} • ${r.transactionCount} transaksi',
+                                                  '${(r.volunteerCode ?? '').isNotEmpty ? 'ID ${r.volunteerCode} • ' : ''}${r.transactionCount} transaksi',
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
                                                   style: TextStyle(fontSize: 11, color: Colors.grey.shade500),

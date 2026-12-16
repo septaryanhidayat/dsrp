@@ -18,6 +18,7 @@ const BYPASS_PREFIXES = [
     '/login',
     '/logout',
     '/donasi',
+    '/cek-kuitansi',
     '/program',
     '/storage/proofs',
     '/up',

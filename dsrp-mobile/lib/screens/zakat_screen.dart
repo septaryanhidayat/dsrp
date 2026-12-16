@@ -9,7 +9,8 @@ enum _ZakatMode { penghasilan, perdagangan, perusahaan, emas }
 
 class ZakatScreen extends StatefulWidget {
   final VoidCallback? onPayDonation;
-  const ZakatScreen({super.key, this.onPayDonation});
+  final bool embedded;
+  const ZakatScreen({super.key, this.onPayDonation, this.embedded = false});
 
   @override
   State<ZakatScreen> createState() => _ZakatScreenState();
@@ -161,19 +162,11 @@ class _ZakatScreenState extends State<ZakatScreen> {
         break;
     }
 
-    return Scaffold(
-      backgroundColor: DsrpColors.bg,
-      appBar: AppBar(
-        title: const Text('Kalkulator Zakat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
-        backgroundColor: DsrpColors.forest,
-        foregroundColor: Colors.white,
-        elevation: 0,
-      ),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
+    final content = _loading
+        ? const Center(child: CircularProgressIndicator())
+        : ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -388,7 +381,9 @@ class _ZakatScreenState extends State<ZakatScreen> {
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           onPressed: () {
-                            Navigator.of(context).pop();
+                            if (!widget.embedded) {
+                              Navigator.of(context).pop();
+                            }
                             widget.onPayDonation!();
                           },
                           icon: const Icon(Icons.add_circle_outline, size: 17),
@@ -424,7 +419,21 @@ class _ZakatScreenState extends State<ZakatScreen> {
                   ),
                 ),
               ],
-            ),
+            );
+
+    if (widget.embedded) {
+      return SafeArea(top: false, child: content);
+    }
+
+    return Scaffold(
+      backgroundColor: DsrpColors.bg,
+      appBar: AppBar(
+        title: const Text('Kalkulator Zakat', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+        backgroundColor: DsrpColors.forest,
+        foregroundColor: Colors.white,
+        elevation: 0,
+      ),
+      body: content,
     );
   }
 }

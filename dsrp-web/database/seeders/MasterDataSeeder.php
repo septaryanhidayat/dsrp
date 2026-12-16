@@ -82,7 +82,7 @@ class MasterDataSeeder extends Seeder
             [
                 'group' => 'general',
                 'key' => 'about_description',
-                'value' => 'Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok halaqah, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.',
+                'value' => 'Dompet Sosial Robbani Peduli (DSRP) adalah lembaga sosial kemanusiaan yang menghimpun dan menyalurkan dana Zakat, Infaq, Sedekah, dan Wakaf (ZISWAF) melalui dukungan para relawan, kelompok relawan, serta mitra sinergi seperti Yakesma Sumatera Selatan demi terwujudnya pemberdayaan umat yang amanah dan transparan.',
                 'desc' => 'Deskripsi profil lembaga pada halaman Tentang Kami',
             ],
         ] as $aboutItem) {
@@ -95,6 +95,14 @@ class MasterDataSeeder extends Seeder
                     'description' => $aboutItem['desc'],
                 ]
             );
+        }
+
+        // Normalize legacy "kelompok halaqah" phrase in default about_description if present
+        $aboutSetting = Setting::query()->where('key', 'about_description')->first();
+        if ($aboutSetting && is_string($aboutSetting->value) && stripos($aboutSetting->value, 'kelompok halaqah') !== false) {
+            $aboutSetting->update([
+                'value' => str_ireplace('kelompok halaqah', 'kelompok relawan', $aboutSetting->value),
+            ]);
         }
 
         // Reserve encrypted key placeholders if not yet configured

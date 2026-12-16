@@ -163,7 +163,7 @@ class GeminiAnalysisService
                     ->count('user_id');
 
                 return [
-                    'halaqah' => $h->name,
+                    'kelompok_relawan' => $h->name,
                     'jumlah_anggota' => $ids->count(),
                     'relawan_aktif' => $activeCount,
                     'capaian_rp' => $collected,
@@ -177,13 +177,13 @@ class GeminiAnalysisService
         $summary = [
             'periode_hari' => $days,
             'tanggal_mulai' => $since,
-            'cakupan' => $halaqah ? ('Halaqah: ' . $halaqah->name) : 'Seluruh Lembaga DSRP',
+            'cakupan' => $halaqah ? ('Kelompok Relawan: ' . $halaqah->name) : 'Seluruh Lembaga DSRP',
             'total_donasi_rp' => $totalAmount,
             'jumlah_transaksi' => $txCount,
             'transaksi_pending' => $pendingCount,
             'distribusi_program' => $topPrograms,
             'kanal_pembayaran' => $channelBreakdown,
-            'performa_halaqah' => $halaqahBreakdown,
+            'performa_kelompok_relawan' => $halaqahBreakdown,
         ];
 
         $model = $this->activeModel();
@@ -204,8 +204,9 @@ class GeminiAnalysisService
 
         $systemPrompt = 'Anda adalah analis strategi penghimpunan ZISWAF profesional untuk Dompet Sosial Robbani Peduli (DSRP). '
             . 'Berikan analisa dalam Bahasa Indonesia yang ringkas, rapi, terstruktur, berbasis angka faktual dari data JSON, '
-            . 'mencakup: 1) Ringkasan Eksekutif, 2) Evaluasi Kinerja Halaqah & Keaktifan Relawan, '
+            . 'mencakup: 1) Ringkasan Eksekutif, 2) Evaluasi Kinerja Kelompok Relawan & Keaktifan Relawan, '
             . '3) Program & Kanal Pembayaran Potensial, dan 4) Rekomendasi Aksi Konkret untuk Pembina/Admin. '
+            . 'Gunakan istilah "Kelompok Relawan" (jangan gunakan istilah "Halaqah"). '
             . 'Hindari penggunaan simbol pagar (#) berlebihan; cukup pakai penomoran angka dan poin singkat yang bersih.';
 
         $userPrompt = "Analisa data agregat penghimpunan ZISWAF DSRP berikut:\n" . json_encode($summary, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -250,7 +251,6 @@ class GeminiAnalysisService
 
         $summary = [
             'relawan' => $volunteer->name,
-            'halaqah' => $volunteer->halaqah?->name ?? 'Belum tergabung',
             'target_pribadi_rp' => (int) $volunteer->personal_target,
             'capaian_total_rp' => $totalAllTime,
             'capaian_30_hari_rp' => $collected30d,

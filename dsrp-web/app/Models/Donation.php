@@ -128,4 +128,28 @@ class Donation extends Model
         return $this->source_channel === self::SOURCE_PUBLIC_WEB
             || ($this->verification_status === self::STATUS_VERIFIED && $this->verified_by !== null);
     }
+
+    public function verificationCode(): string
+    {
+        $payload = "dsrp-invoice-v1|{$this->id}|{$this->invoice_number}|{$this->total_amount}";
+
+        return substr(hash_hmac('sha256', $payload, (string) config('app.key')), 0, 16);
+    }
+
+    public function hasValidVerificationCode(?string $code): bool
+    {
+        if (! is_string($code) || trim($code) === '') {
+            return false;
+        }
+
+        return hash_equals($this->verificationCode(), strtolower(trim($code)));
+    }
+
+    public function verificationUrl(): string
+    {
+        return route('public.donations.verify', [
+            'invoiceNumber' => $this->invoice_number,
+            'kode' => $this->verificationCode(),
+        ]);
+    }
 }
