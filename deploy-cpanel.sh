@@ -22,7 +22,7 @@ if [ ! -d "$APP_DIR/.git" ]; then
     git clone --branch main "$REPO_URL" "$APP_DIR"
 else
     # Buka kunci .htaccess lokal sebelum git pull agar tidak pernah konflik dengan MultiPHP cPanel
-    chmod 644 "$WEB_DIR/.htaccess" "$WEB_DIR/public/.htaccess" 2>/dev/null || true
+    chmod 644 "$APP_DIR/.htaccess" "$WEB_DIR/.htaccess" "$WEB_DIR/public/.htaccess" 2>/dev/null || true
     git -C "$APP_DIR" update-index --no-skip-worktree dsrp-web/public/.htaccess 2>/dev/null || true
     git -C "$APP_DIR" checkout -- dsrp-web/public/.htaccess 2>/dev/null || true
     git -C "$APP_DIR" fetch origin main
@@ -89,27 +89,42 @@ if [ ! -f "$WEB_DIR/.env" ]; then
     echo "    File .env produksi baru dibuat dari .env.example (APP_DEBUG=false)."
 fi
 
-# Pasang handler PHP tanpa penanda cPanel-generated agar tidak mudah ditimpa otomatis ke ea-php82
+# Pasang handler PHP 8.4 + auto-heal marker + cron penjaga setiap 1 menit (anti-reset harian cPanel)
 if [ -n "$PHP_EA_PKG" ] && [ -d /opt/cpanel/ea-php84 -o -d /opt/cpanel/ea-php83 ]; then
-    HANDLER_BLOCK=$(cat <<EOF
+    mkdir -p "$WEB_DIR/storage/framework"
+    printf "%s\n" "$PHP_EA_PKG" > "$WEB_DIR/storage/framework/cpanel_php_pkg"
+    chmod 644 "$APP_DIR/.htaccess" "$WEB_DIR/.htaccess" "$WEB_DIR/public/.htaccess" 2>/dev/null || true
 
-# Force ${PHP_EA_PKG} untuk Laravel 13 DSRP
-<IfModule mime_module>
-  AddHandler application/x-httpd-${PHP_EA_PKG} .php .php8 .phtml
-  AddHandler application/x-httpd-${PHP_EA_PKG}___lsphp .php .php8 .phtml
-</IfModule>
-EOF
-)
-    chmod 644 "$WEB_DIR/.htaccess" "$WEB_DIR/public/.htaccess" 2>/dev/null || true
-    printf "%s\n" "$HANDLER_BLOCK" > "$WEB_DIR/.htaccess"
-    if [ -f "$WEB_DIR/public/.htaccess" ]; then
-        sed -i '/# php -- BEGIN cPanel-generated handler/,/# php -- END cPanel-generated handler/d' "$WEB_DIR/public/.htaccess" || true
-        sed -i '/# Force ea-php.* untuk Laravel 13 DSRP/,/<\/IfModule>/d' "$WEB_DIR/public/.htaccess" || true
-    fi
-    printf "%s\n" "$HANDLER_BLOCK" >> "$WEB_DIR/public/.htaccess"
+    "$PHP_BIN" -r "
+        require '$WEB_DIR/bootstrap/cpanel_php84_guard.php';
+        dsrp_repair_htaccess_file('$APP_DIR/.htaccess', '$PHP_EA_PKG');
+        dsrp_repair_htaccess_file('$WEB_DIR/.htaccess', '$PHP_EA_PKG');
+        dsrp_repair_htaccess_file('$WEB_DIR/public/.htaccess', '$PHP_EA_PKG');
+    "
     git -C "$APP_DIR" update-index --skip-worktree dsrp-web/public/.htaccess 2>/dev/null || true
-    chmod 444 "$WEB_DIR/public/.htaccess" 2>/dev/null || true
-    echo "    Handler web PHP dikunci ke $PHP_EA_PKG di $WEB_DIR/.htaccess & public/.htaccess"
+    echo "    Handler web PHP dipasang ke $PHP_EA_PKG (izin 0644 siap auto-heal dari index.php)"
+
+    KEEP_SCRIPT="$TOOLS_DIR/keep-php84.sh"
+    cat > "$KEEP_SCRIPT" <<EOF
+#!/usr/bin/env bash
+"$PHP_BIN" -r "require '$WEB_DIR/bootstrap/cpanel_php84_guard.php'; dsrp_repair_htaccess_file('$APP_DIR/.htaccess', '$PHP_EA_PKG'); dsrp_repair_htaccess_file('$WEB_DIR/.htaccess', '$PHP_EA_PKG'); dsrp_repair_htaccess_file('$WEB_DIR/public/.htaccess', '$PHP_EA_PKG');" >/dev/null 2>&1 || true
+EOF
+    chmod 755 "$KEEP_SCRIPT" || true
+
+    if command -v crontab >/dev/null 2>&1; then
+        CRON_LINE="* * * * * /bin/bash $KEEP_SCRIPT >/dev/null 2>&1 # dsrp-keep-php84"
+        EXISTING_CRON=$(crontab -l 2>/dev/null || true)
+        FILTERED_CRON=$(printf "%s\n" "$EXISTING_CRON" | grep -v "dsrp-keep-php84" | grep -v "$KEEP_SCRIPT" || true)
+        if [ -n "$FILTERED_CRON" ]; then
+            printf "%s\n%s\n" "$FILTERED_CRON" "$CRON_LINE" | crontab - 2>/dev/null && \
+                echo "    Cron penjaga PHP 8.4 aktif otomatis setiap menit (crontab user)" || \
+                echo "    Catatan: Crontab dibatasi server; auto-heal di public/index.php tetap menjaga PHP 8.4 otomatis."
+        else
+            printf "%s\n" "$CRON_LINE" | crontab - 2>/dev/null && \
+                echo "    Cron penjaga PHP 8.4 aktif otomatis setiap menit (crontab user)" || \
+                echo "    Catatan: Crontab dibatasi server; auto-heal di public/index.php tetap menjaga PHP 8.4 otomatis."
+        fi
+    fi
 fi
 
 # Nonaktifkan eksekusi skrip di dalam direktori upload publik

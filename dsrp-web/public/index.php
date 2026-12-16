@@ -5,6 +5,9 @@ use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
 
+// Auto-heal cPanel .htaccess back to ea-php84 before Composer platform_check runs...
+require __DIR__.'/../bootstrap/cpanel_php84_guard.php';
+
 // Determine if the application is in maintenance mode...
 if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
     require $maintenance;
